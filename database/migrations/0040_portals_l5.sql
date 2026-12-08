@@ -27,7 +27,8 @@
 --         payments;
 --       - parties' names (contact rows of the parties of visible leases);
 --         never contact methods, identity documents, payment accounts or
---         KYC checks;
+--         KYC checks. The S4 landlord listing views read an offer maker's
+--         display name only, through app.contact_display_name;
 --       - documents only through an active share;
 --       - bank accounts only where named in the payment instructions.
 --  5. Document shares: only scanned-clean, unarchived documents, only with a
@@ -191,6 +192,15 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, public AS $$
    WHERE id IS NOT NULL
 $$;
 
+-- A contact's display name within the current company, and nothing else of the
+-- row. The S4 landlord listing views name the person who made an offer; the
+-- portal policy on contacts would hide that row, so those views read the name
+-- here instead of widening what a portal member sees of contacts.
+CREATE FUNCTION app.contact_display_name(p_contact uuid) RETURNS text
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, public AS $$
+  SELECT display_name FROM contacts WHERE id = p_contact AND company_id = app.current_company_id()
+$$;
+
 -- Documents with an active share to the contact or to the member's portal membership.
 CREATE FUNCTION app.portal_document_ids() RETURNS uuid[]
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, public AS $$
@@ -289,9 +299,11 @@ ALTER TABLE invitations
   ADD CONSTRAINT invitations_revoked_by_fkey FOREIGN KEY (company_id, revoked_by) REFERENCES company_memberships (company_id, id),
   ADD CONSTRAINT invitations_membership_id_fkey FOREIGN KEY (company_id, membership_id) REFERENCES company_memberships (company_id, id),
   ADD CONSTRAINT invitations_portal_contact_check CHECK (portal IS NULL OR contact_id IS NOT NULL),
-  ADD CONSTRAINT invitations_token_issued_check CHECK ((token_hash IS NULL) = (issued_at IS NULL)),
-  ADD CONSTRAINT invitations_final_check CHECK (accepted_at IS NULL OR revoked_at IS NULL),
-  ADD CONSTRAINT invitations_accepted_check CHECK ((accepted_at IS NULL) = (membership_id IS NULL));
+  -- Staff invitations (portal null) keep their earlier rules: a token from the start, nothing more.
+  ADD CONSTRAINT invitations_staff_token_check CHECK (portal IS NOT NULL OR token_hash IS NOT NULL),
+  ADD CONSTRAINT invitations_token_issued_check CHECK (portal IS NULL OR (token_hash IS NULL) = (issued_at IS NULL)),
+  ADD CONSTRAINT invitations_final_check CHECK (portal IS NULL OR accepted_at IS NULL OR revoked_at IS NULL),
+  ADD CONSTRAINT invitations_accepted_check CHECK (portal IS NULL OR (accepted_at IS NULL) = (membership_id IS NULL));
 ALTER TABLE invitations ALTER COLUMN token_hash DROP NOT NULL;
 COMMENT ON COLUMN invitations.portal IS 'L5: tenant or landlord for a portal invitation (contact_id set); NULL for a staff invitation';
 COMMENT ON COLUMN invitations.issued_at IS 'L5: when the current token was issued (at delivery); only its hash is kept';
@@ -305,8 +317,15 @@ LANGUAGE plpgsql AS $$
 DECLARE
   role_key text;
 BEGIN
+  -- Staff invitations (portal null, before and after) keep their earlier rules; these are the portal's.
   IF TG_OP = 'DELETE' THEN
+    IF OLD.portal IS NULL THEN
+      RETURN OLD;
+    END IF;
     RAISE EXCEPTION 'invitations are kept: revoke instead' USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  IF TG_OP = 'UPDATE' AND OLD.portal IS NULL AND NEW.portal IS NULL THEN
+    RETURN NEW;
   END IF;
   IF TG_OP = 'INSERT' THEN
     IF NEW.accepted_at IS NOT NULL OR NEW.revoked_at IS NOT NULL THEN

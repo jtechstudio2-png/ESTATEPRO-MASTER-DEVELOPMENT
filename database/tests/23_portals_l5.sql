@@ -110,6 +110,11 @@ SELECT test_assert((SELECT array_agg(unit_label) FROM units) = ARRAY['Flat 1A'] 
 SELECT test_assert((SELECT array_agg(id ORDER BY id) FROM contacts)
   = ARRAY['a5000000-0000-0000-0000-000000000001', 'a5000000-0000-0000-0000-000000000002', 'f5000000-0000-0000-0000-000000000001']::uuid[],
   'a tenant sees themself and the parties of their lease (for their names), nobody else');
+SELECT test_assert((SELECT count(*) = 0 FROM contacts WHERE id = 'a5000000-0000-0000-0000-000000000003')
+  AND app.contact_display_name('a5000000-0000-0000-0000-000000000003') = 'Yaw Adjei (buyer)',
+  'the display name of a contact the portal hides is read through app.contact_display_name only (S4 offer makers)');
+SELECT test_assert(app.contact_display_name('b5000000-0000-0000-0000-000000000001') IS NULL,
+  'app.contact_display_name names no contact of another company');
 SELECT test_assert((SELECT count(*) = 0 FROM contact_methods), 'contact methods are never visible in the portal, not even one''s own');
 SELECT test_assert((SELECT count(*) = 0 FROM management_agreements), 'a tenant sees no management agreement');
 SELECT test_assert((SELECT count(*) = 0 FROM bank_accounts), 'no bank account is visible until it is named in the payment instructions');
@@ -313,5 +318,21 @@ SELECT test_assert((SELECT (app.erase_contact('f5000000-0000-0000-0000-000000000
 SELECT test_assert(
   (SELECT revoked_at IS NOT NULL AND email = 'erased-f9000000-0000-0000-0000-000000000003@erased.invalid' FROM invitations WHERE id = 'f9000000-0000-0000-0000-000000000003'),
   'ADR-009: the erasure revokes the open invitation and replaces its address');
+
+-- ------------------------------------------------- staff invitations keep their earlier rules
+INSERT INTO invitations (id, company_id, email, role_id, token_hash, invited_by, expires_at) VALUES
+  ('f9000000-0000-0000-0000-000000000010', 'a0000000-0000-0000-0000-000000000001', 'new.agent@example.test',
+   (SELECT id FROM roles WHERE key = 'agent' AND company_id IS NULL), '\x0102'::bytea, 'a4000000-0000-0000-0000-000000000001', now() + interval '7 days');
+SELECT test_assert((SELECT issued_at IS NULL AND membership_id IS NULL FROM invitations WHERE id = 'f9000000-0000-0000-0000-000000000010'),
+  'a staff invitation is created with its token, as before L5 (no issue time, no membership link)');
+SELECT test_expect_error($$INSERT INTO invitations (company_id, email, role_id, invited_by, expires_at) VALUES
+  ('a0000000-0000-0000-0000-000000000001', 'no.token@example.test', (SELECT id FROM roles WHERE key = 'agent' AND company_id IS NULL),
+   'a4000000-0000-0000-0000-000000000001', now() + interval '7 days')$$,
+  '23514', 'a staff invitation still needs its token');
+UPDATE invitations SET accepted_at = now() WHERE id = 'f9000000-0000-0000-0000-000000000010';
+SELECT test_assert((SELECT accepted_at IS NOT NULL FROM invitations WHERE id = 'f9000000-0000-0000-0000-000000000010'),
+  'a staff invitation is accepted without a portal membership link');
+SELECT test_expect_error($$UPDATE invitations SET portal = 'tenant' WHERE id = 'f9000000-0000-0000-0000-000000000010'$$,
+  '42501', 'a staff invitation does not become a portal invitation');
 
 ROLLBACK;

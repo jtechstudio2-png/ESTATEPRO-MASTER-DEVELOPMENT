@@ -182,11 +182,10 @@ export class LandlordViewsService {
       respondedAt: Date | null;
       parentOfferId: string | null;
     }>`
-      select o.id, o.direction, c.display_name as offered_by_name, o.amount::text as amount, o.currency_code, cur.minor_units,
+      select o.id, o.direction, app.contact_display_name(o.offered_by_contact_id) as offered_by_name, o.amount::text as amount, o.currency_code, cur.minor_units,
              o.rent_frequency, o.conditions, o.financing_code, o.status, o.submitted_at, o.expires_at, o.responded_at, o.parent_offer_id
         from offers o
         join deals d on d.id = o.deal_id
-        join contacts c on c.id = o.offered_by_contact_id
         join currencies cur on cur.code = o.currency_code
        where ${this.offerWhere(row, staff)}
        order by o.submitted_at desc, o.entry_no desc

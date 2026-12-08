@@ -176,13 +176,19 @@ describe('L5: portals', () => {
       { contactId: people['Kofi']!.id, partyRole: 'co_tenant' },
       { contactId: people['Yaw']!.id, partyRole: 'guarantor' },
     ]);
-    leaseB = await lease(villa2.unitId, [{ contactId: people['Efua']!.id, partyRole: 'tenant', isPrimary: true }, { contactId: people['NoEmail']!.id, partyRole: 'co_tenant', portalAccess: false }]);
-    leaseC = await lease(villa3.unitId, [{ contactId: people['NoEmail']!.id, partyRole: 'tenant', isPrimary: true }]);
+    leaseB = await lease(villa2.unitId, [
+      { contactId: people['Efua']!.id, partyRole: 'tenant', isPrimary: true },
+      { contactId: people['NoEmail'].id, partyRole: 'co_tenant', portalAccess: false },
+    ]);
+    leaseC = await lease(villa3.unitId, [{ contactId: people['NoEmail'].id, partyRole: 'tenant', isPrimary: true }]);
     await worker.runRentSchedule(company.companyId);
 
-    // The other company: a tenant whose records must never show up here.
-    const otherTenant = (await fx.db.insertInto('contacts').values({ companyId: other.companyId, contactType: 'person', displayName: 'Other tenant' }).returning('id').executeTakeFirstOrThrow()).id;
-    otherLease = (await fx.db.selectFrom('leases').select('id').where('companyId', '=', other.companyId).executeTakeFirst())?.id ?? otherTenant;
+    // The other company: a tenancy whose records must never show up here.
+    await as('otherOwner').put('/api/v1/settings/lettings', { chargeLeadDays: 14, requireSignedLease: false }).expect(200);
+    const otherLandlord = await contact('Other landlord', null, 'otherOwner');
+    const otherTenant = await contact('Other tenant', null, 'otherOwner');
+    const otherVilla = await property(otherLandlord.id, 'otherOwner', other.officeId, other.companyId);
+    otherLease = await lease(otherVilla.unitId, [{ contactId: otherTenant.id, partyRole: 'tenant', isPrimary: true }], 'otherOwner');
   });
 
   afterAll(async () => {
@@ -515,6 +521,8 @@ describe('L5: portals', () => {
     it("a portal user of one company sees nothing of another company's", async () => {
       expect((await as('Ama').get('/api/v1/portal/tenant/home').set('X-Company-Id', other.companyId)).status).toBe(403);
       expect((await as('Ama').get(`/api/v1/portal/tenant/leases/${otherLease}`)).status).toBe(404);
+      expect((await as('Ama').get(`/api/v1/portal/tenant/leases/${otherLease}/ledger`)).status).toBe(404);
+      expect((await as('Nana').get('/api/v1/portal/landlord/home').expect(200)).body.properties.map((p: Body) => p.id)).not.toContain(otherLease);
       expect((await as('otherOwner').get(`/api/v1/contacts/${people['Nana']!.id}/portal-access`)).status).toBe(404);
       expect((await as('otherOwner').post(`/api/v1/documents/${randomUUID()}/shares`, { contactId: people['Ama']!.id, permission: 'view' })).status).toBe(404);
     });
