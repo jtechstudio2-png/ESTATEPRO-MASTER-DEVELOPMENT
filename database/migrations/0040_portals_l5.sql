@@ -138,6 +138,20 @@ $$;
 COMMENT ON FUNCTION app.portal_leases(uuid) IS
   'L5 (P7-D13): leases a contact may see in the portal and the capacity (tenant, landlord, guarantor); ended leases for 12 months after the end date.';
 
+-- The last day of portal access to the contact's most recent lease that is no
+-- longer visible because it ended over 12 months ago (PS-1 "access ended on").
+CREATE FUNCTION app.portal_access_ended_on(p_contact uuid) RETURNS date
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, public AS $$
+  SELECT max((l.end_date + interval '12 months')::date)
+    FROM lease_parties lp
+    JOIN leases l ON l.company_id = lp.company_id AND l.id = lp.lease_id
+    JOIN units u ON u.company_id = l.company_id AND u.id = l.unit_id
+    JOIN properties p ON p.company_id = l.company_id AND p.id = u.property_id
+   WHERE lp.company_id = app.current_company_id() AND lp.contact_id = p_contact AND lp.portal_access
+     AND l.status IN ('ended', 'closed') AND l.end_date IS NOT NULL
+     AND l.end_date + interval '12 months' < (now() AT TIME ZONE p.timezone)::date
+$$;
+
 -- The current portal contact's visible ids, for the policies (each evaluated once per query).
 CREATE FUNCTION app.portal_lease_ids() RETURNS uuid[]
 LANGUAGE sql STABLE AS $$

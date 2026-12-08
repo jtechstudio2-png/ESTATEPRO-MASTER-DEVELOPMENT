@@ -12,6 +12,7 @@ import { DOCUMENT_SCAN_JOB } from '../documents/documents.service.js';
 import { ARREARS_BATCH, arrearsWorkflowBatch } from '../lettings/arrears-workflow.js';
 import { ARREARS_STEPS_KEY, arrearsSteps } from '../lettings/arrears.service.js';
 import { RENEWAL_BATCH, renewalReminderBatch } from '../lettings/renewal-workflow.js';
+import { ACCESS_END_BATCH, portalAccessEndBatch } from '../portal/portal-invitations.service.js';
 import { CHARGE_LEAD_DAYS_KEY, chargeLeadDays, notifyReviewsDue, postRentBatch, postScheduledDue, RENT_POSTING_BATCH } from '../lettings/rent-schedule.js';
 import type { MediaProcessor } from '../media/media-processor.js';
 import { expireOffers } from '../offers/offers.service.js';
@@ -35,6 +36,7 @@ export const JOBS = {
   rentPostDue: 'rent.post_due',
   arrearsWorkflow: 'arrears.workflow',
   leaseRenewals: 'lease.renewals',
+  portalAccess: 'portal.access',
 } as const;
 
 /** Batches (of 200 rows) one key-rotation job handles before handing over to a follow-up job. */
@@ -223,6 +225,14 @@ export class Worker {
           and end_date <= (${now}::timestamptz at time zone 'UTC')::date + 91`,
     );
 
+    // Portal access (P7-D13): daily, for companies with portal memberships still open.
+    enqueued += await discover(
+      JOBS.portalAccess,
+      day,
+      sql<{ companyId: string }>`select distinct company_id as "companyId" from company_memberships
+        where membership_type = 'portal' and status <> 'ended'`,
+    );
+
     // Field-key rotation (ADR-007 §10): yearly per company, then every quarter
     // hour while a rotation is in progress (rewriting or settling).
     for (const companyId of await this.deps.rotation.dueCompanies(now)) {
@@ -360,6 +370,26 @@ export class Worker {
     }
     if (reminded > 0) this.deps.logger.info('renewal reminders written', { companyId, leases, reminded, escalated });
     return { leases, reminded, escalated };
+  }
+
+  /**
+   * The daily portal-access job of one company (P7-D13): portal memberships
+   * whose contact has nothing left to see are ended, in batches of
+   * ACCESS_END_BATCH, one tenant transaction each, renewing the job's lock
+   * after every batch (#42).
+   */
+  async runPortalAccess(companyId: string, requestId = `portal-access:${companyId}`, job?: ClaimedJob): Promise<{ ended: number }> {
+    const scope = { companyId, userId: '' };
+    const ctx = systemContext(companyId, requestId);
+    let ended = 0;
+    for (;;) {
+      const count = await this.deps.tenantDb.run(scope, (tx) => portalAccessEndBatch(tx, ctx, this.deps.audit));
+      ended += count;
+      if (job && !(await this.deps.queue.renewLock(job))) throw new LockLostError(job.id);
+      if (count < ACCESS_END_BATCH) break;
+    }
+    if (ended > 0) this.deps.logger.info('portal access ended', { companyId, ended });
+    return { ended };
   }
 
   private async execute(job: ClaimedJob): Promise<boolean> {
@@ -542,6 +572,10 @@ export class Worker {
 
       case JOBS.leaseRenewals:
         await this.runLeaseRenewals(job.companyId, requestId, job);
+        return;
+
+      case JOBS.portalAccess:
+        await this.runPortalAccess(job.companyId, requestId, job);
         return;
 
       case JOBS.offerExpire:

@@ -17676,6 +17676,735 @@
           "Inspections"
         ]
       }
+    },
+    "/api/v1/portal/me": {
+      "get": {
+        "operationId": "Portal_me",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalMeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Who is signed in to the portal: the company, the contact, the portals they see and when read-only access ended",
+        "tags": [
+          "Portal"
+        ]
+      }
+    },
+    "/api/v1/portal/tenant/home": {
+      "get": {
+        "operationId": "Portal_tenantHome",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantHomeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The tenancies the contact is a tenant or guarantor of: balance, next due, how to pay, recent payments",
+        "tags": [
+          "Portal"
+        ]
+      }
+    },
+    "/api/v1/portal/tenant/leases/{leaseId}": {
+      "get": {
+        "operationId": "Portal_tenantLease",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "leaseId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantLeaseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "One tenancy: terms, parties, deposit, inspections and dates",
+        "tags": [
+          "Portal"
+        ]
+      }
+    },
+    "/api/v1/portal/tenant/leases/{leaseId}/ledger": {
+      "get": {
+        "operationId": "Portal_tenantLedger",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "leaseId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalLedgerDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The tenancy's rent statement up to today, with a running balance (tenants only)",
+        "tags": [
+          "Portal"
+        ]
+      }
+    },
+    "/api/v1/portal/tenant/payments/{paymentId}/receipt": {
+      "get": {
+        "operationId": "Portal_receipt",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "paymentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalReceiptDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The receipt of a payment towards the tenancy (the view is audited)",
+        "tags": [
+          "Portal"
+        ]
+      }
+    },
+    "/api/v1/portal/landlord/home": {
+      "get": {
+        "operationId": "Portal_landlordHome",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LandlordHomeDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The landlord's properties: units let and vacant, and this month's rent due, received and in arrears",
+        "tags": [
+          "Portal"
+        ]
+      }
+    },
+    "/api/v1/portal/landlord/properties/{propertyId}": {
+      "get": {
+        "operationId": "Portal_landlordProperty",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "propertyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LandlordPropertyDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "One of the landlord's properties: its units, tenancies, the last 12 months' rent and the management agreement",
+        "tags": [
+          "Portal"
+        ]
+      }
+    },
+    "/api/v1/portal/documents": {
+      "get": {
+        "operationId": "Portal_documentList",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalDocumentListDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The documents the agency shared with the contact",
+        "tags": [
+          "Portal"
+        ]
+      }
+    },
+    "/api/v1/portal/documents/{documentId}/download": {
+      "post": {
+        "operationId": "Portal_download",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "documentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentDownloadDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A short-lived link to a document shared for download (the download is audited)",
+        "tags": [
+          "Portal"
+        ]
+      }
+    },
+    "/api/v1/portal-invitations/accept": {
+      "post": {
+        "operationId": "PortalInvitationAccept_accept",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptInvitationBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcceptedInvitationDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Accept a portal invitation with its token, signed in with the invited, verified email address",
+        "tags": [
+          "Portal"
+        ]
+      }
+    },
+    "/api/v1/contacts/{contactId}/portal-access": {
+      "get": {
+        "operationId": "PortalAccess_access",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "contactId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalAccessDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The contact's portal membership, latest invitation, what the portal would show them and which portal an invitation opens",
+        "tags": [
+          "Portal access"
+        ]
+      },
+      "delete": {
+        "operationId": "PortalAccess_removeAccess",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "contactId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "End the contact's portal access and withdraw any open invitation",
+        "tags": [
+          "Portal access"
+        ]
+      }
+    },
+    "/api/v1/contacts/{contactId}/portal-invitations": {
+      "post": {
+        "operationId": "PortalAccess_invite",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "contactId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalInviteBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalAccessDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Invite the contact to the tenant or landlord portal (valid for 7 days)",
+        "tags": [
+          "Portal access"
+        ]
+      }
+    },
+    "/api/v1/contacts/{contactId}/portal-invitations/resend": {
+      "post": {
+        "operationId": "PortalAccess_resend",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "contactId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalAccessDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Send the open invitation again (a new link; the earlier one stops working)",
+        "tags": [
+          "Portal access"
+        ]
+      }
+    },
+    "/api/v1/documents/{documentId}/shares": {
+      "get": {
+        "operationId": "PortalAccess_shares",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "documentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentShareListDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Who the document is shared with in the portal",
+        "tags": [
+          "Portal access",
+          "Documents"
+        ]
+      },
+      "post": {
+        "operationId": "PortalAccess_share",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "documentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentShareBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentShareDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Share a clean document with a contact it concerns, to view or download in the portal",
+        "tags": [
+          "Portal access",
+          "Documents"
+        ]
+      }
+    },
+    "/api/v1/documents/{documentId}/shares/{shareId}": {
+      "delete": {
+        "operationId": "PortalAccess_revoke",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "documentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "shareId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentShareDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Stop sharing the document with the contact",
+        "tags": [
+          "Portal access",
+          "Documents"
+        ]
+      }
     }
   },
   "info": {
@@ -35891,6 +36620,32 @@
           "afterDays"
         ]
       },
+      "PaymentInstructionDto": {
+        "type": "object",
+        "properties": {
+          "bankAccountId": {
+            "type": "string"
+          },
+          "bankAccountName": {
+            "type": "string",
+            "description": "The account name, as staff see it"
+          },
+          "currency": {
+            "type": "string",
+            "description": "The account currency: shown to tenants of leases in this currency"
+          },
+          "text": {
+            "type": "string",
+            "description": "How to pay into the account, as the company words it (W7-A2)"
+          }
+        },
+        "required": [
+          "bankAccountId",
+          "bankAccountName",
+          "currency",
+          "text"
+        ]
+      },
       "LettingsSettingsDto": {
         "type": "object",
         "properties": {
@@ -35918,13 +36673,21 @@
             "items": {
               "type": "string"
             }
+          },
+          "paymentInstructions": {
+            "description": "Payment instructions per bank account, shown in the tenant portal (W7-A2, P7-D7: no online payment); none until set",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentInstructionDto"
+            }
           }
         },
         "required": [
           "chargeLeadDays",
           "requireSignedLease",
           "arrearsSteps",
-          "inspectionAreas"
+          "inspectionAreas",
+          "paymentInstructions"
         ]
       },
       "ArrearsStepInput": {
@@ -35944,6 +36707,23 @@
         "required": [
           "actionCode",
           "afterDays"
+        ]
+      },
+      "PaymentInstructionInput": {
+        "type": "object",
+        "properties": {
+          "bankAccountId": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "bankAccountId",
+          "text"
         ]
       },
       "LettingsSettingsBody": {
@@ -35974,6 +36754,14 @@
             "type": "array",
             "items": {
               "type": "string"
+            }
+          },
+          "paymentInstructions": {
+            "maxItems": 20,
+            "description": "Replaces the payment instructions; leave out to keep them",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentInstructionInput"
             }
           }
         },
@@ -38541,6 +39329,1473 @@
         },
         "required": [
           "reason"
+        ]
+      },
+      "PortalCompanyDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "PortalContactDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "displayName"
+        ]
+      },
+      "PortalMeDto": {
+        "type": "object",
+        "properties": {
+          "company": {
+            "$ref": "#/components/schemas/PortalCompanyDto"
+          },
+          "companies": {
+            "description": "Every company where this sign-in has portal access (the company switcher)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortalCompanyDto"
+            }
+          },
+          "contact": {
+            "$ref": "#/components/schemas/PortalContactDto"
+          },
+          "portals": {
+            "type": "array",
+            "description": "The portals with something to show; a person can be both tenant and landlord",
+            "items": {
+              "type": "string",
+              "enum": [
+                "tenant",
+                "landlord"
+              ]
+            }
+          },
+          "mfaRequired": {
+            "type": "boolean",
+            "description": "P7-D12: required for landlords"
+          },
+          "mfaOffered": {
+            "type": "boolean",
+            "description": "P7-D12: offered to tenants (not required)"
+          },
+          "accessEndedOn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "When nothing is visible any more: the last day of access to the most recent lease (12 months after its end, P7-D13)"
+          }
+        },
+        "required": [
+          "company",
+          "companies",
+          "contact",
+          "portals",
+          "mfaRequired",
+          "mfaOffered",
+          "accessEndedOn"
+        ]
+      },
+      "PortalDueDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "amount": {
+            "$ref": "#/components/schemas/MoneyDto"
+          }
+        },
+        "required": [
+          "date",
+          "amount"
+        ]
+      },
+      "PortalPaymentInstructionDto": {
+        "type": "object",
+        "properties": {
+          "bankAccountName": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string",
+            "description": "The payment reference to quote: the lease reference"
+          }
+        },
+        "required": [
+          "bankAccountName",
+          "text",
+          "reference"
+        ]
+      },
+      "PortalPaymentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string",
+            "description": "Receipt reference"
+          },
+          "receivedOn": {
+            "type": "string"
+          },
+          "amount": {
+            "$ref": "#/components/schemas/MoneyDto"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "reference",
+          "receivedOn",
+          "amount",
+          "status"
+        ]
+      },
+      "PortalLeaseCardDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "capacity": {
+            "type": "string",
+            "enum": [
+              "tenant",
+              "guarantor",
+              "landlord"
+            ],
+            "description": "Guarantors see the balance only (PT-4)"
+          },
+          "status": {
+            "type": "string"
+          },
+          "readOnly": {
+            "type": "boolean",
+            "description": "Ended or closed: read only, visible for 12 months after the end date"
+          },
+          "visibleUntil": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Last day the ended lease stays visible"
+          },
+          "unitLabel": {
+            "type": "string"
+          },
+          "propertyName": {
+            "type": "string"
+          },
+          "startDate": {
+            "type": "string"
+          },
+          "endDate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rent": {
+            "$ref": "#/components/schemas/MoneyDto"
+          },
+          "rentFrequency": {
+            "type": "string"
+          },
+          "noticePeriodDays": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "renewalStatus": {
+            "type": "string"
+          },
+          "tenantNames": {
+            "description": "Names of the lease's tenants and co-tenants (never their contact details)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "balance": {
+            "description": "Outstanding on charges due up to today (the property time zone)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MoneyDto"
+              }
+            ]
+          },
+          "nextDue": {
+            "description": "The next charge after today the agency has posted or scheduled (tenants only); null until the lead time of the rent schedule reaches it",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PortalDueDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "paymentInstructions": {
+            "description": "Accounts in the lease currency (tenants of running leases only; P7-D7: no online payment)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortalPaymentInstructionDto"
+            }
+          },
+          "recentPayments": {
+            "description": "Last five payments (tenants only)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortalPaymentDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "reference",
+          "capacity",
+          "status",
+          "readOnly",
+          "visibleUntil",
+          "unitLabel",
+          "propertyName",
+          "startDate",
+          "endDate",
+          "rent",
+          "rentFrequency",
+          "noticePeriodDays",
+          "renewalStatus",
+          "tenantNames",
+          "balance",
+          "nextDue",
+          "paymentInstructions",
+          "recentPayments"
+        ]
+      },
+      "TenantHomeDto": {
+        "type": "object",
+        "properties": {
+          "leases": {
+            "description": "One card per lease, running leases first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortalLeaseCardDto"
+            }
+          },
+          "sharedDocuments": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "leases",
+          "sharedDocuments"
+        ]
+      },
+      "PortalPartyDto": {
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "displayName",
+          "role"
+        ]
+      },
+      "PortalDepositDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "amount": {
+            "$ref": "#/components/schemas/MoneyDto"
+          },
+          "receivedOn": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "protectedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "schemeReference": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "returnedAmount": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "amount",
+          "receivedOn",
+          "protectedAt",
+          "schemeReference",
+          "returnedAmount"
+        ]
+      },
+      "PortalInspectionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "inspectionType": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "scheduledAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "completedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "overallCondition": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reportDocumentId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The report, when it has been shared with you (PD-1)"
+          }
+        },
+        "required": [
+          "id",
+          "reference",
+          "inspectionType",
+          "status",
+          "scheduledAt",
+          "completedAt",
+          "overallCondition",
+          "reportDocumentId"
+        ]
+      },
+      "TenantLeaseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "capacity": {
+            "type": "string",
+            "enum": [
+              "tenant",
+              "guarantor",
+              "landlord"
+            ],
+            "description": "Guarantors see the balance only (PT-4)"
+          },
+          "status": {
+            "type": "string"
+          },
+          "readOnly": {
+            "type": "boolean",
+            "description": "Ended or closed: read only, visible for 12 months after the end date"
+          },
+          "visibleUntil": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Last day the ended lease stays visible"
+          },
+          "unitLabel": {
+            "type": "string"
+          },
+          "propertyName": {
+            "type": "string"
+          },
+          "startDate": {
+            "type": "string"
+          },
+          "endDate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rent": {
+            "$ref": "#/components/schemas/MoneyDto"
+          },
+          "rentFrequency": {
+            "type": "string"
+          },
+          "noticePeriodDays": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "renewalStatus": {
+            "type": "string"
+          },
+          "tenantNames": {
+            "description": "Names of the lease's tenants and co-tenants (never their contact details)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "balance": {
+            "description": "Outstanding on charges due up to today (the property time zone)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MoneyDto"
+              }
+            ]
+          },
+          "nextDue": {
+            "description": "The next charge after today the agency has posted or scheduled (tenants only); null until the lead time of the rent schedule reaches it",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PortalDueDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "paymentInstructions": {
+            "description": "Accounts in the lease currency (tenants of running leases only; P7-D7: no online payment)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortalPaymentInstructionDto"
+            }
+          },
+          "recentPayments": {
+            "description": "Last five payments (tenants only)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortalPaymentDto"
+            }
+          },
+          "parties": {
+            "description": "Parties' names and roles (PT-2: never their contact details)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortalPartyDto"
+            }
+          },
+          "deposits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortalDepositDto"
+            }
+          },
+          "inspections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortalInspectionDto"
+            }
+          },
+          "moveInDate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "moveOutDate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "noticeGivenOn": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "breakClauseDate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "reference",
+          "capacity",
+          "status",
+          "readOnly",
+          "visibleUntil",
+          "unitLabel",
+          "propertyName",
+          "startDate",
+          "endDate",
+          "rent",
+          "rentFrequency",
+          "noticePeriodDays",
+          "renewalStatus",
+          "tenantNames",
+          "balance",
+          "nextDue",
+          "paymentInstructions",
+          "recentPayments",
+          "parties",
+          "deposits",
+          "inspections",
+          "moveInDate",
+          "moveOutDate",
+          "noticeGivenOn",
+          "breakClauseDate"
+        ]
+      },
+      "PortalLedgerEntryDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "charge",
+              "payment",
+              "reversal",
+              "adjustment"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "description": "Payers are not named (PT-3); adjustment reasons stay internal"
+          },
+          "charge": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "paid": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "adjustment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "balance": {
+            "$ref": "#/components/schemas/MoneyDto"
+          },
+          "counted": {
+            "type": "boolean",
+            "description": "False for waived or cancelled charges: shown, not counted"
+          },
+          "paymentId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The payment, for its receipt"
+          }
+        },
+        "required": [
+          "date",
+          "kind",
+          "description",
+          "charge",
+          "paid",
+          "adjustment",
+          "balance",
+          "counted",
+          "paymentId"
+        ]
+      },
+      "PortalLedgerDto": {
+        "type": "object",
+        "properties": {
+          "leaseId": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "asOf": {
+            "type": "string",
+            "description": "Today in the property time zone"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortalLedgerEntryDto"
+            }
+          },
+          "balance": {
+            "$ref": "#/components/schemas/MoneyDto"
+          }
+        },
+        "required": [
+          "leaseId",
+          "reference",
+          "currency",
+          "asOf",
+          "entries",
+          "balance"
+        ]
+      },
+      "PortalReceiptLineDto": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "dueDate": {
+            "type": "string"
+          },
+          "amount": {
+            "$ref": "#/components/schemas/MoneyDto"
+          }
+        },
+        "required": [
+          "description",
+          "dueDate",
+          "amount"
+        ]
+      },
+      "PortalReceiptDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "companyName": {
+            "type": "string"
+          },
+          "receivedOn": {
+            "type": "string"
+          },
+          "amount": {
+            "$ref": "#/components/schemas/MoneyDto"
+          },
+          "method": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "leaseReference": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "propertyName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unitLabel": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "payerName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Your name when you paid; otherwise not shown"
+          },
+          "allocations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortalReceiptLineDto"
+            }
+          },
+          "unallocated": {
+            "description": "Received and not yet allocated",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MoneyDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "reference",
+          "companyName",
+          "receivedOn",
+          "amount",
+          "method",
+          "status",
+          "leaseReference",
+          "propertyName",
+          "unitLabel",
+          "payerName",
+          "allocations",
+          "unallocated"
+        ]
+      },
+      "PortalRentFigureDto": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "due": {
+            "$ref": "#/components/schemas/MoneyDto"
+          },
+          "received": {
+            "$ref": "#/components/schemas/MoneyDto"
+          },
+          "arrears": {
+            "description": "Outstanding on charges already past due",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MoneyDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "currency",
+          "due",
+          "received",
+          "arrears"
+        ]
+      },
+      "LandlordPropertySummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "units": {
+            "type": "number"
+          },
+          "let": {
+            "type": "number"
+          },
+          "vacant": {
+            "type": "number"
+          },
+          "rentThisMonth": {
+            "description": "Rent this month (the property time zone): due, received against it, and arrears",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortalRentFigureDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "units",
+          "let",
+          "vacant",
+          "rentThisMonth"
+        ]
+      },
+      "LandlordHomeDto": {
+        "type": "object",
+        "properties": {
+          "properties": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LandlordPropertySummaryDto"
+            }
+          },
+          "sharedDocuments": {
+            "type": "number"
+          },
+          "statementsAvailable": {
+            "type": "boolean",
+            "description": "Readiness R6: statements come with Finance; always false in this release"
+          }
+        },
+        "required": [
+          "properties",
+          "sharedDocuments",
+          "statementsAvailable"
+        ]
+      },
+      "LandlordLeaseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "tenantNames": {
+            "description": "Tenants' names (PL-1: never their contact details)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "startDate": {
+            "type": "string"
+          },
+          "endDate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rent": {
+            "$ref": "#/components/schemas/MoneyDto"
+          },
+          "rentFrequency": {
+            "type": "string"
+          },
+          "deposit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PortalDepositDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "reference",
+          "status",
+          "tenantNames",
+          "startDate",
+          "endDate",
+          "rent",
+          "rentFrequency",
+          "deposit"
+        ]
+      },
+      "PortalMonthDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "example": "2026-12"
+          },
+          "due": {
+            "$ref": "#/components/schemas/MoneyDto"
+          },
+          "received": {
+            "$ref": "#/components/schemas/MoneyDto"
+          }
+        },
+        "required": [
+          "month",
+          "due",
+          "received"
+        ]
+      },
+      "LandlordUnitDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "currentLease": {
+            "description": "The running lease; none when vacant",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LandlordLeaseDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "months": {
+            "description": "Due and received per month, this month and the 11 before (months with charges)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortalMonthDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "currentLease",
+          "months"
+        ]
+      },
+      "LandlordAgreementDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "serviceLevel": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "startDate": {
+            "type": "string"
+          },
+          "endDate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unitLabel": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The unit, when the agreement covers one unit"
+          }
+        },
+        "required": [
+          "id",
+          "reference",
+          "serviceLevel",
+          "status",
+          "startDate",
+          "endDate",
+          "unitLabel"
+        ]
+      },
+      "LandlordPropertyDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "units": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LandlordUnitDto"
+            }
+          },
+          "agreements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LandlordAgreementDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "units",
+          "agreements"
+        ]
+      },
+      "PortalDocumentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "documentTypeCode": {
+            "type": "string"
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "mimeType": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "type": "number"
+          },
+          "permission": {
+            "type": "string",
+            "enum": [
+              "view",
+              "download"
+            ]
+          },
+          "sharedAt": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "documentTypeCode",
+          "fileName",
+          "mimeType",
+          "sizeBytes",
+          "permission",
+          "sharedAt",
+          "expiresAt"
+        ]
+      },
+      "PortalDocumentListDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortalDocumentDto"
+            }
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "AcceptInvitationBody": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "The token from the invitation link"
+          }
+        },
+        "required": [
+          "token"
+        ]
+      },
+      "AcceptedInvitationDto": {
+        "type": "object",
+        "properties": {
+          "companyId": {
+            "type": "string"
+          },
+          "companyName": {
+            "type": "string"
+          },
+          "membershipId": {
+            "type": "string"
+          },
+          "portal": {
+            "type": "string",
+            "enum": [
+              "tenant",
+              "landlord"
+            ]
+          },
+          "mfaRequired": {
+            "type": "boolean",
+            "description": "Landlords sign in with a second factor from now on (P7-D12)"
+          }
+        },
+        "required": [
+          "companyId",
+          "companyName",
+          "membershipId",
+          "portal",
+          "mfaRequired"
+        ]
+      },
+      "PortalMembershipDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "portal": {
+            "type": "string",
+            "enum": [
+              "tenant",
+              "landlord"
+            ]
+          },
+          "mfaRequired": {
+            "type": "boolean"
+          },
+          "joinedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "endedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "portal",
+          "mfaRequired",
+          "joinedAt",
+          "endedAt"
+        ]
+      },
+      "PortalInvitationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "portal": {
+            "type": "string",
+            "enum": [
+              "tenant",
+              "landlord"
+            ]
+          },
+          "email": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "expired",
+              "accepted",
+              "revoked"
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string"
+          },
+          "issuedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "When the invitation was last delivered (a token issued)"
+          },
+          "acceptedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "revokedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "portal",
+          "email",
+          "state",
+          "createdAt",
+          "expiresAt",
+          "issuedAt",
+          "acceptedAt",
+          "revokedAt"
+        ]
+      },
+      "PortalVisibleLeaseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "capacity": {
+            "type": "string",
+            "enum": [
+              "tenant",
+              "guarantor",
+              "landlord"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "reference",
+          "capacity"
+        ]
+      },
+      "PortalVisiblePropertyDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "PortalAccessDto": {
+        "type": "object",
+        "properties": {
+          "contactId": {
+            "type": "string"
+          },
+          "membership": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PortalMembershipDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "invitation": {
+            "description": "The latest invitation",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PortalInvitationDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "leases": {
+            "description": "What the portal shows this contact now",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortalVisibleLeaseDto"
+            }
+          },
+          "landlordProperties": {
+            "description": "Properties shown in the landlord portal",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortalVisiblePropertyDto"
+            }
+          },
+          "invitablePortal": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "tenant",
+              "landlord",
+              null
+            ],
+            "description": "The portal an invitation would open; null when there is nothing to show"
+          }
+        },
+        "required": [
+          "contactId",
+          "membership",
+          "invitation",
+          "leases",
+          "landlordProperties",
+          "invitablePortal"
+        ]
+      },
+      "PortalInviteBody": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "Defaults to the contact's primary email"
+          }
+        }
+      },
+      "DocumentShareDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "documentId": {
+            "type": "string"
+          },
+          "contactId": {
+            "type": "string"
+          },
+          "contactName": {
+            "type": "string"
+          },
+          "permission": {
+            "type": "string",
+            "enum": [
+              "view",
+              "download"
+            ]
+          },
+          "sharedAt": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "revokedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "documentId",
+          "contactId",
+          "contactName",
+          "permission",
+          "sharedAt",
+          "expiresAt",
+          "revokedAt"
+        ]
+      },
+      "DocumentShareListDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DocumentShareDto"
+            }
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "DocumentShareBody": {
+        "type": "object",
+        "properties": {
+          "contactId": {
+            "type": "string"
+          },
+          "permission": {
+            "type": "string",
+            "enum": [
+              "view",
+              "download"
+            ]
+          },
+          "expiresAt": {
+            "type": "string",
+            "description": "When the share lapses (ISO date-time, in the future)"
+          }
+        },
+        "required": [
+          "contactId",
+          "permission"
         ]
       }
     }

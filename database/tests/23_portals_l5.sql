@@ -134,6 +134,10 @@ SELECT set_config('app.contact_id', 'f5000000-0000-0000-0000-000000000003', true
 SELECT test_assert((SELECT array_agg(reference) FROM leases) = ARRAY['LSE-L5-3C'],
   'P7-D13: an ended lease stays visible for 12 months after its end date; one ended over 12 months ago does not');
 
+SELECT test_assert(app.portal_access_ended_on('f5000000-0000-0000-0000-000000000003') = (current_date - 400 + interval '12 months')::date,
+  'PS-1: the day access to the lease that ended over 12 months ago ended');
+SELECT test_assert(app.portal_access_ended_on('a5000000-0000-0000-0000-000000000002') IS NULL, 'no access has ended for a current tenant');
+
 -- ------------------------------------------------- landlord (Kofi owns Osu Court)
 SELECT set_config('app.user_id', 'f1000000-0000-0000-0000-000000000002', true);
 SELECT set_config('app.contact_id', 'a5000000-0000-0000-0000-000000000001', true);

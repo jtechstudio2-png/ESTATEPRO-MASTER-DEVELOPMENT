@@ -1112,10 +1112,20 @@ export interface Invitations {
   expiresAt: Timestamp;
   id: Generated<string>;
   invitedBy: string;
+  /**
+   * L5: when the current token was issued (at delivery); only its hash is kept
+   */
+  issuedAt: Timestamp | null;
+  membershipId: string | null;
   officeIds: Generated<string[]>;
+  /**
+   * L5: tenant or landlord for a portal invitation (contact_id set); NULL for a staff invitation
+   */
+  portal: string | null;
   revokedAt: Timestamp | null;
+  revokedBy: string | null;
   roleId: string;
-  tokenHash: Buffer;
+  tokenHash: Buffer | null;
 }
 
 export interface Jurisdictions {

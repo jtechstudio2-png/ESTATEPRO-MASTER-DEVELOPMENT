@@ -22,6 +22,18 @@ const notNull = (_object: unknown, value: unknown) => value !== undefined && val
 
 // ----------------------------------------------------------------- settings (ST-2)
 
+export class PaymentInstructionDto {
+  @ApiProperty() bankAccountId!: string;
+  @ApiProperty({ description: 'The account name, as staff see it' }) bankAccountName!: string;
+  @ApiProperty({ description: 'The account currency: shown to tenants of leases in this currency' }) currency!: string;
+  @ApiProperty({ description: 'How to pay into the account, as the company words it (W7-A2)' }) text!: string;
+}
+
+export class PaymentInstructionInput {
+  @ApiProperty() @IsUUID() bankAccountId!: string;
+  @ApiProperty({ minLength: 1, maxLength: 1000 }) @IsString() @MinLength(1) @MaxLength(1000) text!: string;
+}
+
 export class LettingsSettingsDto {
   @ApiProperty({ type: Number, nullable: true, description: 'Charges are created this many days before they are due (P7-D6). Not set: the rent schedule is idle (W7-D7)' })
   chargeLeadDays!: number | null;
@@ -30,6 +42,8 @@ export class LettingsSettingsDto {
   arrearsSteps!: ArrearsStepDto[];
   @ApiProperty({ type: [String], description: "The company's default inspection areas (IN-2), offered when a unit has no earlier inspection; none until set" })
   inspectionAreas!: string[];
+  @ApiProperty({ type: [PaymentInstructionDto], description: 'Payment instructions per bank account, shown in the tenant portal (W7-A2, P7-D7: no online payment); none until set' })
+  paymentInstructions!: PaymentInstructionDto[];
 }
 
 export class LettingsSettingsBody {
@@ -58,6 +72,14 @@ export class LettingsSettingsBody {
   @MinLength(1, { each: true })
   @MaxLength(100, { each: true })
   inspectionAreas?: string[];
+
+  @ApiPropertyOptional({ type: [PaymentInstructionInput], maxItems: 20, description: 'Replaces the payment instructions; leave out to keep them' })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @ValidateNested({ each: true })
+  @Type(() => PaymentInstructionInput)
+  paymentInstructions?: PaymentInstructionInput[];
 }
 
 // ----------------------------------------------------------------- charges
