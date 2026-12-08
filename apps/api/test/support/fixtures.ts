@@ -133,7 +133,8 @@ export class Fixtures {
         membershipType: options.membershipType ?? 'staff',
         contactId,
         status: options.status ?? 'active',
-        mfaRequired: options.mfaRequired ?? false,
+        // A landlord portal membership always requires MFA (P7-D12, migration 0040).
+        mfaRequired: options.mfaRequired ?? (options.membershipType === 'portal' && options.roleKey === 'landlord'),
       })
       .returning('id')
       .executeTakeFirstOrThrow();

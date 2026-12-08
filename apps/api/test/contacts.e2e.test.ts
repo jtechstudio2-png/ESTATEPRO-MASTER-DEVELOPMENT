@@ -708,14 +708,14 @@ describe('contacts API (Phase 5 milestone C1)', () => {
       const created = await create('owner', person());
       const user = await fx.db.insertInto('users').values({ email: `portal-${randomUUID().slice(0, 6)}@example.test`, displayName: 'Portal' }).returning('id').executeTakeFirstOrThrow();
       const role = await fx.db.selectFrom('roles').select('id').where('key', '=', 'landlord').where('companyId', 'is', null).executeTakeFirstOrThrow();
-      await fx.db.insertInto('companyMemberships').values({ companyId: company.companyId, userId: user.id, roleId: role.id, membershipType: 'portal', contactId: created.id, status: 'active' }).execute();
+      await fx.db.insertInto('companyMemberships').values({ companyId: company.companyId, userId: user.id, roleId: role.id, membershipType: 'portal', contactId: created.id, status: 'active', mfaRequired: true }).execute();
       const response = await as('owner').action(`/api/v1/contacts/${created.id}/archive`, created.version, { reason: 'Left the company' });
       expect(response.status).toBe(422);
       expect(response.body.detail).toMatch(/portal access/);
 
       const other = await create('owner', person());
       const user2 = await fx.db.insertInto('users').values({ email: `portal-${randomUUID().slice(0, 6)}@example.test`, displayName: 'Portal 2' }).returning('id').executeTakeFirstOrThrow();
-      await fx.db.insertInto('companyMemberships').values({ companyId: company.companyId, userId: user2.id, roleId: role.id, membershipType: 'portal', contactId: other.id, status: 'active' }).execute();
+      await fx.db.insertInto('companyMemberships').values({ companyId: company.companyId, userId: user2.id, roleId: role.id, membershipType: 'portal', contactId: other.id, status: 'active', mfaRequired: true }).execute();
       const preview = await as('owner').get(`/api/v1/contacts/${created.id}/merge-preview?mergeContactId=${other.id}`).expect(200);
       expect(preview.body.blockers.join(' ')).toMatch(/Both contacts have portal access/);
     });
