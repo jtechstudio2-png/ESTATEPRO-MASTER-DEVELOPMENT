@@ -7,7 +7,7 @@
 | Approvals | L3 approved with L3-D1 to L3-D14 and risks L3-R1 to L3-R4 (23 November 2026). Earlier: L2, L1, P7-0, ADR-009, P7-W and their decisions |
 | Scope | Readiness report §11, L4: deposits, inspections, renewals, notice and move-out (LET-06, LET-07, LET-09; §5.5 to §5.7; P7-D3, P7-D11). Verification report §3.1 row L4: deposit (record, protection, deductions, return); inspections (list, schedule, items, complete, tenant acknowledgement); inspection item photos (W7-S1). Wireframes LS-6, LS-7, DP-1, IN-1 to IN-3, ST-2 |
 | Not in scope | Payment of deposit returns and of deductions to landlords (payouts and statements, Phase 9). Notification delivery (Phase 12). Portals (L5). Screens, including the printable inspection report (L6). Rent dashboard (L7) |
-| Result | **L4 complete, for approval.** Decisions in §9 |
+| Result | **L4 complete and approved (8 December 2026); W7-S1 completed.** Decisions in §9 |
 
 ## 1. Deliverables
 
@@ -195,6 +195,7 @@ Earlier milestones in the same run: L1 lettings p95 161 ms; L2 rent p95 597 ms, 
 
 | Item | Decision | Date |
 |---|---|---|
-| L4 | Pending | |
-| L4-D1 to L4-D15 | Pending | |
-| L4-R1 to L4-R6 | Pending | |
+| L4 | Approved | 8 December 2026 |
+| L4-D1 to L4-D15 | Each approved | 8 December 2026 |
+| L4-R1 to L4-R6 | Reviewed and accepted | 8 December 2026 |
+| W7-S1 (inspection item photo link) | Completed | 8 December 2026 |
