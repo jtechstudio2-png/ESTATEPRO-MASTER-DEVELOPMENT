@@ -81,9 +81,10 @@ describe('L5: portals', () => {
     expect(res.status, JSON.stringify(res.body)).toBe(200);
   }
 
-  async function lease(unitId: string, parties: { contactId: string; partyRole: string; isPrimary?: boolean; portalAccess?: boolean }[], who = 'owner') {
+  async function lease(unitId: string, parties: { contactId: string; partyRole: string; isPrimary?: boolean; portalAccess?: boolean }[], who = 'owner', deposit?: string) {
     const created = await as(who).post('/api/v1/leases', {
       unitId, leaseType: 'fixed_term', startDate: '2026-06-01', endDate: '2027-05-31', rent: ghs('3000.00'), rentFrequency: 'monthly', rentDueDay: 1, parties,
+      ...(deposit ? { deposit: ghs(deposit) } : {}),
     });
     expect(created.status, JSON.stringify(created.body)).toBe(201);
     await leaseAct(created.body.id, 'send-for-signature', {}, who);
@@ -113,16 +114,17 @@ describe('L5: portals', () => {
     return receipt.body.id as string;
   }
 
-  async function uploadDocument(entityType: string, entityId: string, title = 'Tenancy agreement') {
-    const file = pdf();
+  async function uploadDocument(entityType: string, entityId: string, title = 'Tenancy agreement', options: { scan?: boolean; csv?: boolean } = {}) {
+    const file = options.csv ? Buffer.from('date,description,amount\r\n2026-06-01,Rent,3000.00\r\n') : pdf();
+    const contentType = options.csv ? 'text/csv' : 'application/pdf';
     const ticket = await as('owner').post('/api/v1/documents/uploads', {
-      entityType, entityId, title, documentTypeCode: 'lease', isSigned: false,
-      fileName: 'agreement.pdf', contentType: 'application/pdf', size: file.length, sha256: sha256Hex(file),
+      entityType, entityId, title, documentTypeCode: options.csv ? 'bank_statement' : 'lease', isSigned: false,
+      fileName: options.csv ? 'statement.csv' : 'agreement.pdf', contentType, size: file.length, sha256: sha256Hex(file),
     });
     expect(ticket.status, JSON.stringify(ticket.body)).toBe(201);
-    expect((await fetch(ticket.body.uploadUrl, { method: 'PUT', headers: { 'Content-Type': 'application/pdf' }, body: file })).status).toBe(200);
+    expect((await fetch(ticket.body.uploadUrl, { method: 'PUT', headers: { 'Content-Type': contentType }, body: file })).status).toBe(200);
     const confirmed = await as('owner').post(`/api/v1/documents/uploads/${ticket.body.id}/confirm`).expect(201);
-    await worker.runOnce();
+    if (options.scan ?? true) await worker.runOnce();
     return confirmed.body.id as string;
   }
 
@@ -131,6 +133,7 @@ describe('L5: portals', () => {
   let villa: { id: string; unitId: string };
   let villa2: { id: string; unitId: string };
   let villa3: { id: string; unitId: string };
+  let villa3Office: string;
   let leaseA: string;
   let leaseB: string;
   let leaseC: string;
@@ -170,17 +173,18 @@ describe('L5: portals', () => {
     people['NoEmail'] = await contact('No Email', null);
     villa = await property(people['Nana']!.id);
     villa2 = await property(people['Nana']!.id);
+    villa3Office = secondOffice.id;
     villa3 = await property(people['Kwame']!.id, 'owner', secondOffice.id);
     leaseA = await lease(villa.unitId, [
       { contactId: people['Ama']!.id, partyRole: 'tenant', isPrimary: true },
       { contactId: people['Kofi']!.id, partyRole: 'co_tenant' },
       { contactId: people['Yaw']!.id, partyRole: 'guarantor' },
-    ]);
+    ], 'owner', '6000.00');
     leaseB = await lease(villa2.unitId, [
       { contactId: people['Efua']!.id, partyRole: 'tenant', isPrimary: true },
       { contactId: people['NoEmail'].id, partyRole: 'co_tenant', portalAccess: false },
     ]);
-    leaseC = await lease(villa3.unitId, [{ contactId: people['NoEmail'].id, partyRole: 'tenant', isPrimary: true }]);
+    leaseC = await lease(villa3.unitId, [{ contactId: people['NoEmail'].id, partyRole: 'tenant', isPrimary: true }], 'owner', '6000.00');
     await worker.runRentSchedule(company.companyId);
 
     // The other company: a tenancy whose records must never show up here.
@@ -291,6 +295,7 @@ describe('L5: portals', () => {
       expect(accepted.body).toMatchObject({ companyId: company.companyId, portal: 'tenant', mfaRequired: false });
       expect((await t.http.post('/api/v1/portal-invitations/accept').auth(signIn, { type: 'bearer' }).send({ token })).status).toBe(422);
       tokens['Ama'] = signIn;
+      subjects['Ama'] = subject;
 
       const access = (await as('owner').get(`/api/v1/contacts/${people['Ama']!.id}/portal-access`).expect(200)).body;
       expect(access.membership).toMatchObject({ status: 'active', portal: 'tenant', mfaRequired: false });
@@ -528,6 +533,99 @@ describe('L5: portals', () => {
     });
   });
 
+  describe('edge cases', () => {
+    it('the lease page shows its deposit and inspections; the statement shows adjustments', async () => {
+      await as('owner').put(`/api/v1/leases/${leaseA}/deposit`, { holderType: 'agent', holdingAccountId: account }).expect(200);
+      await as('owner').put(`/api/v1/leases/${leaseC}/deposit`, { holderType: 'agent', holdingAccountId: account }).expect(200);
+      const scheduledAt = new Date(Date.now() + 7 * 86_400_000).toISOString();
+      await as('owner').post('/api/v1/inspections', { propertyId: villa.id, unitId: villa.unitId, leaseId: leaseA, inspectionType: 'periodic', scheduledAt }).expect(201);
+      const unpaid = await fx.db.selectFrom('rentCharges').select('id').where('leaseId', '=', leaseA).where('chargeType', '=', 'rent').where('allocatedAmount', '=', '0').orderBy('dueDate').executeTakeFirstOrThrow();
+      const adjusted = await as('owner').post(`/api/v1/rent-charges/${unpaid.id}/adjustments`, {
+        direction: 'credit', amount: ghs('500.00'), adjustedOn: today(), reason: 'Broken water heater', approvedBy: company.ownerMembershipId,
+      });
+      expect(adjusted.status, JSON.stringify(adjusted.body)).toBe(201);
+
+      const detail = (await as('Ama').get(`/api/v1/portal/tenant/leases/${leaseA}`).expect(200)).body;
+      expect(detail.deposits).toEqual([expect.objectContaining({ status: 'expected', amount: ghs('6000.00'), protectedAt: null, receivedOn: null })]);
+      expect(detail.inspections).toEqual([expect.objectContaining({ inspectionType: 'periodic', status: 'scheduled', completedAt: null, reportDocumentId: null })]);
+      const ledger = (await as('Ama').get(`/api/v1/portal/tenant/leases/${leaseA}/ledger`).expect(200)).body;
+      const adjustment = ledger.entries.find((e: Body) => e.kind === 'adjustment');
+      expect(adjustment).toMatchObject({ adjustment: ghs('-500.00'), charge: null, paid: null });
+      // The reason stays internal.
+      expect(JSON.stringify(ledger)).not.toContain('water heater');
+      const card = (await as('Ama').get('/api/v1/portal/tenant/home').expect(200)).body.leases[0];
+      expect(ledger.balance).toEqual(card.balance);
+      expect((await as('Ama').get(`/api/v1/portal/tenant/leases/${randomUUID()}`)).status).toBe(404);
+
+      const kwame = (await as('Kwame').get(`/api/v1/portal/landlord/properties/${villa3.id}`).expect(200)).body;
+      expect(kwame.units[0].currentLease.deposit).toMatchObject({ status: 'expected', amount: ghs('6000.00') });
+      // A landlord's own tenancy page lists none of the leases they let.
+      expect((await as('Kwame').get('/api/v1/portal/tenant/home').expect(200)).body.leases).toEqual([]);
+    });
+
+    it("shows a landlord's vacant property", async () => {
+      const villa4 = await property(people['Kwame']!.id, 'owner', villa3Office);
+      const home = (await as('Kwame').get('/api/v1/portal/landlord/home').expect(200)).body;
+      expect(home.properties.find((p: Body) => p.id === villa4.id)).toMatchObject({ units: 1, let: 0, vacant: 1, rentThisMonth: [] });
+      const detail = (await as('Kwame').get(`/api/v1/portal/landlord/properties/${villa4.id}`).expect(200)).body;
+      expect(detail.units).toEqual([expect.objectContaining({ currentLease: null, months: [] })]);
+      expect(detail.agreements).toEqual([]);
+    });
+
+    it('refuses to share a document still being checked, a bank account document, or with an unknown contact', async () => {
+      const pending = await uploadDocument('lease', leaseA, 'Pending', { scan: false });
+      expect((await as('owner').post(`/api/v1/documents/${pending}/shares`, { contactId: people['Ama']!.id, permission: 'view' })).status).toBe(422);
+      await worker.runOnce();
+      const statement = await uploadDocument('bank_account', account, 'Statement', { csv: true });
+      expect((await as('owner').post(`/api/v1/documents/${statement}/shares`, { contactId: people['Ama']!.id, permission: 'view' })).status).toBe(422);
+      const doc = await uploadDocument('lease', leaseA, 'Inventory');
+      expect(codes(await as('owner').post(`/api/v1/documents/${doc}/shares`, { contactId: randomUUID(), permission: 'view' }))).toEqual(['contactId:not-found']);
+      const expiresAt = new Date(Date.now() + 30 * 86_400_000).toISOString();
+      const shared = await as('owner').post(`/api/v1/documents/${doc}/shares`, { contactId: people['Kofi']!.id, permission: 'download', expiresAt }).expect(201);
+      expect(shared.body.expiresAt).toBe(expiresAt);
+      expect((await as('Kofi').get('/api/v1/portal/documents').expect(200)).body.data).toEqual([expect.objectContaining({ id: doc, expiresAt })]);
+    });
+
+    it('accepts with a pending user, refuses a locked or differently linked one, and an invitation with nothing left to show', async () => {
+      const names = ['Abla', 'Lock', 'Dede', 'Esi'];
+      for (const name of names) people[name] = await contact(`${name} ${randomUUID().slice(0, 4)}`);
+      const villa5 = await property(people['Nana']!.id);
+      const leaseE = await lease(villa5.unitId, [
+        { contactId: people['Abla']!.id, partyRole: 'tenant', isPrimary: true },
+        { contactId: people['Lock']!.id, partyRole: 'co_tenant' },
+        { contactId: people['Dede']!.id, partyRole: 'occupant' },
+        { contactId: people['Esi']!.id, partyRole: 'occupant' },
+      ]);
+      const accept = async (name: string, subject = `portal-${name}-${randomUUID()}`) => {
+        const invited = await as('owner').post(`/api/v1/contacts/${people[name]!.id}/portal-invitations`, {}).expect(201);
+        const token = await invitations.issueToken(company.companyId, invited.body.invitation.id);
+        const signIn = await t.idp.token({ sub: subject, email: people[name]!.email!, emailVerified: true });
+        return t.http.post('/api/v1/portal-invitations/accept').auth(signIn, { type: 'bearer' }).send({ token });
+      };
+      const abla = (await fx.db.insertInto('users').values({ email: people['Abla']!.email!, displayName: 'Abla', status: 'pending' }).returning('id').executeTakeFirstOrThrow()).id;
+      expect((await accept('Abla')).status).toBe(200);
+      expect((await fx.db.selectFrom('users').select('status').where('id', '=', abla).executeTakeFirstOrThrow()).status).toBe('active');
+
+      await fx.db.insertInto('users').values({ email: people['Lock']!.email!, displayName: 'Lock', status: 'locked' }).execute();
+      expect((await accept('Lock')).status).toBe(403);
+
+      const dede = (await fx.db.insertInto('users').values({ email: people['Dede']!.email!, displayName: 'Dede', status: 'active' }).returning('id').executeTakeFirstOrThrow()).id;
+      await fx.linkIdentity(dede, `dede-elsewhere-${randomUUID()}`);
+      expect((await accept('Dede')).status).toBe(403);
+
+      const esi = await as('owner').post(`/api/v1/contacts/${people['Esi']!.id}/portal-invitations`, {}).expect(201);
+      const esiToken = await invitations.issueToken(company.companyId, esi.body.invitation.id);
+      await sql`update lease_parties set portal_access = false where lease_id = ${leaseE}::uuid and contact_id = ${people['Esi']!.id}::uuid`.execute(fx.db);
+      const esiSignIn = await t.idp.token({ sub: `portal-esi-${randomUUID()}`, email: people['Esi']!.email!, emailVerified: true });
+      expect((await t.http.post('/api/v1/portal-invitations/accept').auth(esiSignIn, { type: 'bearer' }).send({ token: esiToken })).status).toBe(422);
+
+      expect((await as('owner').post(`/api/v1/contacts/${people['Nana']!.id}/portal-invitations/resend`)).status).toBe(404);
+      const archived = await contact('Archived person');
+      await fx.db.updateTable('contacts').set({ archivedAt: new Date() }).where('id', '=', archived.id).execute();
+      expect((await as('owner').post(`/api/v1/contacts/${archived.id}/portal-invitations`, {})).status).toBe(422);
+    });
+  });
+
   describe('access end (P7-D13)', () => {
     it('staff remove access; the membership ends and the portal closes', async () => {
       await as('owner').delete(`/api/v1/contacts/${people['Efua']!.id}/portal-access`).expect(204);
@@ -547,6 +645,25 @@ describe('L5: portals', () => {
       expect(await auditActions(people['Efua']!.id)).toContain('portal.access_ended');
       expect(await worker.runPortalAccess(company.companyId)).toEqual({ ended: 0 });
       expect(leaseC).toBeDefined();
+    });
+  });
+
+  describe('a tenant who becomes a landlord (P7-D12)', () => {
+    it('upgrades the one membership to the landlord portal, for the same sign-in only, with a second factor', async () => {
+      await property(people['Ama']!.id);
+      const invited = await as('owner').post(`/api/v1/contacts/${people['Ama']!.id}/portal-invitations`, { email: 'ama.landlord@portal.test' });
+      expect(invited.status, JSON.stringify(invited.body)).toBe(201);
+      expect(invited.body.invitation.portal).toBe('landlord');
+      const token = await invitations.issueToken(company.companyId, invited.body.invitation.id);
+      const stranger = await t.idp.token({ sub: `portal-stranger-${randomUUID()}`, email: 'ama.landlord@portal.test', emailVerified: true });
+      expect((await t.http.post('/api/v1/portal-invitations/accept').auth(stranger, { type: 'bearer' }).send({ token })).status).toBe(409);
+      const ama = await t.idp.token({ sub: subjects['Ama']!, email: 'ama.landlord@portal.test', emailVerified: true });
+      const accepted = await t.http.post('/api/v1/portal-invitations/accept').auth(ama, { type: 'bearer' }).send({ token });
+      expect(accepted.status, JSON.stringify(accepted.body)).toBe(200);
+      expect(accepted.body).toMatchObject({ portal: 'landlord', mfaRequired: true });
+      expect((await as('Ama').get('/api/v1/portal/tenant/home')).status).toBe(403);
+      tokens['Ama'] = await t.idp.token({ sub: subjects['Ama']!, amr: ['pwd', 'mfa'], authTime: Math.floor(Date.now() / 1000) });
+      expect((await as('Ama').get('/api/v1/portal/me').expect(200)).body.portals).toEqual(['tenant', 'landlord']);
     });
   });
 });
