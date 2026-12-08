@@ -18,3 +18,13 @@
 id = "GHSA-g3hv-75wg-m249"
 ignoreUntil = 2026-12-31T00:00:00Z
 reason = "Dev-only lint and type-generation tooling; no patched 10.x or 5.x release; revisit by 2026-12-31"
+
+# minimatch ReDoS (GHSA-c859-jr93-m5j4, CVSS 5.4; published after L4), the
+# same package and paths as above: ESLint 10's minimatch 10.2.6 only. The
+# advisory covers every 10.x release (fixed in 11.0.8), so there is no
+# patched release ESLint 10 accepts; nothing in the API, worker or web
+# runtime loads it. Re-check with the entry above.
+[[IgnoredVulns]]
+id = "GHSA-c859-jr93-m5j4"
+ignoreUntil = 2026-12-31T00:00:00Z
+reason = "Dev-only lint tooling (ESLint 10, minimatch 10.2.6); no patched 10.x release; revisit by 2026-12-31"
