@@ -7,7 +7,7 @@
 | Approvals | L5 approved with L5-D1 to L5-D17 and risks L5-R1 to L5-R8 (9 December 2026). Earlier: L4, L3, L2, L1, P7-0, ADR-009, P7-W (W7-D1 to W7-D8) and their decisions |
 | Scope | Readiness report §11, L6: the screens to the approved wireframes. Wireframes SH-3, MA-1, MA-2, LS-1 to LS-7, RL-1, RC-1 to RC-4, RR-1, RP-1 to RP-7, AR-1, AR-2, DP-1, IN-1 to IN-3, ST-2, PS-1, PT-1 to PT-4, PL-1, PL-2, PD-1, PI-1, and the panels X-C3, X-D9, X-U1. Printable receipt (L5-D17), statement of account and inspection report (L4-D14). Phone scope W7-D3. Accessibility (wireframes §13), localisation and right to left (§14) |
 | Not in scope | RD-1 rent dashboard (L7, readiness §11). Delivery of invitation emails (Phase 12, L5-R1). Landlord statements (Phase 9) and repair requests and work orders (Phase 8). Exposure to real external users (#6, #21, #28; W7-R5) |
-| Result | **L6 complete; awaiting approval.** Decisions in §9, risks in §10 |
+| Result | **L6 approved** (9 December 2026). Decisions in §9, risks in §10 |
 
 ## 1. Deliverables
 
@@ -242,6 +242,6 @@ Earlier risks affected by L6: **L5-R6 closed** (staff and portal invitations cou
 
 | Item | Decision | Date |
 |---|---|---|
-| L6 | Awaiting approval | |
-| L6-D1 to L6-D18 | Awaiting approval (each to be reviewed individually) | |
-| L6-R1 to L6-R7 | Awaiting review | |
+| L6 | **Approved** | 9 December 2026 |
+| L6-D1 to L6-D18 | **Approved**, including the L6-D12 variation from wireframes §12 | 9 December 2026 |
+| L6-R1 to L6-R7 | **Reviewed and accepted** | 9 December 2026 |
