@@ -48,6 +48,9 @@ const ddl = /CREATE TABLE web_sessions \([\s\S]*?\n\);/.exec(readFileSync(new UR
 const origin = 'http://127.0.0.1:3999';
 const companyId = randomUUID();
 const otherCompany = randomUUID();
+const portalCompany = randomUUID();
+const landlordCompany = randomUUID();
+const portalMe = { company: { id: portalCompany, name: 'Osu Lettings' }, companies: [{ id: portalCompany, name: 'Osu Lettings' }], contact: { id: 'k1', displayName: 'Yaw Adjei' }, portals: ['tenant'], mfaRequired: false, mfaOffered: true, accessEndedOn: null };
 const email = 'kofi.owner@accra.test';
 
 const idp = new E2eIdp();
@@ -77,7 +80,14 @@ beforeAll(async () => {
     } else if (req.url === '/api/v1/me/context') {
       res.writeHead(403, { 'content-type': 'application/problem+json' }).end(JSON.stringify({ type: 'urn:estatepro:problem:forbidden', title: 'Forbidden', status: 403 }));
     } else if (req.url === '/api/v1/me') {
-      res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ id: 'u1', memberships: [] }));
+      const portal = (id: string) => ({ membershipId: `m-${id}`, companyId: id, companyName: 'Osu Lettings', companyStatus: 'active', roleKey: 'tenant', roleName: 'Tenant', membershipType: 'portal' });
+      res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ id: 'u1', email, memberships: [portal(portalCompany), portal(landlordCompany)] }));
+    } else if (req.url === '/api/v1/portal/me' && company === portalCompany) {
+      res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(portalMe));
+    } else if (req.url === '/api/v1/portal/me' && company === landlordCompany) {
+      res.writeHead(403, { 'content-type': 'application/problem+json' }).end(JSON.stringify({ type: 'urn:estatepro:problem:mfa-required', title: 'Second step needed', status: 403 }));
+    } else if (req.url === '/api/v1/portal/me') {
+      res.writeHead(403, { 'content-type': 'application/problem+json' }).end(JSON.stringify({ type: 'urn:estatepro:problem:forbidden', title: 'Forbidden', status: 403 }));
     } else {
       res.writeHead(500).end();
     }
@@ -92,7 +102,7 @@ beforeAll(async () => {
   url.pathname = `/${database}`;
   pool = new pg.Pool({ connectionString: url.toString() });
   await pool.query('CREATE TABLE companies (id uuid PRIMARY KEY)');
-  await pool.query('INSERT INTO companies (id) VALUES ($1), ($2)', [companyId, otherCompany]);
+  await pool.query('INSERT INTO companies (id) VALUES ($1), ($2), ($3), ($4)', [companyId, otherCompany, portalCompany, landlordCompany]);
   await pool.query(ddl);
 
   Object.assign(process.env, {
@@ -224,6 +234,37 @@ describe('sign-in, session and sign-out', () => {
     expect(apiCalls.at(-1)!.auth).toBe(`Bearer ${session.tokens.accessToken}`);
     expect(await m.context.myMemberships()).toMatchObject({ id: 'u1' });
     expect(apiCalls.at(-1)).toMatchObject({ path: '/api/v1/me', company: undefined });
+  });
+
+  it('opens a portal membership through the portal context, never the staff one (PS-1)', async () => {
+    const { callback } = await signInAtProvider();
+    await m.callback.GET(new NextRequest(callback));
+    const session = (await m.session.currentSession())!;
+    const choose = (body: unknown) => m.company.POST(new Request(`${origin}/auth/company`, { method: 'POST', headers: { origin, 'x-csrf-token': session.csrfToken }, body: JSON.stringify(body) }));
+
+    // Staff confirmation refuses a portal membership; the portal confirmation accepts it.
+    expect((await choose({ companyId: portalCompany })).status).toBe(403);
+    expect((await m.session.currentSession())!.companyId).toBeNull();
+    expect((await choose({ companyId: otherCompany, portal: true })).status).toBe(403);
+    expect(await (await choose({ companyId: portalCompany, portal: true })).json()).toEqual({ companyId: portalCompany });
+    expect(apiCalls.at(-1)).toMatchObject({ path: '/api/v1/portal/me', company: portalCompany });
+
+    jar.set('ep_lang', 'ar');
+    requestHeaders.set('accept-language', 'en-GB');
+    const context = await m.context.pageContext();
+    expect(context).toMatchObject({ signedIn: true, session: null, portal: portalMe, companyId: portalCompany, language: 'ar', direction: 'rtl' });
+    // The staff context was asked first and refused; the membership list said "portal".
+    expect(apiCalls.map((call) => call.path).slice(-3)).toEqual(['/api/v1/me/context', '/api/v1/me', '/api/v1/portal/me']);
+
+    // A landlord without a second step gets the step-up page, not the portal.
+    await m.session.sessionStore().selectCompany(jar.get('ep_session')!, landlordCompany);
+    expect(await m.context.pageContext()).toMatchObject({ session: null, portal: 'mfa-required', companyId: landlordCompany });
+
+    // Only "en" and "ar" are honoured from the language cookie.
+    jar.set('ep_lang', 'fr');
+    await m.session.sessionStore().selectCompany(jar.get('ep_session')!, null);
+    expect(await m.context.pageContext()).toMatchObject({ portal: null, companyId: null, language: 'en' });
+    jar.delete('ep_lang');
   });
 
   it('step-up sign-in forces a fresh login and keeps the company', async () => {
