@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Date | 9 December 2026 |
-| Branch | `phase-7/readiness`. Commits: `608a720` (L6 approvals recorded), `0cf1b98` (migration 0041, SQL suite 24, rent dashboard API, list filters, daily jobs per local day), `0e0a0e3` (stored owing amount, covering index, arrears query; two-company performance test), `59f50ca` (performance workflow: failures fail the job, Postgres shared memory), `4035d66` (rent dashboard screen, lettings close-out on the screens, landing), `187bee4` ("Rent schedule not set up", §3 finding 5), and this report. CI: run {{CI_RUN}} and performance run {{PERF_RUN}} green (§11) |
+| Branch | `phase-7/readiness`. Commits: `608a720` (L6 approvals recorded), `0cf1b98` (migration 0041, SQL suite 24, rent dashboard API, list filters, daily jobs per local day), `0e0a0e3` (stored owing amount, covering index, arrears query; two-company performance test), `59f50ca` (performance workflow: failures fail the job, Postgres shared memory), `4035d66` (rent dashboard screen, lettings close-out on the screens, landing), `187bee4` ("Rent schedule not set up", §3 finding 5), and this report. CI run 253 and performance run 42 green (§11) |
 | Approvals | L6 approved with L6-D1 to L6-D18 and risks L6-R1 to L6-R7 (9 December 2026). Earlier: L5, L4, L3, L2, L1, P7-0, ADR-009, P7-W (W7-D1 to W7-D8) and their decisions |
 | Scope | Readiness report §11, L7: the rent dashboard (Phase 3 design 06 §6, wireframe RD-1), performance at scale, close-out. The risks earlier milestones assigned to L7: L2-R1, L2-R3, L3-R1, L3-R2, L3-R3, L4-R5, L4-R6, L5-R4, L6-R3 |
 | Not in scope | Finance dashboard for accountants, landlord statements and payouts (Phase 9). Repair requests and work orders (Phase 8). Delivery of notices and invitations (Phase 12). Exposure to real external users (#6, #21, #28; W7-R5) |
@@ -73,11 +73,11 @@ Earlier work (Buildora, Praiseflow, Cleanora, Phases 1 to 6, P7-0, L1 to L6) is 
 | Office filter and scope | 06 §6, RBAC | ✅ Met | API test: another office 422, agent 403, other company sees nothing |
 | Phone cards, tablet two columns | 06 §6, wireframes §12 | ✅ Met | Browser test at 320, 768 and 1280 px, no sideways scroll |
 | "Rent schedule not set up" for `settings.manage` | W7-R3 | ✅ Met (§3 finding 5) | Browser tests: the owner sees the notice and its link, the settings page shows it, the property manager does not; axe in English and Arabic |
-| Arrears at readiness size with two companies, within budget | L4-R6, L3-R2, L2-R3 | ✅ Met (§8) | Performance run {{PERF_RUN}} |
+| Arrears at readiness size with two companies, within budget | L4-R6, L3-R2, L2-R3 | ✅ Met (§8); dashboard margin L7-R5 | Performance run 42 |
 | Daily jobs per local day | L2-R1, L3-R3, L4-R5, L5-R4 | ✅ Met | API test (Asia/Qatar and UTC properties, one job per local day each) |
 | Agreements of a unit and arrears on the lease register on the server | L6-R3 | ✅ Met | API tests; browser test |
 | WCAG 2.2 AA (axe) in English and Arabic, 320 px to desktop; right to left | §13, §14 | ✅ Met | Browser tests |
-| Screen ready within 4,000 ms, script within 300 KB | Verification §2 | ✅ Met (§8) | Web performance run {{PERF_RUN}} |
+| Screen ready within 4,000 ms, script within 300 KB | Verification §2 | ✅ Met (§8) | Web performance run 42 |
 
 ## 3. Review
 
@@ -96,11 +96,11 @@ The dashboard, the list filters, the query rewrite and the tests were re-read ad
 | Suite | Result |
 |---|---|
 | SQL, `verify.sh` | **41 migrations, 25 files passed**. New: suite 24 (`closed_on` set and fixed, backfill, `owing_amount` values and read-only, index definitions) |
-| API (`test:ci`) | {{API_TESTS}}. New: `l7-api.e2e.test.ts` (9) |
-| API performance (`test:performance`) | **18 files, 22 tests passed** (performance run {{PERF_RUN}}, §8); `receipts.performance.test.ts` now seeds two companies of readiness size |
-| Web unit (`vitest`) | {{WEB_TESTS}}. New: rent dashboard links (`listHref`), landing and navigation per role, phone bar |
+| API (`test:ci`) | **61 files, 692 tests passed** (CI run 253); coverage 96.32 % statements, 90.4 % branches (thresholds 95 % and 90 %). New: `l7-api.e2e.test.ts` (9) |
+| API performance (`test:performance`) | **18 files, 22 tests passed** (performance run 42, §8); `receipts.performance.test.ts` now seeds two companies of readiness size |
+| Web unit (`vitest`) | **22 files, 130 tests passed**; coverage 97.93 % statements, 92.8 % branches. New: rent dashboard links (`listHref`), landing and navigation per role, phone bar |
 | Web messages | **4,405 keys in English and Arabic** (57 new) |
-| Browser (Playwright, axe, English and Arabic, 320 px to desktop) | {{BROWSER_TESTS}}, including 3 new rent dashboard tests |
+| Browser (Playwright, axe, English and Arabic, 320 px to desktop) | **119 tests passed, none flaky** (CI run 253), including 3 new rent dashboard tests |
 | Web performance (Playwright) | **39 screens within budget**, 1 new (§8) |
 | Lint and typecheck | API and web clean (9 existing web warnings, none new) |
 
@@ -140,13 +140,29 @@ L7 adds no audited action: the dashboard and the filters are reads, like the oth
 
 ## 8. Performance impact
 
-**API** (performance run {{PERF_RUN}} on `4035d66`, 18 files, 22 tests; budget p95 1,000 ms, daily jobs 60 s):
+**API** (performance run 42 on `187bee4`, 18 files, 22 tests; budget p95 1,000 ms, daily jobs 60 s):
 
-{{PERF_API}}
+| File | Volume | Result |
+|---|---|---|
+| Receipts and arrears, **with the rent dashboard** (two companies of this size) | 500,000 charges, 300,000 payments, 400,000 allocations per company | 79 requests, p95 532 ms (run 41: 639 ms); arrears list max 532 ms, month-end 427 ms, `owedIn` 403 ms; **rent dashboard max 922 ms** (property manager, office filter; run 41: 852 ms), its lists: leases ending 115 ms, deposits 107 ms, register 117 ms, reviews 51 ms, others under 20 ms; arrears workflow 2.1 s |
+| Rent (L2) | 20,000 leases, 500,000 charges | p95 512 ms; daily job 21.8 s |
+| Lettings (L1) | 20,000 leases | p95 131 ms (lease list with the arrears line: max 171 ms) |
+| Tenancy end (L4) | 20,000 leases, 40,000 inspections | p95 96 ms; renewal job 3.8 s |
+| Portals (L5) | 20,000 leases, 2,400 portal members | p95 126 ms; access job 2.2 s |
+| Earlier files (Phases 2 to 6) | As before | All within their budgets (slowest p95: dashboards 362 ms) |
 
-**Web screens** (performance run {{PERF_RUN}}, production build; budgets: ready 4,000 ms, LCP 4,000 ms, script 300 KB):
+Before the L7 fix (§3 finding 1), the same two-company run measured the dashboard at p95 1.5 to 2.0 s locally, and L4 had measured the arrears list at 4.7 to 5.7 s on a cold cache. The arrears list now answers within 532 ms. **The dashboard is within budget but its slowest request is close to it** (12 samples: 852 and 922 ms in the two runs): it runs eight queries, the arrears one being the largest. L7-R5.
 
-{{PERF_WEB}}
+**Web screens** (performance run 42, production build; budgets: ready 4,000 ms, LCP 4,000 ms, script 300 KB):
+
+| Screen | Ready | LCP | Script |
+|---|---|---|---|
+| Rent dashboard (RD-1), new | 309 ms | 276 ms | 230 KB |
+| Lease register (LS-1), with the arrears column | 351 ms | 320 ms | 252 KB |
+| Arrears (AR-1) | 242 ms | 336 ms | 255 KB |
+| Receipts (RP-1) | 347 ms | 72 ms | 263 KB |
+
+The other screens stayed within budget, unchanged from L6.
 
 ## 9. Decisions taken in L7 (for approval)
 
@@ -173,16 +189,17 @@ L7 adds no audited action: the dashboard and the filters are reads, like the oth
 | L7-R1 | Lists opened from the dashboard use their own permission scopes (the lease list `lease.view`, the dashboard `rent.view`). For the seeded roles the scopes are the same; a custom role with a narrower `lease.view` than `rent.view` would see fewer rows on the list than the figure | Low | Revisit if custom roles are offered (Phase 14 consoles) |
 | L7-R2 | For a past as-of date, cheques, reviews, deposits and lease ends are counted from today's records (L7-D3), not as they stood then | Low | Accepted with L7-D3; arrears, the month-end figure, are historical |
 | L7-R3 | The as-of date input shows the browser's date format, which can differ from the app's language | Low | Native date input for accessibility; revisit with #24 usability testing |
+| L7-R5 | The rent dashboard is within budget (the p95 over the run 532 ms) but its slowest request at readiness size with two companies is 852 to 922 ms, near the 1,000 ms budget | Medium | Before external users (#27 load testing): cache the figures per office and as-of day for a few minutes, or run the panels in parallel; measured again with #27 |
 | L7-R4 | The daily jobs now run once per property time zone; a company with properties in many zones enqueues one job per zone each day (idempotent, no repeated work) | Low | Measured within budget; revisit if a company spans many zones |
 
-**Earlier risks closed by L7**: L2-R1, L3-R3, L4-R5, L5-R4 (L7-D8); L2-R3, L3-R2, L4-R6 (L7-D2, §8); L3-R1 (L7-D1); L6-R3 (L7-D7). L6-R1 (exposure), L6-R2, L6-R4 to L6-R7 unchanged.
+**Earlier risks closed by L7**: L2-R1, L3-R3, L4-R5, L5-R4 (L7-D8); L2-R3, L3-R2, L4-R6 (L7-D2, §8: the arrears list and long-range totals; the dashboard's own margin is L7-R5); L3-R1 (L7-D1); L6-R3 (L7-D7). L6-R1 (exposure), L6-R2, L6-R4 to L6-R7 unchanged.
 
 ## 11. GitHub references
 
 | Item | Reference |
 |---|---|
-| CI | {{CI_REF}} |
-| Performance | {{PERF_REF}} |
+| CI | Run 253 (`6ef5b0e`; code as `187bee4`, documents only after it): success, all six jobs (SQL 41 migrations, 25 files; API 61 files, 692 tests, 96.32 % / 90.4 %; web 22 files, 130 tests, 97.93 % / 92.8 %; browser 119 passed; gitleaks; OSV) — https://github.com/jtechstudio2-png/ESTATEPRO-MASTER-DEVELOPMENT/actions/runs/48335512166. Runs 251 and 252 were cancelled by later pushes |
+| Performance | Run 42 (`187bee4`, the final code; this report commit changes documents only): success, both jobs, 18 files and 22 tests — https://github.com/jtechstudio2-png/ESTATEPRO-MASTER-DEVELOPMENT/actions/runs/48335167253. Run 41 (`4035d66`): success, both jobs, 22 of 22 — https://github.com/jtechstudio2-png/ESTATEPRO-MASTER-DEVELOPMENT/actions/runs/48333240191 |
 | Earlier L7 runs | Performance run on `0e0a0e3` (48327691426): reported success with 4 files failed (§3 finding 2), so not counted as green. CI on `0e0a0e3` (48327693100) and `0cf1b98` (48320134589): success |
 
 ## Approval
@@ -191,4 +208,4 @@ L7 adds no audited action: the dashboard and the filters are reads, like the oth
 |---|---|---|
 | L7 | Pending | |
 | L7-D1 to L7-D13 | Pending | |
-| L7-R1 to L7-R4 | Pending | |
+| L7-R1 to L7-R5 | Pending | |

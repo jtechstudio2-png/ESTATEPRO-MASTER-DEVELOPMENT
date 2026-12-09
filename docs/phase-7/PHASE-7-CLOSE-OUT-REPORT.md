@@ -19,7 +19,7 @@
 | L4 | Deposits, inspections with item photos (W7-S1), notice, ending, closing, renewal | `L4-REPORT.md` | **Approved** 8 December 2026 (L4-D1 to L4-D15; L4-R1 to L4-R6 accepted) |
 | L5 | Tenant and landlord portals: resolver, contact-keyed row-level security, invitations, portal API, payment instructions (W7-A2) (#12) | `L5-REPORT.md` | **Approved** 9 December 2026 (L5-D1 to L5-D17; L5-R1 to L5-R8 accepted) |
 | L6 | Screens to the approved wireframes, portal screens, printable reports and receipts | `L6-REPORT.md` | **Approved** 9 December 2026 (L6-D1 to L6-D18; L6-R1 to L6-R7 accepted) |
-| L7 | Rent dashboard (RD-1), lettings close-out, performance at scale | `L7-REPORT.md` | **For approval** (L7-D1 to L7-D13; L7-R1 to L7-R4) |
+| L7 | Rent dashboard (RD-1), lettings close-out, performance at scale | `L7-REPORT.md` | **For approval** (L7-D1 to L7-D13; L7-R1 to L7-R5) |
 
 ## 2. Items Phase 7 was to close
 
@@ -58,6 +58,7 @@ I will not close any GitHub issue until you approve.
 | L5-R2, L5-R5, L5-R7, L5-R8 | Portal user rows on erasure; policy checks on staff reads; `cross-spawn` pin; **`minimatch` exception expires 31 December 2026** | Low | #20; dependency scan; **before 31 December 2026** |
 | L6-R2, L6-R4 to L6-R7 | Browser print to PDF; portal times in the browser's zone; stream log on redirect; browser suite order; badges count to 100 | Low | As accepted |
 | L7-R1 to L7-R4 | List scope versus dashboard scope for custom roles; current records for past dates; date input format; one job per time zone | Low | L7 report §10 |
+| L7-R5 | Rent dashboard slowest request 852 to 922 ms at readiness size with two companies (budget 1,000 ms) | Medium | Before external users, with #27 load testing |
 | Phase 6 S4-R1, S4-R2, S4-R4 | One listing's view without paging; landlords by management agreement see sale activity; typed offer conditions | Low | Unchanged by Phase 7; as accepted |
 | #6, #20, #21, #23, #24, #25, #28 and other launch blockers | Unchanged by Phase 7 | High (launch) | Their phases |
 
@@ -87,8 +88,8 @@ Migrations 0035 to 0041; SQL suites 17 to 24; API end-to-end tests for every Pha
 | Check | State |
 |---|---|
 | All milestones approved | L1 to L6 yes; **L7 pending** |
-| CI green on the final commit | {{CI_FINAL}} |
-| Performance green on the final commit | {{PERF_FINAL}} |
+| CI green on the final commit | CI run 253 on `6ef5b0e` (code of `187bee4`): success, all six jobs — https://github.com/jtechstudio2-png/ESTATEPRO-MASTER-DEVELOPMENT/actions/runs/48335512166; this report commit re-runs CI |
+| Performance green on the final commit | Performance run 42 on `187bee4` (final code): success, 22 of 22 API tests, all screens within budget |
 | Open High issues introduced by Phase 7 | None |
 | Pull request | **Not opened.** On approval of this close-out: one pull request `phase-7/readiness` → `main`, for your review; merged only on your approval, as Phase 6 (PR #47) |
 
