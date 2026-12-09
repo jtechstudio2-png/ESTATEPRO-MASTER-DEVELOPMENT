@@ -191,7 +191,6 @@
   "landlordViewTitle": "What this landlord could see: one listing",
   "lead": "Lead",
   "leadConverted": "{reference} converted to a deal",
-  "leasesPhase7": "Leases arrive in Phase 7.",
   "limitedToYourAccess": "Only what you may see yourself is shown; the landlord may see more.",
   "listView": "List view",
   "listing": "Listing",
@@ -534,5 +533,7 @@
   "listingClosedOnly": "Listing closed",
   "quarterForecast": "Weighted forecast, this quarter:",
   "quarterForecastNone": "no open deals expected to close this quarter.",
-  "howCalculated": "How is this calculated?"
+  "howCalculated": "How is this calculated?",
+  "leaseNext": "Draft the lease from the agreed terms. Each deal can have one lease.",
+  "createDraftLease": "Create draft lease"
 }

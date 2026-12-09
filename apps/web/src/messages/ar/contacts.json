@@ -62,7 +62,8 @@
     "properties": "العقارات",
     "identity": "الهوية",
     "consent": "الموافقات",
-    "sales": "المبيعات"
+    "sales": "المبيعات",
+    "lettings": "التأجير"
   },
   "ownerLine": "المسؤول: {name}",
   "call": "اتصال",

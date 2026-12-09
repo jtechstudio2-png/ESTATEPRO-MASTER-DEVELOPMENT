@@ -55,7 +55,8 @@
     "media": "Media",
     "notes": "Notes",
     "keys": "Keys",
-    "activity": "Activity"
+    "activity": "Activity",
+    "leases": "Leases"
   },
   "backToList": "Properties",
   "pinnedNotes": "Pinned notes",
