@@ -232,11 +232,11 @@ export class ReceiptsService {
         const open = await tx
           .selectFrom('rentCharges as c')
           .innerJoin('leases as l', 'l.id', 'c.leaseId')
-          .select(['c.id', 'c.leaseId', 'l.reference', 'c.description', 'c.dueDate', sql<string>`(c.total_amount + c.adjusted_amount - c.allocated_amount)::text`.as('outstanding')])
+          .select(['c.id', 'c.leaseId', 'l.reference', 'c.description', 'c.dueDate', sql<string>`c.owing_amount::text`.as('outstanding')])
           .where('c.leaseId', 'in', visible)
           .where('c.status', '=', 'posted')
           .where('c.currencyCode', '=', payment.amount.currency)
-          .where(sql<boolean>`c.allocated_amount <> c.amount + c.tax_amount + c.adjusted_amount`)
+          .where('c.owingAmount', '<>', '0')
           .orderBy('c.dueDate')
           .orderBy('c.periodStart')
           .orderBy('c.id')

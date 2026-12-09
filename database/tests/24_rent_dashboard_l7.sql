@@ -1,5 +1,5 @@
 -- =============================================================================
--- L7: the day a charge was closed, the covering open-charges index
+-- L7: the day a charge was closed, the amount owing, the covering open-charges index
 -- (migration 0041). Rolled back.
 -- =============================================================================
 \set ON_ERROR_STOP 1
@@ -34,11 +34,21 @@ SELECT test_expect_error($$INSERT INTO rent_charges (company_id, lease_id, charg
     VALUES ('a0000000-0000-0000-0000-000000000001', 'ab000000-0000-0000-0000-000000000001', 'fee', 'Fee', '2026-05-01', 'GHS', 10, 'posted', '2026-05-01')$$,
   '23514', 'a posted charge has no closed day');
 
--- ------------------------------------------------- the open-charges index covers the arrears columns
+-- ------------------------------------------------- the amount owing follows allocations and adjustments
+SELECT test_assert((SELECT owing_amount = 6000 FROM rent_charges WHERE id = 'ac000000-0000-0000-0000-000000000001'), 'an unpaid charge owes its amount');
+SELECT test_expect_error($$UPDATE rent_charges SET owing_amount = 0 WHERE id = 'ac000000-0000-0000-0000-000000000001'$$,
+  '428C9', 'the amount owing is generated, never written');
 RESET ROLE;
+ALTER TABLE rent_charges DISABLE TRIGGER USER;
+UPDATE rent_charges SET allocated_amount = 2500, adjusted_amount = -500 WHERE id = 'ac000000-0000-0000-0000-000000000001';
+ALTER TABLE rent_charges ENABLE TRIGGER USER;
+SELECT test_assert((SELECT owing_amount = 3000 FROM rent_charges WHERE id = 'ac000000-0000-0000-0000-000000000001'),
+  'the amount owing is the amount and adjustments less allocations');
+
+-- ------------------------------------------------- the open-charges index covers the arrears columns
 SELECT test_assert(
-  (SELECT pg_get_indexdef('rent_charges_open_idx'::regclass) LIKE '%INCLUDE (id, currency_code, total_amount, adjusted_amount, allocated_amount)%'),
-  'rent_charges_open_idx covers the arrears columns');
+  (SELECT pg_get_indexdef('rent_charges_open_idx'::regclass) LIKE '%INCLUDE (id, currency_code, owing_amount) WHERE ((status = ''posted''::text) AND (owing_amount <> (0)::numeric))'),
+  'rent_charges_open_idx covers the arrears columns, for open charges');
 SELECT test_assert(to_regclass('rent_charges_closed_idx') IS NOT NULL, 'charges closed after a date are indexed by that date');
 
 ROLLBACK;

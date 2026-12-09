@@ -11,9 +11,14 @@
 --     when the status changes, and is fixed afterwards. Charges waived or
 --     cancelled before this migration take the day of their audit entry
 --     (else of their last update).
---  2. The open-charges index covers the columns the arrears figures read
+--  2. The amount still owing on each charge, stored (owing_amount), and the
+--     open-charges index on it, covering the columns the arrears figures read
 --     (L4-R6, L3-R2): arrears, ageing and the rent dashboard are answered
---     from the index, without a visit to each charge row.
+--     from the index, without a visit to each charge row. The column gives
+--     the planner statistics on how many charges are open: on the old
+--     expression (allocated <> amount + tax + adjusted) it assumed nearly
+--     all, and chose to scan every posted charge of the company instead
+--     (measured at readiness size with two companies, L7 report).
 --  3. Charges closed after a date are found by that date (arrears as of a
 --     past date).
 -- =============================================================================
@@ -44,7 +49,7 @@ CREATE OR REPLACE FUNCTION app.rent_charges_guard() RETURNS trigger
 LANGUAGE plpgsql AS $$
 DECLARE
   net numeric;
-  ignored text[] := ARRAY['status', 'waived_reason', 'updated_at', 'version', 'total_amount', 'allocated_amount', 'adjusted_amount', 'closed_on'];
+  ignored text[] := ARRAY['status', 'waived_reason', 'updated_at', 'version', 'total_amount', 'allocated_amount', 'adjusted_amount', 'owing_amount', 'closed_on'];
 BEGIN
   IF TG_OP = 'DELETE' THEN
     IF OLD.status <> 'scheduled' THEN
@@ -89,11 +94,15 @@ BEGIN
 END
 $$;
 
--- ------------------------------------------------------------- 2. covering open-charges index
+-- ------------------------------------------------------------- 2. owing amount and the covering open-charges index
+ALTER TABLE rent_charges ADD COLUMN owing_amount numeric(19,4)
+  GENERATED ALWAYS AS (amount + tax_amount + adjusted_amount - allocated_amount) STORED;
+COMMENT ON COLUMN rent_charges.owing_amount IS
+  'Generated: what the charge still owes now (amount + tax + adjustments - allocations); a charge is open while posted and this is not zero';
 DROP INDEX rent_charges_open_idx;
 CREATE INDEX rent_charges_open_idx ON rent_charges (company_id, lease_id, due_date)
-  INCLUDE (id, currency_code, total_amount, adjusted_amount, allocated_amount)
-  WHERE status = 'posted' AND allocated_amount <> amount + tax_amount + adjusted_amount;
+  INCLUDE (id, currency_code, owing_amount)
+  WHERE status = 'posted' AND owing_amount <> 0;
 
 -- ------------------------------------------------------------- 3. charges closed after a date
 CREATE INDEX rent_charges_closed_idx ON rent_charges (company_id, closed_on) WHERE closed_on IS NOT NULL;

@@ -331,11 +331,13 @@ export async function checkArrearsSteps(tx: Tx, ctx: TenantContext, steps: Arrea
 /**
  * Overdue balance per lease as of a date: charges posted and due before the
  * date, less what was allocated and adjusted by then. Charges owing now are
- * read from the maintained balances (the covering index rent_charges_open_idx,
- * L7); charges settled since the date are added back from their later
- * allocations and adjustments, and charges waived or cancelled since the date
- * count as they stood (their closed day, L3-R1), so a past date reproduces
- * its figures (AR-1, RD-1).
+ * read from their stored owing amount (the covering index
+ * rent_charges_open_idx, L7). Only the few charges changed since the date are
+ * summed one by one: allocations after the date added back, adjustments after
+ * it taken off, and charges waived or cancelled since then counted as they
+ * stood (their closed day, L3-R1), so a past date reproduces its figures
+ * (AR-1, RD-1). Leases are joined for scope after the per-lease sums, once
+ * per lease rather than once per charge.
  */
 export async function arrearsAsOf(
   tx: Tx,
@@ -346,52 +348,63 @@ export async function arrearsAsOf(
   const scope = filter.unscoped ? sql<boolean>`true` : leaseScopeSql(ctx.permissions.get('rent.view')?.scope, ctx);
   const due = filter.includeDue ? sql`true` : sql`c.due_date < ${asOf}::date`;
   const leaseFilter = filter.leaseIds ? sql`and c.lease_id = any(${filter.leaseIds}::uuid[])` : sql``;
-  const open = sql`c.allocated_amount <> c.amount + c.tax_amount + c.adjusted_amount`;
+  const currencyFilter = filter.currencies ? sql`and c.currency_code = any(${filter.currencies}::text[])` : sql``;
   // Posted at the date: posted now, or waived or cancelled after it (a charge cancelled before posting has no closed day).
   const live = sql`(c.status = 'posted' or (c.status in ('waived', 'cancelled') and c.closed_on > ${asOf}::date))`;
-  // Each charge's amount at the date is what it owes now plus what changed it after the date (allocations
-  // added back, adjustments taken off), summed as rows of one union per charge. The later allocations and
-  // adjustments reach their charge by its primary key: no join between unindexed intermediate results, whose
-  // misestimated sizes once made the planner loop row by row (L4 report §3 finding 7).
+  // The later changes reach their charge by its primary key: no join between unindexed intermediate results,
+  // whose misestimated sizes once made the planner loop row by row (L4 report §3 finding 7).
   const { rows } = await sql<ArrearsAggregate>`
-    with amounts as (
-      -- Owing now (index rent_charges_open_idx).
-      select c.id, c.lease_id, c.currency_code, c.due_date, c.total_amount + c.adjusted_amount - c.allocated_amount as amount
-        from rent_charges c
-       where c.company_id = ${ctx.companyId}::uuid and c.status = 'posted' and ${due} and ${open} ${leaseFilter}
-      union all
+    with later as (
       -- Waived or cancelled after the date (index rent_charges_closed_idx): owed at the date, less what is allocated now.
-      select c.id, c.lease_id, c.currency_code, c.due_date, c.total_amount + c.adjusted_amount - c.allocated_amount
+      select c.id, c.lease_id, c.currency_code, c.due_date, c.owing_amount as amount
         from rent_charges c
-       where c.company_id = ${ctx.companyId}::uuid and c.closed_on > ${asOf}::date and c.status in ('waived', 'cancelled') and ${due} ${leaseFilter}
+       where c.company_id = ${ctx.companyId}::uuid and c.closed_on > ${asOf}::date and c.status in ('waived', 'cancelled') and ${due} ${leaseFilter} ${currencyFilter}
       union all
       -- Allocated after the date: owed at the date.
       select c.id, c.lease_id, c.currency_code, c.due_date, a.amount
         from payment_allocations a join rent_charges c on c.company_id = a.company_id and c.id = a.rent_charge_id
        where a.company_id = ${ctx.companyId}::uuid and a.allocated_on > ${asOf}::date
-         and ${live} and ${due} ${leaseFilter}
+         and ${live} and ${due} ${leaseFilter} ${currencyFilter}
       union all
       -- Adjusted after the date: not yet adjusted at the date.
       select c.id, c.lease_id, c.currency_code, c.due_date, -j.amount
         from rent_charge_adjustments j join rent_charges c on c.company_id = j.company_id and c.id = j.rent_charge_id
        where j.company_id = ${ctx.companyId}::uuid and j.adjusted_on > ${asOf}::date
-         and ${live} and ${due} ${leaseFilter}
+         and ${live} and ${due} ${leaseFilter} ${currencyFilter}
+    ),
+    touched as (
+      -- Each charge changed since the date: what changed it since, plus what it owes now if still open.
+      select t.id, any_value(t.lease_id) as lease_id, any_value(t.currency_code) as currency_code, any_value(t.due_date) as due_date,
+             sum(t.amount) + coalesce((select c.owing_amount from rent_charges c
+                                        where c.company_id = ${ctx.companyId}::uuid and c.id = t.id and c.status = 'posted' and c.owing_amount <> 0), 0) as owed
+        from later t group by t.id
     ),
     dated as (
-      select lease_id, currency_code, due_date, sum(amount) as owed from amounts group by id, lease_id, currency_code, due_date
+      -- Owing now and unchanged since the date (index rent_charges_open_idx, read alone).
+      select c.lease_id, c.currency_code, c.due_date, c.owing_amount as owed
+        from rent_charges c
+       where c.company_id = ${ctx.companyId}::uuid and c.status = 'posted' and c.owing_amount <> 0 and ${due} ${leaseFilter} ${currencyFilter}
+         and not exists (select 1 from touched t where t.id = c.id)
+      union all
+      select lease_id, currency_code, due_date, owed from touched
+    ),
+    leased as (
+      select d.lease_id, d.currency_code, sum(d.owed) as outstanding,
+             coalesce(sum(d.owed) filter (where ${asOf}::date - d.due_date between 1 and 30), 0) as d30,
+             coalesce(sum(d.owed) filter (where ${asOf}::date - d.due_date between 31 and 60), 0) as d60,
+             coalesce(sum(d.owed) filter (where ${asOf}::date - d.due_date between 61 and 90), 0) as d90,
+             coalesce(sum(d.owed) filter (where ${asOf}::date - d.due_date > 90), 0) as over,
+             min(d.due_date) as oldest
+        from dated d where d.owed > 0
+       group by d.lease_id, d.currency_code
     )
-    select d.lease_id as "leaseId", d.currency_code as "currencyCode", sum(d.owed)::text as outstanding,
-           coalesce(sum(d.owed) filter (where ${asOf}::date - d.due_date between 1 and 30), 0)::text as d30,
-           coalesce(sum(d.owed) filter (where ${asOf}::date - d.due_date between 31 and 60), 0)::text as d60,
-           coalesce(sum(d.owed) filter (where ${asOf}::date - d.due_date between 61 and 90), 0)::text as d90,
-           coalesce(sum(d.owed) filter (where ${asOf}::date - d.due_date > 90), 0)::text as over,
-           min(d.due_date)::text as "oldestDue", (${asOf}::date - min(d.due_date))::integer as days
-      from dated d
-      join leases l on l.id = d.lease_id join units u on u.id = l.unit_id join properties p on p.id = u.property_id
-     where d.owed > 0 and ${scope}
-       ${filter.officeIds ? sql`and p.office_id = any(${filter.officeIds}::uuid[])` : sql``}
-       ${filter.currencies ? sql`and d.currency_code = any(${filter.currencies}::text[])` : sql``}
-     group by d.lease_id, d.currency_code`.execute(tx);
+    select x.lease_id as "leaseId", x.currency_code as "currencyCode", x.outstanding::text as outstanding,
+           x.d30::text as d30, x.d60::text as d60, x.d90::text as d90, x.over::text as over,
+           x.oldest::text as "oldestDue", (${asOf}::date - x.oldest)::integer as days
+      from leased x
+      join leases l on l.id = x.lease_id join units u on u.id = l.unit_id join properties p on p.id = u.property_id
+     where ${scope}
+       ${filter.officeIds ? sql`and p.office_id = any(${filter.officeIds}::uuid[])` : sql``}`.execute(tx);
   return rows.map((row) => ({ ...row, days: Math.max(0, Number(row.days)) }));
 }
 

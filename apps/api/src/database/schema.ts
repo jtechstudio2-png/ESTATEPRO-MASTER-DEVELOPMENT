@@ -2253,6 +2253,10 @@ export interface RentCharges {
   dueDate: string;
   id: Generated<string>;
   leaseId: string;
+  /**
+   * Generated: what the charge still owes now (amount + tax + adjustments - allocations); a charge is open while posted and this is not zero
+   */
+  owingAmount: Generated<Numeric | null>;
   periodEnd: string | null;
   periodStart: string | null;
   postedAt: Timestamp | null;

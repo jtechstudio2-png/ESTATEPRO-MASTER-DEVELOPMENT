@@ -28,15 +28,15 @@ export async function arrearsWorkflowBatch(
       select l.id as lease_id, (${options.now}::timestamptz at time zone p.timezone)::date as today
         from leases l join units u on u.id = l.unit_id join properties p on p.id = u.property_id
        where l.company_id = ${ctx.companyId}::uuid and (${options.afterId}::uuid is null or l.id > ${options.afterId}::uuid)
-         and exists (select 1 from rent_charges c where c.lease_id = l.id and c.status = 'posted'
-                       and c.allocated_amount <> c.amount + c.tax_amount + c.adjusted_amount)
+         and exists (select 1 from rent_charges c where c.company_id = l.company_id and c.lease_id = l.id and c.status = 'posted'
+                       and c.owing_amount <> 0)
        order by l.id
        limit ${options.limit ?? ARREARS_BATCH}
     ),
     overdue as (
-      select o.lease_id, o.today, min(c.due_date) as oldest_due, sum(c.total_amount + c.adjusted_amount - c.allocated_amount) as owed
-        from owing o join rent_charges c on c.lease_id = o.lease_id
-       where c.status = 'posted' and c.allocated_amount <> c.amount + c.tax_amount + c.adjusted_amount and c.due_date < o.today
+      select o.lease_id, o.today, min(c.due_date) as oldest_due, sum(c.owing_amount) as owed
+        from owing o join rent_charges c on c.company_id = ${ctx.companyId}::uuid and c.lease_id = o.lease_id
+       where c.status = 'posted' and c.owing_amount <> 0 and c.due_date < o.today
        group by o.lease_id, o.today
     )
     select o.lease_id as "leaseId", o.today::text as today, o.oldest_due::text as "oldestDue", o.owed::text as owed,
@@ -49,8 +49,8 @@ export async function arrearsWorkflowBatch(
     select max(l.id::text) as last, count(*)::integer as n from (
       select l.id from leases l
        where l.company_id = ${ctx.companyId}::uuid and (${options.afterId}::uuid is null or l.id > ${options.afterId}::uuid)
-         and exists (select 1 from rent_charges c where c.lease_id = l.id and c.status = 'posted'
-                       and c.allocated_amount <> c.amount + c.tax_amount + c.adjusted_amount)
+         and exists (select 1 from rent_charges c where c.company_id = l.company_id and c.lease_id = l.id and c.status = 'posted'
+                       and c.owing_amount <> 0)
        order by l.id limit ${options.limit ?? ARREARS_BATCH}) l`.execute(tx);
 
   const actions = [];
