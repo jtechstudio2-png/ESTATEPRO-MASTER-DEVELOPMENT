@@ -17677,6 +17677,111 @@
         ]
       }
     },
+    "/api/v1/bank-accounts": {
+      "get": {
+        "operationId": "BankAccounts_list",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "filter[purpose]",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "client_money",
+                "deposit_holding",
+                "operating"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankAccountListDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Active bank accounts to choose from (name, purpose, currency, last four characters); managed in Finance",
+        "tags": [
+          "Rent"
+        ]
+      }
+    },
+    "/api/v1/leases/{leaseId}/ledger/exports": {
+      "post": {
+        "operationId": "BankAccounts_exportLedger",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "leaseId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LedgerExportBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportJobDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Export the lease ledger as CSV (needs lease.export and rent.view on the lease; purpose stated, audited, expires)",
+        "tags": [
+          "Rent",
+          "Leases",
+          "Exports"
+        ]
+      }
+    },
     "/api/v1/portal/me": {
       "get": {
         "operationId": "Portal_me",
@@ -30167,10 +30272,20 @@
         "type": "object",
         "properties": {
           "pendingInvitations": {
-            "type": "number"
+            "type": "number",
+            "description": "Staff invitations not yet accepted"
           },
           "expiredInvitations": {
-            "type": "number"
+            "type": "number",
+            "description": "Staff invitations that expired unaccepted"
+          },
+          "pendingPortalInvitations": {
+            "type": "number",
+            "description": "Tenant and landlord portal invitations not yet accepted (L5-R6)"
+          },
+          "expiredPortalInvitations": {
+            "type": "number",
+            "description": "Portal invitations that expired unaccepted"
           },
           "usersWithoutRequiredMfa": {
             "type": [
@@ -30187,6 +30302,8 @@
         "required": [
           "pendingInvitations",
           "expiredInvitations",
+          "pendingPortalInvitations",
+          "expiredPortalInvitations",
           "usersWithoutRequiredMfa",
           "agentLicencesExpiring"
         ]
@@ -30706,9 +30823,10 @@
             "enum": [
               "contacts",
               "leads",
-              "subject_access"
+              "subject_access",
+              "lease_ledger"
             ],
-            "description": "subject_access: an access report for a data-subject request (JSON)"
+            "description": "subject_access: an access report for a data-subject request (JSON); lease_ledger: one lease ledger (RL-1)"
           },
           "format": {
             "type": "string",
@@ -36494,6 +36612,35 @@
               "string",
               "null"
             ]
+          },
+          "chargeDescription": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The charge this entry belongs to (receipts, reversals and adjustments), so screens can word the entry in their own language"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Adjustment reason"
+          },
+          "paymentStatus": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "pending",
+              "cleared",
+              "bounced",
+              "refunded",
+              "voided",
+              null
+            ],
+            "description": "Receipt status (receipts and reversals)"
           }
         },
         "required": [
@@ -36511,7 +36658,10 @@
           "paymentReference",
           "payerName",
           "adjustmentId",
-          "approvedByName"
+          "approvedByName",
+          "chargeDescription",
+          "reason",
+          "paymentStatus"
         ]
       },
       "AgeingDto": {
@@ -39331,6 +39481,106 @@
           "reason"
         ]
       },
+      "BankAccountSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "client_money",
+              "deposit_holding",
+              "operating"
+            ]
+          },
+          "accountType": {
+            "type": "string",
+            "enum": [
+              "bank",
+              "mobile_money",
+              "cash",
+              "payment_provider"
+            ]
+          },
+          "providerName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "currency": {
+            "type": "string"
+          },
+          "countryCode": {
+            "type": "string"
+          },
+          "last4": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Last four characters only; the account number never leaves the server (ADR-007)"
+          },
+          "office": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefLabelDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "purpose",
+          "accountType",
+          "providerName",
+          "currency",
+          "countryCode",
+          "last4",
+          "office"
+        ]
+      },
+      "BankAccountListDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BankAccountSummaryDto"
+            }
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "LedgerExportBody": {
+        "type": "object",
+        "properties": {
+          "purpose": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 300,
+            "example": "Statement for the landlord meeting"
+          },
+          "asOf": {
+            "type": "string",
+            "description": "Ledger as of this date (default: today in the property time zone)"
+          }
+        },
+        "required": [
+          "purpose"
+        ]
+      },
       "PortalCompanyDto": {
         "type": "object",
         "properties": {
@@ -39972,6 +40222,33 @@
               "null"
             ],
             "description": "The payment, for its receipt"
+          },
+          "chargeDescription": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The charge a payment, reversal or adjustment belongs to, so the portal can word the entry in its own language"
+          },
+          "paymentReference": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "paymentStatus": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "pending",
+              "cleared",
+              "bounced",
+              "refunded",
+              "voided",
+              null
+            ]
           }
         },
         "required": [
@@ -39983,7 +40260,10 @@
           "adjustment",
           "balance",
           "counted",
-          "paymentId"
+          "paymentId",
+          "chargeDescription",
+          "paymentReference",
+          "paymentStatus"
         ]
       },
       "PortalLedgerDto": {

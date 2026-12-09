@@ -3,12 +3,14 @@ import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module.js';
 import { IdempotencyService } from '../common/idempotency.service.js';
 import { DocumentsModule } from '../documents/documents.module.js';
+import { ExportsModule } from '../exports/exports.module.js';
 import { ListingsModule } from '../listings/listings.module.js';
 import { MediaModule } from '../media/media.module.js';
 import { AgreementsController } from './agreements.controller.js';
 import { AgreementsService } from './agreements.service.js';
 import { ArrearsController } from './arrears.controller.js';
 import { ArrearsService } from './arrears.service.js';
+import { BankAccountsController, BankAccountsService } from './bank-accounts.js';
 import { BankImportService } from './bank-import.service.js';
 import { ChargesService } from './charges.service.js';
 import { DepositsController } from './deposits.controller.js';
@@ -33,7 +35,7 @@ import { RentReviewsService } from './rent-reviews.service.js';
  * renewal (L4).
  */
 @Module({
-  imports: [AuthModule, DocumentsModule, ListingsModule, MediaModule],
+  imports: [AuthModule, DocumentsModule, ExportsModule, ListingsModule, MediaModule],
   controllers: [
     AgreementsController,
     LeasesController,
@@ -44,6 +46,7 @@ import { RentReviewsService } from './rent-reviews.service.js';
     ArrearsController,
     DepositsController,
     InspectionsController,
+    BankAccountsController,
   ],
   providers: [
     AgreementsService,
@@ -57,6 +60,7 @@ import { RentReviewsService } from './rent-reviews.service.js';
     DepositsService,
     LeaseEndingService,
     InspectionsService,
+    BankAccountsService,
     IdempotencyService,
   ],
 })

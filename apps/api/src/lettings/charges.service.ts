@@ -138,16 +138,21 @@ export class ChargesService {
       payerName: string | null;
       adjustmentId: string | null;
       approvedByName: string | null;
+      chargeDescription: string | null;
+      reason: string | null;
+      paymentStatus: string | null;
     }>`
       select c.due_date::text as date, 'charge' as kind, '1' || coalesce(c.period_start::text, '') || to_char(c.created_at, 'YYYYMMDDHH24MISSUS') || c.id::text as "sortKey", c.description, c.total_amount::text as amount, c.status as "chargeStatus",
-             c.id as "rentChargeId", null::uuid as "paymentId", null as "paymentReference", null as "payerName", null::uuid as "adjustmentId", null as "approvedByName"
+             c.id as "rentChargeId", null::uuid as "paymentId", null as "paymentReference", null as "payerName", null::uuid as "adjustmentId", null as "approvedByName",
+             null as "chargeDescription", null as reason, null as "paymentStatus"
         from rent_charges c
        where c.lease_id = ${leaseId}::uuid and c.status <> 'scheduled' and c.due_date <= ${asOf}::date
       union all
       select a.allocated_on::text, case when a.reversal_of_id is null then 'payment' else 'reversal' end, '2' || to_char(a.created_at, 'YYYYMMDDHH24MISSUS') || a.id::text,
              case when a.reversal_of_id is null then 'Receipt ' || p.reference else 'Reversed: receipt ' || p.reference || coalesce(' (' || p.status || ')', '') end
                || ' · ' || rc.description,
-             a.amount::text, null, a.rent_charge_id, p.id, p.reference, pc.display_name, null, null
+             a.amount::text, null, a.rent_charge_id, p.id, p.reference, pc.display_name, null, null,
+             rc.description, null, p.status
         from payment_allocations a
         join rent_charges rc on rc.id = a.rent_charge_id
         join payments p on p.id = a.payment_id
@@ -155,7 +160,8 @@ export class ChargesService {
        where rc.lease_id = ${leaseId}::uuid and a.allocated_on <= ${asOf}::date
       union all
       select j.adjusted_on::text, 'adjustment', '3' || lpad(j.entry_no::text, 20, '0'), 'Adjustment: ' || rc.description || ' · ' || j.reason, j.amount::text, null,
-             j.rent_charge_id, null, null, null, j.id, u.display_name
+             j.rent_charge_id, null, null, null, j.id, u.display_name,
+             rc.description, j.reason, null
         from rent_charge_adjustments j
         join rent_charges rc on rc.id = j.rent_charge_id
         join company_memberships m on m.id = j.approved_by
@@ -186,6 +192,9 @@ export class ChargesService {
         payerName: showPayer ? row.payerName : null,
         adjustmentId: row.adjustmentId,
         approvedByName: row.approvedByName,
+        chargeDescription: row.chargeDescription,
+        reason: row.reason,
+        paymentStatus: row.paymentStatus,
       };
     });
 

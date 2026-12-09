@@ -123,6 +123,8 @@ export function AdminDashboard() {
               <ul className={styles.counts}>
                 {row(t('pendingInvitations'), data!.usersAndAccess.pendingInvitations)}
                 {row(t('expiredInvitations'), data!.usersAndAccess.expiredInvitations, null, true)}
+                {row(t('pendingPortalInvitations'), data!.usersAndAccess.pendingPortalInvitations)}
+                {row(t('expiredPortalInvitations'), data!.usersAndAccess.expiredPortalInvitations, null, true)}
                 {row(t('withoutMfa'), data!.usersAndAccess.usersWithoutRequiredMfa)}
                 {row(t('licencesExpiring'), data!.usersAndAccess.agentLicencesExpiring, null, true)}
               </ul>

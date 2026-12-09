@@ -130,6 +130,9 @@ export class PortalLedgerEntryDto {
   @ApiProperty({ type: MoneyDto }) balance!: MoneyDto;
   @ApiProperty({ description: 'False for waived or cancelled charges: shown, not counted' }) counted!: boolean;
   @ApiProperty({ type: String, nullable: true, description: 'The payment, for its receipt' }) paymentId!: string | null;
+  @ApiProperty({ type: String, nullable: true, description: 'The charge a payment, reversal or adjustment belongs to, so the portal can word the entry in its own language' }) chargeDescription!: string | null;
+  @ApiProperty({ type: String, nullable: true }) paymentReference!: string | null;
+  @ApiProperty({ type: String, nullable: true, enum: ['pending', 'cleared', 'bounced', 'refunded', 'voided'] }) paymentStatus!: string | null;
 }
 
 export class PortalLedgerDto {

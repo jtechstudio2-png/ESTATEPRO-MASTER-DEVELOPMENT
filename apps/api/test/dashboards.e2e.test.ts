@@ -186,11 +186,14 @@ describe('dashboards (Phase 5 milestone C4; D-A, D-C, D-M)', () => {
       await post('owner', '/api/v1/contacts', { contactType: 'person', displayName: 'Same phone', primaryPhone: shared, confirmNotDuplicate: true }).expect(201);
       await fx.db.updateTable('contacts').set({ ownerMembershipId: null }).where('id', '=', first).execute();
       const roleId = (await fx.db.selectFrom('roles').select('id').where('key', '=', 'agent').where('companyId', 'is', null).executeTakeFirstOrThrow()).id;
+      const tenantRoleId = (await fx.db.selectFrom('roles').select('id').where('key', '=', 'tenant').where('companyId', 'is', null).executeTakeFirstOrThrow()).id;
       await fx.db
         .insertInto('invitations')
         .values([
           { companyId: company.companyId, email: `pending-${randomUUID()}@x.test`, roleId, tokenHash: Buffer.from(randomUUID()), invitedBy: members['owner']!, expiresAt: new Date(Date.now() + 86_400_000) },
           { companyId: company.companyId, email: `expired-${randomUUID()}@x.test`, roleId, tokenHash: Buffer.from(randomUUID()), invitedBy: members['owner']!, expiresAt: hoursAgo(1) },
+          // A portal invitation is counted on its own line, not with staff (L5-R6).
+          { companyId: company.companyId, email: `tenant-${randomUUID()}@x.test`, roleId: tenantRoleId, portal: 'tenant', contactId: first, tokenHash: Buffer.from(randomUUID()), issuedAt: new Date(), invitedBy: members['owner']!, expiresAt: new Date(Date.now() + 86_400_000) },
         ])
         .execute();
       await fx.db.insertInto('auditLogs').values({ companyId: company.companyId, action: 'contact.sensitive_revealed', entityType: 'contact', entityId: first, actorType: 'user' }).execute();
@@ -198,7 +201,7 @@ describe('dashboards (Phase 5 milestone C4; D-A, D-C, D-M)', () => {
 
       const res = await get('admin', '/api/v1/dashboards/admin').expect(200);
       const body = res.body;
-      expect(body.usersAndAccess).toEqual({ pendingInvitations: 1, expiredInvitations: 1, usersWithoutRequiredMfa: null, agentLicencesExpiring: 0 });
+      expect(body.usersAndAccess).toEqual({ pendingInvitations: 1, expiredInvitations: 1, pendingPortalInvitations: 1, expiredPortalInvitations: 0, usersWithoutRequiredMfa: null, agentLicencesExpiring: 0 });
       expect(body.dataQuality.possibleDuplicateGroups).toBeGreaterThanOrEqual(1);
       expect(body.dataQuality.contactsWithoutOwner).toBeGreaterThanOrEqual(1);
       expect(body.privacy).toMatchObject({ dataSubjectRequestsOpen: 0, dataSubjectRequestsOverdue: 0, marketingWithdrawals: 1, sensitiveReveals: 1 });

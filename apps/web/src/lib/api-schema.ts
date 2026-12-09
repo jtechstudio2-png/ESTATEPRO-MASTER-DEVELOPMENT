@@ -4126,6 +4126,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/bank-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Active bank accounts to choose from (name, purpose, currency, last four characters); managed in Finance */
+        get: operations["BankAccounts_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leases/{leaseId}/ledger/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Export the lease ledger as CSV (needs lease.export and rent.view on the lease; purpose stated, audited, expires) */
+        post: operations["BankAccounts_exportLedger"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/portal/me": {
         parameters: {
             query?: never;
@@ -7518,8 +7552,14 @@ export interface components {
             link: string | null;
         };
         UsersAccessDto: {
+            /** @description Staff invitations not yet accepted */
             pendingInvitations: number;
+            /** @description Staff invitations that expired unaccepted */
             expiredInvitations: number;
+            /** @description Tenant and landlord portal invitations not yet accepted (L5-R6) */
+            pendingPortalInvitations: number;
+            /** @description Portal invitations that expired unaccepted */
+            expiredPortalInvitations: number;
             /** @description Not available: second factors are held by the identity provider (ADR-001) */
             usersWithoutRequiredMfa: number | null;
             /** @description Agent licences expiring within 60 days */
@@ -7668,10 +7708,10 @@ export interface components {
             /** Format: uuid */
             id: string;
             /**
-             * @description subject_access: an access report for a data-subject request (JSON)
+             * @description subject_access: an access report for a data-subject request (JSON); lease_ledger: one lease ledger (RL-1)
              * @enum {string}
              */
-            exportType: "contacts" | "leads" | "subject_access";
+            exportType: "contacts" | "leads" | "subject_access" | "lease_ledger";
             /** @enum {string} */
             format: "csv";
             /** @enum {string} */
@@ -9332,6 +9372,15 @@ export interface components {
             payerName: string | null;
             adjustmentId: string | null;
             approvedByName: string | null;
+            /** @description The charge this entry belongs to (receipts, reversals and adjustments), so screens can word the entry in their own language */
+            chargeDescription: string | null;
+            /** @description Adjustment reason */
+            reason: string | null;
+            /**
+             * @description Receipt status (receipts and reversals)
+             * @enum {string|null}
+             */
+            paymentStatus: "pending" | "cleared" | "bounced" | "refunded" | "voided" | null;
         };
         AgeingDto: {
             outstanding: components["schemas"]["MoneyDto"];
@@ -10042,6 +10091,29 @@ export interface components {
             /** @description Erased with the tenant (ADR-009). Do not type identity or bank numbers */
             reason: string;
         };
+        BankAccountSummaryDto: {
+            id: string;
+            name: string;
+            /** @enum {string} */
+            purpose: "client_money" | "deposit_holding" | "operating";
+            /** @enum {string} */
+            accountType: "bank" | "mobile_money" | "cash" | "payment_provider";
+            providerName: string | null;
+            currency: string;
+            countryCode: string;
+            /** @description Last four characters only; the account number never leaves the server (ADR-007) */
+            last4: string | null;
+            office: components["schemas"]["RefLabelDto"] | null;
+        };
+        BankAccountListDto: {
+            data: components["schemas"]["BankAccountSummaryDto"][];
+        };
+        LedgerExportBody: {
+            /** @example Statement for the landlord meeting */
+            purpose: string;
+            /** @description Ledger as of this date (default: today in the property time zone) */
+            asOf?: string;
+        };
         PortalCompanyDto: {
             id: string;
             name: string;
@@ -10196,6 +10268,11 @@ export interface components {
             counted: boolean;
             /** @description The payment, for its receipt */
             paymentId: string | null;
+            /** @description The charge a payment, reversal or adjustment belongs to, so the portal can word the entry in its own language */
+            chargeDescription: string | null;
+            paymentReference: string | null;
+            /** @enum {string|null} */
+            paymentStatus: "pending" | "cleared" | "bounced" | "refunded" | "voided" | null;
         };
         PortalLedgerDto: {
             leaseId: string;
@@ -10849,6 +10926,9 @@ export type InspectionPhotoBody = components['schemas']['InspectionPhotoBody'];
 export type CompleteInspectionBody = components['schemas']['CompleteInspectionBody'];
 export type TenantAcknowledgementBody = components['schemas']['TenantAcknowledgementBody'];
 export type CancelInspectionBody = components['schemas']['CancelInspectionBody'];
+export type BankAccountSummaryDto = components['schemas']['BankAccountSummaryDto'];
+export type BankAccountListDto = components['schemas']['BankAccountListDto'];
+export type LedgerExportBody = components['schemas']['LedgerExportBody'];
 export type PortalCompanyDto = components['schemas']['PortalCompanyDto'];
 export type PortalContactDto = components['schemas']['PortalContactDto'];
 export type PortalMeDto = components['schemas']['PortalMeDto'];
@@ -18841,6 +18921,56 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InspectionDto"];
+                };
+            };
+        };
+    };
+    BankAccounts_list: {
+        parameters: {
+            query?: {
+                "filter[purpose]"?: "client_money" | "deposit_holding" | "operating";
+            };
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankAccountListDto"];
+                };
+            };
+        };
+    };
+    BankAccounts_exportLedger: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                leaseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LedgerExportBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportJobDto"];
                 };
             };
         };

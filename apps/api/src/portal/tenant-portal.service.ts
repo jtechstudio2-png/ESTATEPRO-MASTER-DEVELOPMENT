@@ -131,8 +131,9 @@ export class TenantPortalService {
     const row = (await this.leaseRows(tx, [leaseId]))[0]!;
     const minor = await minorFor(tx, row.currencyCode);
     const money = (value: string) => toSignedMoney(value, row.currencyCode, minor);
-    const { rows } = await sql<{ date: string; kind: 'charge' | 'payment' | 'reversal' | 'adjustment'; description: string; amount: string; chargeStatus: string | null; paymentId: string | null }>`
+    const { rows } = await sql<{ date: string; kind: 'charge' | 'payment' | 'reversal' | 'adjustment'; description: string; amount: string; chargeStatus: string | null; paymentId: string | null; chargeDescription: string | null; paymentReference: string | null; paymentStatus: string | null }>`
       select c.due_date::text as date, 'charge' as kind, c.description, c.total_amount::text as amount, c.status as "chargeStatus", null::uuid as "paymentId",
+             null as "chargeDescription", null as "paymentReference", null as "paymentStatus",
              '1' || coalesce(c.period_start::text, '') || to_char(c.created_at, 'YYYYMMDDHH24MISSUS') || c.id::text as sort
         from rent_charges c
        where c.lease_id = ${leaseId}::uuid and c.status <> 'scheduled' and c.due_date <= ${row.today}::date
@@ -140,17 +141,17 @@ export class TenantPortalService {
       select a.allocated_on::text, case when a.reversal_of_id is null then 'payment' else 'reversal' end,
              case when a.reversal_of_id is null then 'Payment · receipt ' || p.reference else 'Payment reversed · receipt ' || p.reference || ' (' || p.status || ')' end
                || ' · ' || rc.description,
-             a.amount::text, null, p.id, '2' || to_char(a.created_at, 'YYYYMMDDHH24MISSUS') || a.id::text
+             a.amount::text, null, p.id, rc.description, p.reference, p.status, '2' || to_char(a.created_at, 'YYYYMMDDHH24MISSUS') || a.id::text
         from payment_allocations a
         join rent_charges rc on rc.id = a.rent_charge_id
         join payments p on p.id = a.payment_id
        where rc.lease_id = ${leaseId}::uuid and a.allocated_on <= ${row.today}::date
       union all
-      select j.adjusted_on::text, 'adjustment', 'Adjustment · ' || rc.description, j.amount::text, null, null, '3' || lpad(j.entry_no::text, 20, '0')
+      select j.adjusted_on::text, 'adjustment', 'Adjustment · ' || rc.description, j.amount::text, null, null, rc.description, null, null, '3' || lpad(j.entry_no::text, 20, '0')
         from rent_charge_adjustments j
         join rent_charges rc on rc.id = j.rent_charge_id
        where rc.lease_id = ${leaseId}::uuid and j.adjusted_on <= ${row.today}::date
-       order by 1, 7`.execute(tx);
+       order by 1, 10`.execute(tx);
 
     let balance = 0n;
     const entries = rows.map((entry): PortalLedgerEntryDto => {
@@ -169,6 +170,9 @@ export class TenantPortalService {
         balance: money(unscaled(balance)),
         counted,
         paymentId: entry.paymentId,
+        chargeDescription: entry.chargeDescription,
+        paymentReference: entry.paymentReference,
+        paymentStatus: entry.paymentStatus,
       };
     });
     return { leaseId, reference: row.reference, currency: row.currencyCode, asOf: row.today, entries, balance: money(unscaled(balance)) };

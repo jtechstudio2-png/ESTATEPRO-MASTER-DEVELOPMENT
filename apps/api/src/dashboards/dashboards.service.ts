@@ -132,6 +132,8 @@ export class DashboardsService {
     const { rows: [counts] } = await sql<{
       pendingInvitations: string;
       expiredInvitations: string;
+      pendingPortalInvitations: string;
+      expiredPortalInvitations: string;
       licencesExpiring: string;
       withoutOwner: string;
       documentsExpiring: string;
@@ -147,8 +149,14 @@ export class DashboardsService {
       supportGrants: string;
     }>`
       select
-        (select count(*) from invitations i where i.accepted_at is null and i.revoked_at is null and i.expires_at > now()) as pending_invitations,
-        (select count(*) from invitations i where i.accepted_at is null and i.revoked_at is null and i.expires_at <= now()) as expired_invitations,
+        (select count(*) from invitations i
+          where i.portal is null and i.accepted_at is null and i.revoked_at is null and i.expires_at > now()) as pending_invitations,
+        (select count(*) from invitations i
+          where i.portal is null and i.accepted_at is null and i.revoked_at is null and i.expires_at <= now()) as expired_invitations,
+        (select count(*) from invitations i
+          where i.portal is not null and i.accepted_at is null and i.revoked_at is null and i.expires_at > now()) as pending_portal_invitations,
+        (select count(*) from invitations i
+          where i.portal is not null and i.accepted_at is null and i.revoked_at is null and i.expires_at <= now()) as expired_portal_invitations,
         (select count(*) from agent_profiles a join company_memberships m on m.id = a.membership_id
           where m.status = 'active' and a.licence_expires_on between current_date and current_date + 60) as licences_expiring,
         (select count(*) from contacts c where c.owner_membership_id is null and c.merged_into_contact_id is null and c.archived_at is null ${office('c')}) as without_owner,
@@ -221,7 +229,7 @@ export class DashboardsService {
       ...(privacy ? [{ code: 'privacy_requests_overdue', count: n(privacy.overdue), message: 'Data-subject requests past their due date', link: '/api/v1/privacy-requests?filter[view]=overdue' }] : []),
       { code: 'unassigned_leads', count: n(unassignedOld.rows[0]?.n), message: 'New leads unassigned for more than an hour', link: '/api/v1/leads?filter[assignedTo]=unassigned' },
       ...(target !== null ? [{ code: 'response_overdue', count: pastTarget, message: 'New leads past the response target', link: '/api/v1/leads?filter[attention]=response_overdue' }] : []),
-      { code: 'expired_invitations', count: n(counts!.expiredInvitations), message: 'Invitations expired before they were accepted', link: null },
+      { code: 'expired_invitations', count: n(counts!.expiredInvitations), message: 'Staff invitations expired before they were accepted', link: null },
       { code: 'identity_checks_expiring', count: n(counts!.checksExpiring) + n(counts!.documentsExpiring), message: 'Identity checks or documents expiring within 30 days', link: '/api/v1/kyc-checks?filter[expiring]=true' },
       { code: 'failed_imports', count: n(counts!.failedImports), message: 'Imports failed in the last 30 days', link: null },
       { code: 'agent_licences', count: n(counts!.licencesExpiring), message: 'Agent licences expiring within 60 days', link: null },
@@ -235,6 +243,8 @@ export class DashboardsService {
       usersAndAccess: {
         pendingInvitations: n(counts!.pendingInvitations),
         expiredInvitations: n(counts!.expiredInvitations),
+        pendingPortalInvitations: n(counts!.pendingPortalInvitations),
+        expiredPortalInvitations: n(counts!.expiredPortalInvitations),
         usersWithoutRequiredMfa: null,
         agentLicencesExpiring: n(counts!.licencesExpiring),
       },

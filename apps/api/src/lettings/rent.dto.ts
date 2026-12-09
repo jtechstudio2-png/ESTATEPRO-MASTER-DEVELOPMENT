@@ -202,6 +202,9 @@ export class LedgerEntryDto {
   @ApiProperty({ type: String, nullable: true, description: 'Shown to members who may see contacts' }) payerName!: string | null;
   @ApiProperty({ type: String, nullable: true }) adjustmentId!: string | null;
   @ApiProperty({ type: String, nullable: true }) approvedByName!: string | null;
+  @ApiProperty({ type: String, nullable: true, description: 'The charge this entry belongs to (receipts, reversals and adjustments), so screens can word the entry in their own language' }) chargeDescription!: string | null;
+  @ApiProperty({ type: String, nullable: true, description: 'Adjustment reason' }) reason!: string | null;
+  @ApiProperty({ type: String, nullable: true, enum: ['pending', 'cleared', 'bounced', 'refunded', 'voided'], description: 'Receipt status (receipts and reversals)' }) paymentStatus!: string | null;
 }
 
 export class AgeingDto {

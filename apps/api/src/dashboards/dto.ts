@@ -98,8 +98,10 @@ export class AttentionItemDto {
 }
 
 export class UsersAccessDto {
-  @ApiProperty() pendingInvitations!: number;
-  @ApiProperty() expiredInvitations!: number;
+  @ApiProperty({ description: 'Staff invitations not yet accepted' }) pendingInvitations!: number;
+  @ApiProperty({ description: 'Staff invitations that expired unaccepted' }) expiredInvitations!: number;
+  @ApiProperty({ description: 'Tenant and landlord portal invitations not yet accepted (L5-R6)' }) pendingPortalInvitations!: number;
+  @ApiProperty({ description: 'Portal invitations that expired unaccepted' }) expiredPortalInvitations!: number;
   @ApiProperty({ type: Number, nullable: true, description: 'Not available: second factors are held by the identity provider (ADR-001)' }) usersWithoutRequiredMfa!: number | null;
   @ApiProperty({ description: 'Agent licences expiring within 60 days' }) agentLicencesExpiring!: number;
 }

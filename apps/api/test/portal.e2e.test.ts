@@ -391,6 +391,10 @@ describe('L5: portals', () => {
       const ledger = (await as('Ama').get(`/api/v1/portal/tenant/leases/${leaseA}/ledger`).expect(200)).body;
       expect(ledger.balance).toEqual(card.balance);
       expect(ledger.entries.some((e: Body) => e.kind === 'payment' && e.paymentId === paymentId)).toBe(true);
+      // L6: entries carry their parts, so the portal words them in its own language.
+      const paid = ledger.entries.find((e: Body) => e.kind === 'payment' && e.paymentId === paymentId);
+      expect(paid).toMatchObject({ paymentReference: expect.stringMatching(/^RCT-/), paymentStatus: 'cleared', chargeDescription: expect.any(String) });
+      expect(ledger.entries.filter((e: Body) => e.kind === 'charge').every((e: Body) => e.paymentReference === null && e.chargeDescription === null)).toBe(true);
       // The co-tenant sees the same tenancy.
       expect((await as('Kofi').get('/api/v1/portal/tenant/home').expect(200)).body.leases.map((l: Body) => l.id)).toEqual([leaseA]);
     });
@@ -550,7 +554,7 @@ describe('L5: portals', () => {
       expect(detail.inspections).toEqual([expect.objectContaining({ inspectionType: 'periodic', status: 'scheduled', completedAt: null, reportDocumentId: null })]);
       const ledger = (await as('Ama').get(`/api/v1/portal/tenant/leases/${leaseA}/ledger`).expect(200)).body;
       const adjustment = ledger.entries.find((e: Body) => e.kind === 'adjustment');
-      expect(adjustment).toMatchObject({ adjustment: ghs('-500.00'), charge: null, paid: null });
+      expect(adjustment).toMatchObject({ adjustment: ghs('-500.00'), charge: null, paid: null, chargeDescription: expect.any(String), paymentReference: null });
       // The reason stays internal.
       expect(JSON.stringify(ledger)).not.toContain('water heater');
       const card = (await as('Ama').get('/api/v1/portal/tenant/home').expect(200)).body.leases[0];
