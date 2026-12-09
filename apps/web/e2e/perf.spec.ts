@@ -3,6 +3,7 @@ import { writeFileSync } from 'node:fs';
 import type { Locator, Page } from '@playwright/test';
 
 import { expect, signIn, test } from './support/fixtures';
+import { createLettingsData } from './support/lettings-data';
 import { createSalesData } from './support/sales-data';
 
 /**
@@ -56,6 +57,7 @@ test('main screens load within budget', { tag: '@performance' }, async ({ page, 
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1280, height: 900 });
   const sales = await createSalesData(state);
+  const lettings = await createLettingsData(state);
   await signIn(page, state.users.owner.email, { company: state.companies.accra.name });
   const property = `/properties/${state.records.osuCourt.id}`;
   const screens: Array<[string, string, (page: Page) => Locator, boolean?]> = [
@@ -87,9 +89,33 @@ test('main screens load within budget', { tag: '@performance' }, async ({ page, 
     ['Viewings to follow up (V-5)', '/viewings/follow-up?who=team', (p) => p.getByRole('heading', { level: 1, name: 'Viewings to follow up' })],
     ['Forecast (FC-1)', '/forecast', (p) => p.getByRole('table', { name: 'Open deals by expected close month' })],
     ['CRM dashboard with sales work (S6)', '/dashboards/crm', (p) => p.getByRole('heading', { name: 'Sales work' })],
+    // Phase 7 L6: lettings screens, print views.
+    ['Lease register (LS-1)', '/leases', (p) => p.getByRole('table', { name: 'Leases' }).getByRole('rowheader').first()],
+    ['Lease record (LS-2)', `/leases/${lettings.lease.id}`, (p) => p.getByRole('heading', { level: 1, name: new RegExp(lettings.lease.reference) })],
+    ['Lease ledger (RL-1)', `/leases/${lettings.lease.id}?tab=ledger`, (p) => p.getByText(lettings.payment.reference).first()],
+    ['Receipts (RP-1)', '/rent/receipts', (p) => p.getByRole('rowheader').first()],
+    ['Receipt print', `/rent/receipts/${lettings.payment.id}/print`, (p) => p.getByRole('heading', { level: 1, name: new RegExp(lettings.payment.reference) })],
+    ['Arrears (AR-1)', '/rent/arrears', (p) => p.getByRole('heading', { level: 1 })],
   ];
   const results: Array<Measure & { map: boolean }> = [];
   for (const [name, url, ready, map = false] of screens) results.push({ ...(await measure(page, name, url, ready)), map });
+  // Portal (PS-1, PT-1, PT-3): the tenant, signed in from the invitation link in a fresh browser.
+  const tenant = await page.context().browser()!.newContext({ locale: 'en-GB', viewport: { width: 1280, height: 900 } });
+  const portal = await tenant.newPage();
+  await portal.goto(`/portal-invitation?token=${lettings.tenant.token}`);
+  await portal.getByRole('link', { name: 'Sign in to accept' }).click();
+  await portal.getByLabel('Email').fill(lettings.tenant.email);
+  await portal.getByRole('button', { name: 'Continue' }).click();
+  await portal.getByRole('button', { name: 'Accept invitation' }).click();
+  await portal.waitForURL(/\/portal\/tenant$/);
+  const portalScreens: Array<[string, string, (page: Page) => Locator]> = [
+    ['Tenant home (PT-1)', '/portal/tenant', (p) => p.getByText('Pay to:')],
+    ['Tenant lease (PT-2)', `/portal/tenant/leases/${lettings.lease.id}`, (p) => p.getByRole('heading', { name: 'Parties' })],
+    ['Tenant statement (PT-3)', `/portal/tenant/leases/${lettings.lease.id}/payments`, (p) => p.getByRole('table')],
+    ['Tenant receipt (PT-3)', `/portal/tenant/receipts/${lettings.payment.id}`, (p) => p.getByRole('heading', { level: 1, name: new RegExp(lettings.payment.reference) })],
+  ];
+  for (const [name, url, ready] of portalScreens) results.push({ ...(await measure(portal, name, url, ready)), map: false });
+  await tenant.close();
   writeFileSync('test-results/perf.json', `${JSON.stringify({ measuredAt: new Date().toISOString(), budget: BUDGET, results }, null, 2)}\n`);
   console.table(results);
   for (const result of results) {

@@ -120,6 +120,7 @@
 
 /* Money tables keep their numbers aligned and scroll inside themselves, never the page. */
 .tableWrap {
+  position: relative; /* clips the visually hidden caption too */
   overflow-x: auto;
   max-inline-size: 100%;
 }

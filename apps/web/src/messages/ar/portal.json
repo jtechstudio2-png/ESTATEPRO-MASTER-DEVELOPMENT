@@ -196,7 +196,7 @@
     "recentPayments": "المدفوعات الأخيرة",
     "noPayments": "لا مدفوعات بعد.",
     "receipt": "الإيصال",
-    "receiptFor": "إيصال الدفعة {reference}",
+    "receiptFor": "الإيصال للدفعة {reference}",
     "leaseDetails": "تفاصيل العقد",
     "paymentsAndStatement": "المدفوعات والكشف",
     "sharedDocuments": "{count, plural, =0 {لا مستندات مشتركة معك} one {مستند واحد مشترك معك} two {مستندان مشتركان معك} few {# مستندات مشتركة معك} many {# مستندًا مشتركًا معك} other {# مستند مشترك معك}}",

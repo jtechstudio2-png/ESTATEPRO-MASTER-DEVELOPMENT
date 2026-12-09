@@ -198,7 +198,9 @@
   text-decoration: line-through;
 }
 
+/* Positioned, so the visually hidden caption (absolute) is clipped with the table instead of widening the page. */
 .scroll {
+  position: relative;
   overflow-x: auto;
 }
 
