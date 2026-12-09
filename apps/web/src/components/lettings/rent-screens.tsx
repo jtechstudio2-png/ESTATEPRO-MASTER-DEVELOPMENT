@@ -27,6 +27,7 @@ import { useNarrow } from '@/components/sales/use-sales';
 import { BankAccountSelect, DocumentUploader, LargerScreenNotice, LeaseSearch, PicklistSelect, usePicklistLabel } from './fields';
 import { CHARGE_STATUSES, CHARGE_TYPES, ChargeStatusLabel } from './labels';
 import styles from './lettings.module.css';
+import { SetupNotice } from './setup-notice';
 import { useBankAccounts, useLettingsSettings } from './use-lettings';
 
 /** RC-1 charges across leases (`rent.view`, in scope); posted by default, totals per currency. */
@@ -449,6 +450,7 @@ function SettingsForm({ current, title }: { current: LettingsSettingsDto; title:
           );
         }}
       >
+        <SetupNotice settings={current} link={false} />
         <FormProblem error={action.error} fields={{ chargeLeadDays: { label: t('chargeLead'), id: ids.lead } }} />
         <Panel title={t('chargesSection')}>
           <TextField id={ids.lead} label={t('chargeLead')} type="number" min="0" max="90" value={lead} onChange={setLead} isDisabled={!editable} description={t('chargeLeadHelp')} error={leadValid ? errors['chargeLeadDays'] : t('chargeLeadInvalid')} />

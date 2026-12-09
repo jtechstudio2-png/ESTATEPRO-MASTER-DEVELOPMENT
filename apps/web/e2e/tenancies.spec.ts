@@ -215,6 +215,15 @@ test.describe('L7 rent dashboard (RD-1)', () => {
       await expectAccessible(page);
       await noSidewaysScroll(page);
     }
+    // W7-R3: the test company has a charge lead time but no arrears steps; the owner (settings.manage) is told and can go to the settings.
+    await expect(page.getByText('Arrears workflow not set up')).toBeVisible();
+    await expect(page.getByText('No arrears steps are set, so the arrears workflow records no actions.')).toBeVisible();
+    await expect(page.getByText('Rent schedule not set up')).toHaveCount(0);
+    await page.getByRole('link', { name: 'Open lettings settings' }).click();
+    await page.waitForURL(/\/settings\/lettings$/);
+    await settled(page);
+    await expect(page.getByText('Arrears workflow not set up')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Open lettings settings' })).toHaveCount(0);
     // As of a past date: the figures are recomputed for that day.
     await page.goto('/dashboards/rent?asOf=2026-01-31');
     await settled(page);
@@ -235,6 +244,8 @@ test.describe('L7 rent dashboard (RD-1)', () => {
         await expectAccessible(page);
         await noSidewaysScroll(page);
       }
+      // Without settings.manage there is no set-up notice.
+      await expect(page.getByText('لم يُعدّ سير عمل المتأخرات')).toHaveCount(0);
     } finally {
       await setUserLocale(state, state.users.manager.email, before);
     }

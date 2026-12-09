@@ -21,6 +21,8 @@ import { addDays } from '@/lib/lettings';
 import { todayIn } from '@/lib/time';
 
 import styles from './rent-dashboard.module.css';
+import { SetupNotice } from './setup-notice';
+import { useLettingsSettings } from './use-lettings';
 
 const BANDS = [
   { cell: 'days1To30', bucket: '1-30' },
@@ -53,6 +55,8 @@ export function RentDashboard() {
   const format = useFormat();
   const { can } = useSession();
   const { offices } = useOffices('rent.view');
+  // W7-R3: those who can set up the rent schedule are told when it is off (the settings page needs lease.view too).
+  const settings = useLettingsSettings(can('settings.manage') && can('lease.view'));
   const fetching = useIsFetching({ queryKey: ['dashboard', 'rent'] });
   const officeId = params.get('officeId');
   const asOfParam = params.get('asOf');
@@ -115,6 +119,7 @@ export function RentDashboard() {
         <TextField label={t('asOf')} description={t('asOfHelp')} type="date" value={asOfParam ?? ''} max={today} onChange={(value) => params.set({ asOf: value || null })} />
       </div>
       <RefreshBar active={fetching > 0 && dashboard.dataUpdatedAt > 0} />
+      {settings.data ? <SetupNotice settings={settings.data} link /> : null}
       {dashboard.isPending ? (
         <div aria-busy="true" aria-label={t('title')}>
           <Skeleton />

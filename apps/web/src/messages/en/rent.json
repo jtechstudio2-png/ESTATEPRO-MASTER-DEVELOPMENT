@@ -259,7 +259,7 @@
   "bankAccount": "Bank account",
   "cancelImport": "Cancel import",
   "chargeLead": "Charge lead time (days)",
-  "chargeLeadHelp": "How many days before the due date a scheduled charge is posted. Leave blank to post on the due date.",
+  "chargeLeadHelp": "How many days before the due date a scheduled charge is posted; 0 posts it on the due date. Leave blank to keep the rent schedule off: no rent charge is created automatically.",
   "chargeLeadInvalid": "Enter a whole number from 0 to 90.",
   "chargeTotal": "{currency}: {count, plural, one {# charge} other {# charges}}",
   "chargesSection": "Charges and leases",
@@ -398,5 +398,10 @@
   },
   "owedIn": "Owed in",
   "currencyFilter": "Currency",
-  "chequesUntil": "Cheque date by {date}"
+  "chequesUntil": "Cheque date by {date}",
+  "scheduleOffTitle": "Rent schedule not set up",
+  "scheduleOff": "No charge lead time is set, so no rent charge is created automatically.",
+  "arrearsOffTitle": "Arrears workflow not set up",
+  "arrearsOff": "No arrears steps are set, so the arrears workflow records no actions.",
+  "openSettings": "Open lettings settings"
 }
