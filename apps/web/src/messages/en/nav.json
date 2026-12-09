@@ -73,5 +73,6 @@
   "createReceipt": "Receipt",
   "renewalsDue": "{count, plural, one {# lease ending within 90 days without a renewal decision} other {# leases ending within 90 days without a renewal decision}}",
   "receiptsToAllocate": "{count, plural, one {# receipt with money to allocate} other {# receipts with money to allocate}}",
-  "chequesDue": "{count, plural, one {# cheque to bank within 3 days} other {# cheques to bank within 3 days}}"
+  "chequesDue": "{count, plural, one {# cheque to bank within 3 days} other {# cheques to bank within 3 days}}",
+  "rentDashboard": "Rent dashboard"
 }

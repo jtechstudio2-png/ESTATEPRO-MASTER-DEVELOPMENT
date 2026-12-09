@@ -34,15 +34,24 @@ function leadScope(can: Can): Grant['scope'] | undefined {
   return can('lead.view')?.scope;
 }
 
+/** Staff who see rent (not portal users, whose scope is `linked`): the rent dashboard is theirs (RD-1). */
+function hasRentDashboard(can: Can): boolean {
+  const scope = can('rent.view')?.scope;
+  return scope !== undefined && scope !== 'linked';
+}
+
 /**
  * The start page for a member (SH-1): agents land on My day, owners and
- * administrators on the admin dashboard, sales and property managers on the
- * CRM dashboard, everyone else on the property dashboard.
+ * administrators on the admin dashboard, property managers and accountants
+ * on the rent dashboard (Phase 3 02 §3; the accountant's finance dashboard
+ * is not built yet), sales managers on the CRM dashboard, everyone else on
+ * the property dashboard.
  */
 export function landingPath(can: Can): string {
   const leads = leadScope(can);
   if (leads === 'own') return '/my-day';
   if (can('user.manage')) return '/dashboards/admin';
+  if (hasRentDashboard(can)) return '/dashboards/rent';
   if (leads !== undefined) return '/dashboards/crm';
   return '/dashboard';
 }
@@ -58,6 +67,7 @@ export function buildNavigation(can: Can): NavSection[] {
   const leads = leadScope(can);
   if (leads === 'own') home.push({ id: 'my-day', href: '/my-day', label: 'myDay', match: ['/my-day'] });
   if (can('user.manage')) home.push({ id: 'admin-dashboard', href: '/dashboards/admin', label: 'adminDashboard', match: ['/dashboards/admin'] });
+  if (hasRentDashboard(can)) home.push({ id: 'rent-dashboard', href: '/dashboards/rent', label: 'rentDashboard', match: ['/dashboards/rent'] });
   if (leads !== undefined) home.push({ id: 'crm-dashboard', href: '/dashboards/crm', label: 'crmDashboard', match: ['/dashboards/crm'] });
   // D-1 for those who run the book (listing.approve_price: Own, Adm, SM, PM); D-2 for key holders.
   if (can('listing.approve_price') || can('key.view')) home.push({ id: 'dashboard', href: '/dashboard', label: 'dashboard', match: ['/dashboard'] });

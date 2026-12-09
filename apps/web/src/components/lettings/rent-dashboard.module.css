@@ -1,0 +1,84 @@
+/* RD-1: one column on a phone (action cards), two on a tablet, three or more on a wide screen. */
+.grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--ep-space-4);
+  align-items: start;
+}
+
+@media (min-width: 768px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1200px) {
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.lines,
+.cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--ep-space-3);
+  min-block-size: 44px;
+}
+
+.line + .line {
+  border-block-start: var(--ep-border-width) solid var(--ep-color-border);
+}
+
+/* A figure is a link to its list: large enough to tap (44 px). */
+.figure {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  font-weight: 700;
+  color: var(--ep-color-brand);
+  white-space: nowrap;
+}
+
+.zero {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  color: var(--ep-color-text-secondary);
+  white-space: nowrap;
+}
+
+.card + .card {
+  margin-block-start: var(--ep-space-4);
+  padding-block-start: var(--ep-space-4);
+  border-block-start: var(--ep-border-width) solid var(--ep-color-border);
+}
+
+.cardTitle {
+  margin: 0 0 var(--ep-space-2);
+  font-size: var(--ep-font-size-300, 1rem);
+}
+
+/* The ageing table from a tablet up; currency cards on a phone. */
+.wide {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .wide {
+    display: block;
+  }
+
+  .narrow {
+    display: none;
+  }
+}

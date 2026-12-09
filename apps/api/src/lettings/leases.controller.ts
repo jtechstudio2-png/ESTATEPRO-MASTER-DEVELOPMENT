@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, Headers, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query, Res } from '@nestjs/common';
-import { ApiBearerAuth, ApiCreatedResponse, ApiHeader, ApiOkResponse, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiCreatedResponse, ApiExtraModels, ApiHeader, ApiOkResponse, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 
 import { RequirePermission, Tenant } from '../auth/decorators.js';
@@ -21,6 +21,7 @@ import {
   LeaseFromDealBody,
   LeasePageDto,
   LeasePartyInput,
+  LeaseSummaryDto,
   UpdateLeaseBody,
   UpdateLeasePartyBody,
 } from './lettings.dto.js';
@@ -45,6 +46,8 @@ const FILTERS: FilterSpec = {
 };
 
 /** Leases (Phase 7 L1; LET-01; wireframes LS-1 to LS-5; P7-D4, P7-D5). */
+// The list returns LeaseListItemDto (with the LS-1 arrears line); the summary stays published for clients that use it.
+@ApiExtraModels(LeaseSummaryDto)
 @ApiTags('Leases')
 @ApiBearerAuth()
 @ApiHeader({ name: 'X-Company-Id', required: true })

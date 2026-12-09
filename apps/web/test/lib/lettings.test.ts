@@ -182,3 +182,13 @@ describe('record panels (X-C3, X-U1)', () => {
     expect(balanceKey({ amount: '0.00', currency: 'GHS' })).toBe('nothingOwed');
   });
 });
+
+describe('rent dashboard links (RD-1)', () => {
+  it('opens each list with the figure\'s own filters and the dashboard office', async () => {
+    const { listHref } = await import('@/components/lettings/rent-dashboard');
+    expect(listHref('/rent/arrears', { asOf: '2026-08-04', 'filter[currency]': 'GHS', 'filter[owedIn]': '90+' }, null)).toBe('/rent/arrears?asOf=2026-08-04&filter[currency]=GHS&filter[owedIn]=90%2B');
+    expect(listHref('/leases', { 'filter[status]': 'active,notice_given', 'filter[endDate][gte]': '2026-08-04', 'filter[endDate][lte]': '2026-09-03', unused: undefined }, 'office-1')).toBe(
+      '/leases?filter[status]=active,notice_given&filter[endDate][gte]=2026-08-04&filter[endDate][lte]=2026-09-03&filter[officeId]=office-1',
+    );
+  });
+});

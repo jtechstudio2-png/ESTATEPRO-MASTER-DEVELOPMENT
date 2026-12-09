@@ -4,8 +4,8 @@ import { expect, expectAccessible, signIn, test } from './support/fixtures';
 import { createLettingsData, type LettingsData, setUserLocale, userLocale } from './support/lettings-data';
 
 /**
- * Phase 7 L6: lettings screens, portal screens, printable reports and
- * receipts. Every screen passes axe (WCAG 2.1 A/AA) at desktop width and at
+ * Phase 7 L6 and L7: lettings screens, the rent dashboard, portal screens,
+ * printable reports and receipts. Every screen passes axe (WCAG 2.1 A/AA) at desktop width and at
  * 320 px with no sideways scroll, in English and in Arabic (right to left);
  * the portals are driven as their users would, from the invitation link.
  *
@@ -163,6 +163,78 @@ test.describe('L6 lettings screens (staff)', () => {
         ],
         { rtl: true },
       );
+    } finally {
+      await setUserLocale(state, state.users.manager.email, before);
+    }
+  });
+});
+
+test.describe('L7 rent dashboard (RD-1)', () => {
+  test.setTimeout(240_000);
+
+  test('every figure opens the list that produced it, with the same filters', async ({ page, state }) => {
+    await signIn(page, state.users.owner.email, { company: state.companies.accra.name });
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('/dashboards/rent');
+    await settled(page);
+    // Arrears ageing: the GHS lease count opens the arrears list for GHS, with as many leases.
+    const ageing = page.getByRole('region', { name: 'Arrears by age and currency' });
+    const leases = ageing.getByRole('link', { name: /^Leases in arrears in GHS: / });
+    const count = Number((await leases.getAttribute('aria-label'))!.split(': ').pop()!.replace(/\D/g, ''));
+    expect(count).toBeGreaterThan(0);
+    await leases.click();
+    await page.waitForURL(/\/rent\/arrears\?/);
+    await settled(page);
+    await expect(page.getByRole('button', { name: /Currency: GHS/ })).toBeVisible();
+    await expect(page.getByRole('table').first().getByRole('rowheader')).toHaveCount(count);
+    // Each age band with money in it opens the leases owing in that band.
+    await page.goBack();
+    await settled(page);
+    const band = ageing.getByRole('link', { name: /, GHS: .*, \d+ leases?$/ }).first();
+    const bandLeases = Number((await band.getAttribute('aria-label'))!.match(/(\d+) leases?$/)![1]);
+    await band.click();
+    await page.waitForURL(/filter\[owedIn\]=|filter%5BowedIn%5D=/);
+    await settled(page);
+    await expect(page.getByRole('table').first().getByRole('rowheader')).toHaveCount(bandLeases);
+    // Leases ending: the register opens with the same window.
+    await page.goto('/dashboards/rent');
+    await settled(page);
+    const ending = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Leases ending' }) });
+    const within = ending.getByRole('link', { name: /^61 to 90 days: / });
+    await within.click();
+    await page.waitForURL(/\/leases\?/);
+    await expect(page.getByRole('button', { name: /End date: / })).toBeVisible();
+  });
+
+  test('passes axe in English on a phone, a tablet and a desktop, without sideways scroll', async ({ page, state }) => {
+    await signIn(page, state.users.owner.email, { company: state.companies.accra.name });
+    for (const width of [1280, 768, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/dashboards/rent');
+      await settled(page);
+      await expectAccessible(page);
+      await noSidewaysScroll(page);
+    }
+    // As of a past date: the figures are recomputed for that day.
+    await page.goto('/dashboards/rent?asOf=2026-01-31');
+    await settled(page);
+    await expect(page.getByText(/as of 31 Jan 2026/)).toBeVisible();
+  });
+
+  test('is right to left in Arabic and passes axe; the property manager lands on it', async ({ page, state }) => {
+    const before = await userLocale(state, state.users.manager.email);
+    await setUserLocale(state, state.users.manager.email, 'ar');
+    try {
+      await signIn(page, state.users.manager.email, { company: state.companies.accra.name });
+      await expect(page).toHaveURL(/\/dashboards\/rent/);
+      for (const width of [1280, 320]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto('/dashboards/rent');
+        await settled(page);
+        await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+        await expectAccessible(page);
+        await noSidewaysScroll(page);
+      }
     } finally {
       await setUserLocale(state, state.users.manager.email, before);
     }

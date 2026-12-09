@@ -10,7 +10,7 @@ import { EmptyState, ErrorNotice, RefreshBar, Skeleton, StatusLabel } from '@/co
 import { Page, PageHeader, Panel } from '@/components/ui/layout';
 import { type Chip, FilterBar, FilterSelect, listStyles, LoadMore, MoreFilters, SearchBox, SortSelect } from '@/components/ui/list-controls';
 import { When } from '@/components/ui/when';
-import type { LeaseSummaryDto } from '@/lib/api-schema';
+import type { LeaseListItemDto, LeaseSummaryDto } from '@/lib/api-schema';
 import { useFormat } from '@/lib/hooks/format';
 import { useListParams } from '@/lib/hooks/list-params';
 import { usePagedList } from '@/lib/hooks/paged-list';
@@ -18,6 +18,7 @@ import { useOffices } from '@/lib/hooks/reference';
 import { addDays, daysBetween, renewalsQuery } from '@/lib/lettings';
 
 import { useToday } from './fields';
+import styles from './lettings.module.css';
 import { LEASE_STATUSES, LeaseStatusLabel, RentText, TermText } from './labels';
 
 const SORTS = ['-updatedAt', 'endDate', '-startDate'] as const;
@@ -25,7 +26,30 @@ const ENDING = ['30', '60', '90'] as const;
 /** Open leases: the API's default leaves out closed and cancelled ones. */
 const ALL_STATUSES = LEASE_STATUSES.join(',');
 
-function useLeaseColumns(showUnit: boolean) {
+/** The arrears age band of a number of days past due (the ageing buckets of AR-1). */
+function ageBand(days: number): '1-30' | '31-60' | '61-90' | '90+' {
+  return days <= 30 ? '1-30' : days <= 60 ? '31-60' : days <= 90 ? '61-90' : '90+';
+}
+
+/** LS-1 arrears line: one per currency, never totalled across currencies; for `rent.view` holders only. */
+function ArrearsLine({ arrears }: { arrears: LeaseListItemDto['arrears'] }) {
+  const t = useTranslations('lettings');
+  const rent = useTranslations('rent');
+  const format = useFormat();
+  if (!arrears || arrears.length === 0) return <span>{t('noArrears')}</span>;
+  return (
+    <span className={styles.arrearsLines}>
+      {arrears.map((line) => (
+        <span key={line.currency} className={styles.arrearsLine}>
+          <span aria-hidden="true">⚠ </span>
+          {t('arrearsLine', { amount: format.money(line.outstanding), age: rent(`bucket.${ageBand(line.daysPastDue)}`) })}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+function useLeaseColumns(showUnit: boolean, showArrears: boolean) {
   const t = useTranslations('lettings');
   return [
     ...(showUnit
@@ -44,6 +68,7 @@ function useLeaseColumns(showUnit: boolean) {
       : []),
     { key: 'rent', header: t('rent'), onCard: true, cell: (row: LeaseSummaryDto) => <RentText rent={row.rent} frequency={row.rentFrequency} /> },
     { key: 'term', header: t('termLabel'), cell: (row: LeaseSummaryDto) => <TermText start={row.startDate} end={row.endDate} /> },
+    ...(showArrears ? [{ key: 'arrears', header: t('arrearsHeader'), onCard: true, cell: (row: LeaseSummaryDto) => <ArrearsLine arrears={(row as LeaseListItemDto).arrears} /> }] : []),
     { key: 'updated', header: t('updated'), cell: (row: LeaseSummaryDto) => <When iso={row.updatedAt} /> },
   ];
 }
@@ -59,6 +84,7 @@ export function LeaseList({ contactId, propertyId, unitId }: { contactId?: strin
   const params = useListParams();
   const today = useToday();
   const { offices } = useOffices('lease.view');
+  const format = useFormat();
   const embedded = contactId !== undefined || propertyId !== undefined || unitId !== undefined;
   const sort = params.get('sort') ?? '-updatedAt';
   const ending = params.get('ending');
@@ -75,7 +101,7 @@ export function LeaseList({ contactId, propertyId, unitId }: { contactId?: strin
   }
   if (!query.has('sort')) query.set('sort', embedded ? '-startDate' : sort);
   const result = usePagedList<LeaseSummaryDto>('leases', query, { limit: embedded ? 10 : 25 });
-  const columns = useLeaseColumns(!unitId);
+  const columns = useLeaseColumns(!unitId, can('rent.view') !== undefined);
 
   const chips: Chip[] = [];
   const q = params.get('q');
@@ -88,6 +114,19 @@ export function LeaseList({ contactId, propertyId, unitId }: { contactId?: strin
     if (office) chips.push({ key: 'office', label: `${t('office')}: ${offices.find((entry) => entry.id === office)?.name ?? office}`, onRemove: () => params.set({ 'filter[officeId]': null }) });
     const type = params.get('filter[leaseType]');
     if (type) chips.push({ key: 'type', label: `${t('leaseType')}: ${t(`leaseTypeName.${type as 'fixed_term'}`)}`, onRemove: () => params.set({ 'filter[leaseType]': null }) });
+    // The filters the rent dashboard's figures open (RD-1).
+    const range = (key: string, label: string) => {
+      const from = params.get(`filter[${key}][gte]`);
+      const to = params.get(`filter[${key}][lte]`);
+      if (!from && !to) return;
+      const text = from && to ? t('dateRange', { from: format.date(from), to: format.date(to) }) : from ? t('dateFrom', { date: format.date(from) }) : t('dateTo', { date: format.date(to!) });
+      chips.push({ key, label: `${label}: ${text}`, onRemove: () => params.set({ [`filter[${key}][gte]`]: null, [`filter[${key}][lte]`]: null }) });
+    };
+    range('endDate', t('endDate'));
+    range('rentReviewDate', t('rentReviewDate'));
+    range('depositProtectionDeadline', t('depositProtectionDeadline'));
+    const renewal = params.get('filter[renewalStatus]');
+    if (renewal) chips.push({ key: 'renewal', label: `${t('renewalStatusLabel')}: ${renewal.split(',').map((id) => t(`renewal.${id as 'not_due'}`)).join(', ')}`, onRemove: () => params.set({ 'filter[renewalStatus]': null }) });
   }
 
   const body = result.isPending ? (

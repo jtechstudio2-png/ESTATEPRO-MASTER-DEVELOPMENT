@@ -727,5 +727,13 @@
   "owes": "Owes {amount}",
   "inCredit": "In credit {amount}",
   "nothingOwed": "Nothing owed",
-  "rentBalanceLeases": "{count, plural, one {# lease} other {# leases}} as tenant or guarantor"
+  "rentBalanceLeases": "{count, plural, one {# lease} other {# leases}} as tenant or guarantor",
+  "arrearsHeader": "Arrears",
+  "noArrears": "None",
+  "arrearsLine": "Arrears {amount} ({age})",
+  "rentReviewDate": "Rent review",
+  "depositProtectionDeadline": "Deposit protection deadline",
+  "dateRange": "{from} to {to}",
+  "dateFrom": "from {date}",
+  "dateTo": "by {date}"
 }

@@ -96,6 +96,8 @@ test('main screens load within budget', { tag: '@performance' }, async ({ page, 
     ['Receipts (RP-1)', '/rent/receipts', (p) => p.getByRole('rowheader').first()],
     ['Receipt print', `/rent/receipts/${lettings.payment.id}/print`, (p) => p.getByRole('heading', { level: 1, name: new RegExp(lettings.payment.reference) })],
     ['Arrears (AR-1)', '/rent/arrears', (p) => p.getByRole('heading', { level: 1 })],
+    // Phase 7 L7: the rent dashboard.
+    ['Rent dashboard (RD-1)', '/dashboards/rent', (p) => p.getByRole('heading', { name: 'Leases ending' })],
   ];
   const results: Array<Measure & { map: boolean }> = [];
   for (const [name, url, ready, map = false] of screens) results.push({ ...(await measure(page, name, url, ready)), map });

@@ -376,6 +376,11 @@ export function ArrearsList() {
   const office = params.get('filter[officeId]');
   if (office) chips.push({ key: 'office', label: `${t('office')}: ${offices.find((entry) => entry.id === office)?.name ?? office}`, onRemove: () => params.set({ 'filter[officeId]': null }) });
   if (params.get('filter[nextActionDue]') === 'true') chips.push({ key: 'due', label: t('actionDueOnly'), onRemove: () => params.set({ 'filter[nextActionDue]': null }) });
+  // The rent dashboard's ageing cells open the leases owing in a band, in one currency (RD-1).
+  const owedIn = params.get('filter[owedIn]');
+  if (owedIn) chips.push({ key: 'owedIn', label: `${t('owedIn')}: ${owedIn.split(',').map((id) => t(`bucket.${id as '1-30'}`)).join(', ')}`, onRemove: () => params.set({ 'filter[owedIn]': null }) });
+  const currency = params.get('filter[currency]');
+  if (currency) chips.push({ key: 'currency', label: `${t('currencyFilter')}: ${currency}`, onRemove: () => params.set({ 'filter[currency]': null }) });
 
   return (
     <Page>

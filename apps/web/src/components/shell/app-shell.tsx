@@ -16,13 +16,14 @@ import { chequesQuery, renewalsQuery, unallocatedQuery } from '@/lib/lettings';
 import { todayIn } from '@/lib/time';
 
 import styles from './app-shell.module.css';
-import { buildNavigation, buildQuickCreate, hasCrm, isCurrent, type NavItem } from './navigation';
+import { buildNavigation, buildQuickCreate, hasCrm, isCurrent, landingPath, type NavItem } from './navigation';
 import { GlobalSearch } from './search';
 
 const ICONS: Record<string, string> = {
   'my-day': '☀',
   'admin-dashboard': '▤',
   'crm-dashboard': '▥',
+  'rent-dashboard': '▧',
   dashboard: '▦',
   contacts: '☺',
   'contacts-buyer': '›',
@@ -252,7 +253,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {children}
       </main>
       <nav className={styles.bottomBar} aria-label={t('mobile')}>
-        {bottomItems(sections.flatMap((section) => section.items)).map((item) => (
+        {bottomItems(sections.flatMap((section) => section.items), landingPath(grant)).map((item) => (
             <NextLink key={item.id} href={item.href} aria-current={isCurrent(item, pathname, search) ? 'page' : undefined}>
               <span aria-hidden="true">{ICONS[item.id]}</span>
               {t(item.label)}
@@ -274,10 +275,13 @@ export function AppShell({ children }: { children: ReactNode }) {
 /**
  * Mobile bottom bar (wireframes §8): CRM staff get My day or the CRM
  * dashboard, Leads and Contacts; everyone else keeps the property items.
+ * Where the member's home is the rent dashboard (property managers, RD-1),
+ * it takes the CRM dashboard's place.
  */
-function bottomItems(items: NavItem[]): NavItem[] {
+export function bottomItems(items: NavItem[], home: string): NavItem[] {
   const crm = ['my-day', 'crm-dashboard', 'leads', 'contacts', 'follow-ups'];
-  const chosen = items.filter((item) => crm.includes(item.id));
+  const rentHome = home === '/dashboards/rent' ? items.find((item) => item.id === 'rent-dashboard') : undefined;
+  const chosen = items.filter((item) => crm.includes(item.id)).map((item) => (rentHome && item.id === 'crm-dashboard' ? rentHome : item));
   // My day replaces the CRM dashboard for agents; managers keep the dashboard.
   const withoutDuplicateHome = chosen.some((item) => item.id === 'my-day') ? chosen.filter((item) => item.id !== 'crm-dashboard') : chosen;
   if (withoutDuplicateHome.length >= 3) return withoutDuplicateHome.slice(0, 4);

@@ -25,6 +25,7 @@ import { useDocumentTitle } from '@/lib/hooks/document-title';
 import { useFormat } from '@/lib/hooks/format';
 import { useListParams } from '@/lib/hooks/list-params';
 import { usePagedList } from '@/lib/hooks/paged-list';
+import { useOffices } from '@/lib/hooks/reference';
 import { addDays, CHEQUE_WINDOW_DAYS, chequesQuery, compareAmounts, isAmount, scaled, sumTyped, unallocatedQuery } from '@/lib/lettings';
 import { useNarrow } from '@/components/sales/use-sales';
 
@@ -524,10 +525,22 @@ function UnwindDialog({ payment, kind, onClose }: { payment: PaymentDto; kind: U
 export function UnallocatedList() {
   const t = useTranslations('rent');
   const columns = useReceiptColumns();
-  const result = usePagedList<PaymentDto>('payments', unallocatedQuery(), { limit: 25 });
+  const params = useListParams();
+  const { offices } = useOffices('rent.view');
+  // The rent dashboard opens this list for one office and currency (RD-1).
+  const office = params.get('filter[officeId]');
+  const currency = params.get('filter[currency]');
+  const query = unallocatedQuery();
+  if (office) query.set('filter[officeId]', office);
+  if (currency) query.set('filter[currency]', currency);
+  const result = usePagedList<PaymentDto>('payments', query, { limit: 25 });
+  const chips: Chip[] = [];
+  if (office) chips.push({ key: 'office', label: `${t('office')}: ${offices.find((entry) => entry.id === office)?.name ?? office}`, onRemove: () => params.set({ 'filter[officeId]': null }) });
+  if (currency) chips.push({ key: 'currency', label: `${t('currencyFilter')}: ${currency}`, onRemove: () => params.set({ 'filter[currency]': null }) });
   return (
     <Page>
       <PageHeader title={t('toAllocateTitle')} subtitle={t('toAllocateSubtitle')} />
+      {chips.length > 0 ? <FilterBar chips={chips} onClearAll={() => params.set({ 'filter[officeId]': null, 'filter[currency]': null })} /> : null}
       <RefreshBar active={result.isFetching && !result.isPending} />
       {result.isPending ? (
         <Skeleton />
@@ -559,12 +572,22 @@ export function ChequeList() {
   const today = useToday();
   const params = useListParams();
   const columns = useReceiptColumns();
+  const { offices } = useOffices('rent.view');
   const window = (CHEQUE_WINDOWS as readonly string[]).includes(params.get('within') ?? '') ? Number(params.get('within')) : CHEQUE_WINDOW_DAYS;
-  const result = usePagedList<PaymentDto>('payments', chequesQuery(today, window), { limit: 50 });
+  // The rent dashboard opens this list with its own date and office (RD-1); otherwise the window from today.
+  const until = params.get('filter[instrumentDate][lte]');
+  const office = params.get('filter[officeId]');
+  const query = chequesQuery(today, window);
+  if (until && /^\d{4}-\d{2}-\d{2}$/.test(until)) query.set('filter[instrumentDate][lte]', until);
+  if (office) query.set('filter[officeId]', office);
+  const result = usePagedList<PaymentDto>('payments', query, { limit: 50 });
+  const chips: Chip[] = [];
+  if (until) chips.push({ key: 'until', label: t('chequesUntil', { date: format.date(until) }), onRemove: () => params.set({ 'filter[instrumentDate][lte]': null }) });
+  if (office) chips.push({ key: 'office', label: `${t('office')}: ${offices.find((entry) => entry.id === office)?.name ?? office}`, onRemove: () => params.set({ 'filter[officeId]': null }) });
   return (
     <Page>
-      <PageHeader title={t('chequesTitle')} subtitle={t('chequesSubtitle', { date: format.date(addDays(today, window)) })} />
-      <FilterBar chips={[]} onClearAll={() => params.set({ within: null })}>
+      <PageHeader title={t('chequesTitle')} subtitle={t('chequesSubtitle', { date: format.date(until ?? addDays(today, window)) })} />
+      <FilterBar chips={chips} onClearAll={() => params.set({ within: null, 'filter[instrumentDate][lte]': null, 'filter[officeId]': null })}>
         <SelectField label={t('dueWithin')} value={String(window)} onChange={(value) => params.set({ within: value })} options={CHEQUE_WINDOWS.map((id) => ({ id, label: t('withinDays', { days: Number(id) }) }))} />
       </FilterBar>
       <RefreshBar active={result.isFetching && !result.isPending} />

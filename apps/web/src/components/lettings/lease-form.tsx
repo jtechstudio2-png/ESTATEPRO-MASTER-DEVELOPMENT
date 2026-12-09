@@ -79,13 +79,14 @@ export function LeaseForm({ lease, dealId }: { lease?: LeaseDto; dealId?: string
   const ids = { unit: useId(), tenant: useId(), start: useId(), end: useId(), currency: useId(), rent: useId(), dueDay: useId(), advance: useId(), deposit: useId(), notice: useId(), breakDate: useId(), breakNotice: useId(), review: useId(), agreement: useId() };
 
   const propertyId = lease?.property.id ?? unit?.property.id ?? null;
-  const agreements = useQuery({
-    queryKey: ['list', 'lease-form-agreements', propertyId],
-    queryFn: ({ signal }) => bff<AgreementPageDto>(`management-agreements${query({ 'filter[propertyId]': propertyId!, 'filter[status]': 'active', limit: 50 })}`, { signal }),
-    enabled: propertyId !== null,
-  });
   const unitIdForAgreement = lease?.unit.id ?? unit?.unit.id ?? null;
-  const agreementOptions = (agreements.data?.data ?? []).filter((entry) => entry.unit === null || entry.unit.id === unitIdForAgreement);
+  // The active agreements covering the unit: its own and its whole property's (filter[unitId], L6-R3).
+  const agreements = useQuery({
+    queryKey: ['list', 'lease-form-agreements', unitIdForAgreement],
+    queryFn: ({ signal }) => bff<AgreementPageDto>(`management-agreements${query({ 'filter[unitId]': unitIdForAgreement!, 'filter[status]': 'active', limit: 50 })}`, { signal }),
+    enabled: unitIdForAgreement !== null,
+  });
+  const agreementOptions = agreements.data?.data ?? [];
   const leaseCurrency = fromDeal ? (deal.data?.expectedValue?.currency ?? currency) : currency;
   const decimals = minorUnits(leaseCurrency);
   const fieldError = (field: string) => clientErrors[field] ?? fieldErrorsOf(error)[field];

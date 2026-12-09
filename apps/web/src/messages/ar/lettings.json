@@ -727,5 +727,13 @@
   "owes": "مستحق عليه {amount}",
   "inCredit": "رصيد دائن {amount}",
   "nothingOwed": "لا شيء مستحق",
-  "rentBalanceLeases": "{count, plural, zero {لا عقود} one {عقد واحد} two {عقدان} few {# عقود} many {# عقدًا} other {# عقد}} بصفة مستأجر أو ضامن"
+  "rentBalanceLeases": "{count, plural, zero {لا عقود} one {عقد واحد} two {عقدان} few {# عقود} many {# عقدًا} other {# عقد}} بصفة مستأجر أو ضامن",
+  "arrearsHeader": "المتأخرات",
+  "noArrears": "لا يوجد",
+  "arrearsLine": "متأخرات {amount} ({age})",
+  "rentReviewDate": "مراجعة الإيجار",
+  "depositProtectionDeadline": "موعد حماية التأمين",
+  "dateRange": "من {from} إلى {to}",
+  "dateFrom": "من {date}",
+  "dateTo": "حتى {date}"
 }

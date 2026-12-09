@@ -2093,6 +2093,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dashboards/rent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rent dashboard (RD-1): arrears ageing as of a date, rent due, leases ending, cheques, deposits, receipts to allocate, reviews, arrears actions */
+        get: operations["Dashboards_rent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/contacts/exports": {
         parameters: {
             query?: never;
@@ -7744,6 +7761,85 @@ export interface components {
             /** @description My open and closed leads (not archived) */
             myLeadsByStatus: components["schemas"]["LeadStatusCountsDto"];
         };
+        RentAgeingCellDto: {
+            /** @description Owed on charges in this ageing bucket */
+            amount: components["schemas"]["MoneyDto"];
+            /** @description Leases with money owed in this bucket (GET /arrears?filter[owedIn]=…) */
+            leases: number;
+        };
+        RentAgeingRowDto: {
+            currency: string;
+            days1To30: components["schemas"]["RentAgeingCellDto"];
+            days31To60: components["schemas"]["RentAgeingCellDto"];
+            days61To90: components["schemas"]["RentAgeingCellDto"];
+            daysOver90: components["schemas"]["RentAgeingCellDto"];
+            outstanding: components["schemas"]["MoneyDto"];
+            /** @description Leases in arrears in this currency */
+            leases: number;
+        };
+        RentDueRowDto: {
+            currency: string;
+            charges: number;
+            /** @description The charges' amounts after adjustments */
+            amount: components["schemas"]["MoneyDto"];
+        };
+        RentDueDto: {
+            /** @description First day (the as-of date) */
+            from: string;
+            /** @description Last day (the as-of date plus 6) */
+            to: string;
+            /** @description Posted charges due in the 7 days, per currency */
+            currencies: components["schemas"]["RentDueRowDto"][];
+        };
+        LeasesEndingDto: {
+            /** @description Ending dates counted from this day */
+            from: string;
+            /** @description Last day of the first window (the as-of date plus 30) */
+            to30: string;
+            to60: string;
+            to90: string;
+            /** @description Active or under notice, ending within 30 days */
+            within30: number;
+            /** @description Of those, no renewal decision (renewal status not due or pending decision) */
+            within30NoDecision: number;
+            within31To60: number;
+            within61To90: number;
+        };
+        RentDueByCountDto: {
+            /** @description Due by this day (inclusive), overdue ones included */
+            dueBy: string;
+            count: number;
+        };
+        UnallocatedRowDto: {
+            currency: string;
+            receipts: number;
+            /** @description Received and not yet allocated */
+            amount: components["schemas"]["MoneyDto"];
+        };
+        RentDashboardDto: {
+            /** @description The as-of date: arrears are as they stood at its end; the other panels are counted from it */
+            asOf: string;
+            /** @description IANA time zone of "today" (the office chosen, else the company) */
+            timezone: string;
+            /** @description Office filter, or null for everything in your scope */
+            office: components["schemas"]["RefLabelDto"] | null;
+            /** Format: date-time */
+            generatedAt: string;
+            /** @description Arrears ageing per currency, never summed across currencies */
+            arrears: components["schemas"]["RentAgeingRowDto"][];
+            dueNext7Days: components["schemas"]["RentDueDto"];
+            leasesEnding: components["schemas"]["LeasesEndingDto"];
+            /** @description Post-dated cheques (pending) to bank within 3 days */
+            chequesToBank: components["schemas"]["RentDueByCountDto"];
+            /** @description Leases whose deposit (expected or held) must be protected within 7 days. Null when no deposit in your scope has a protection deadline (no reviewed or entered deadline, P7-D11) */
+            depositsToProtect: components["schemas"]["RentDueByCountDto"] | null;
+            /** @description Cleared receipts with money not yet allocated, per currency */
+            unallocatedReceipts: components["schemas"]["UnallocatedRowDto"][];
+            /** @description Leases with a rent review scheduled or proposed within 60 days */
+            rentReviewsDue: components["schemas"]["RentDueByCountDto"];
+            /** @description Leases in arrears whose latest arrears action names a next action due by the as-of date */
+            arrearsActionsDue: number;
+        };
         ContactExportBody: {
             /** @example Quarterly landlord newsletter list for the Osu office */
             purpose: string;
@@ -8982,8 +9078,37 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        LeaseArrearsLineDto: {
+            currency: string;
+            /** @description Owed on charges past due, today (company time zone) */
+            outstanding: components["schemas"]["MoneyDto"];
+            /** @description Days since the oldest unpaid due date */
+            daysPastDue: number;
+        };
+        LeaseListItemDto: {
+            /** Format: uuid */
+            id: string;
+            reference: string;
+            /** @enum {string} */
+            status: "draft" | "pending_signature" | "active" | "periodic" | "notice_given" | "ended" | "closed" | "cancelled";
+            unit: components["schemas"]["RefLabelDto"];
+            property: components["schemas"]["RefLabelDto"];
+            primaryTenant: components["schemas"]["RefLabelDto"] | null;
+            rent: components["schemas"]["MoneyDto"];
+            /** @enum {string} */
+            rentFrequency: "weekly" | "monthly" | "quarterly" | "semi_annual" | "annual";
+            /** @enum {string} */
+            leaseType: "fixed_term" | "periodic";
+            startDate: string;
+            endDate: string | null;
+            renewalStatus: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** @description LS-1 arrears line, per currency (empty when nothing is past due). Null without rent.view or outside its scope for this lease */
+            arrears: components["schemas"]["LeaseArrearsLineDto"][] | null;
+        };
         LeasePageDto: {
-            data: components["schemas"]["LeaseSummaryDto"][];
+            data: components["schemas"]["LeaseListItemDto"][];
             page: components["schemas"]["PageDto"];
         };
         LeasePartyInput: {
@@ -9748,6 +9873,11 @@ export interface components {
             currency: string;
             leases: number;
             outstanding: components["schemas"]["MoneyDto"];
+            /** @description Owed on charges 1 to 30 days past due */
+            days1To30: components["schemas"]["MoneyDto"];
+            days31To60: components["schemas"]["MoneyDto"];
+            days61To90: components["schemas"]["MoneyDto"];
+            daysOver90: components["schemas"]["MoneyDto"];
         };
         ArrearsPageDto: {
             asOf: string;
@@ -10800,6 +10930,14 @@ export type AdminDashboardDto = components['schemas']['AdminDashboardDto'];
 export type DayItemDto = components['schemas']['DayItemDto'];
 export type WaitingOnMeDto = components['schemas']['WaitingOnMeDto'];
 export type MyDayDto = components['schemas']['MyDayDto'];
+export type RentAgeingCellDto = components['schemas']['RentAgeingCellDto'];
+export type RentAgeingRowDto = components['schemas']['RentAgeingRowDto'];
+export type RentDueRowDto = components['schemas']['RentDueRowDto'];
+export type RentDueDto = components['schemas']['RentDueDto'];
+export type LeasesEndingDto = components['schemas']['LeasesEndingDto'];
+export type RentDueByCountDto = components['schemas']['RentDueByCountDto'];
+export type UnallocatedRowDto = components['schemas']['UnallocatedRowDto'];
+export type RentDashboardDto = components['schemas']['RentDashboardDto'];
 export type ContactExportBody = components['schemas']['ContactExportBody'];
 export type ExportJobDto = components['schemas']['ExportJobDto'];
 export type LeadExportBody = components['schemas']['LeadExportBody'];
@@ -10894,6 +11032,8 @@ export type UpdateAgreementBody = components['schemas']['UpdateAgreementBody'];
 export type ActivateAgreementBody = components['schemas']['ActivateAgreementBody'];
 export type EndAgreementBody = components['schemas']['EndAgreementBody'];
 export type LeaseSummaryDto = components['schemas']['LeaseSummaryDto'];
+export type LeaseArrearsLineDto = components['schemas']['LeaseArrearsLineDto'];
+export type LeaseListItemDto = components['schemas']['LeaseListItemDto'];
 export type LeasePageDto = components['schemas']['LeasePageDto'];
 export type LeasePartyInput = components['schemas']['LeasePartyInput'];
 export type CreateLeaseBody = components['schemas']['CreateLeaseBody'];
@@ -15298,6 +15438,31 @@ export interface operations {
             };
         };
     };
+    Dashboards_rent: {
+        parameters: {
+            query?: {
+                /** @description Default: today (the office's, else the company's time zone). A past date reproduces its arrears */
+                asOf?: unknown;
+                officeId?: unknown;
+            };
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RentDashboardDto"];
+                };
+            };
+        };
+    };
     Exports_contacts: {
         parameters: {
             query?: never;
@@ -16899,6 +17064,8 @@ export interface operations {
         parameters: {
             query?: {
                 "filter[landlordContactId]"?: unknown;
+                /** @description Agreements covering the unit: for the unit itself or its whole property */
+                "filter[unitId]"?: unknown;
                 "filter[propertyId]"?: unknown;
                 "filter[serviceLevel]"?: unknown;
                 "filter[status]"?: unknown;
@@ -17085,6 +17252,12 @@ export interface operations {
     Leases_list: {
         parameters: {
             query?: {
+                /** @description Leases whose deposit (expected or held) must be protected by this day (RD-1) */
+                "filter[depositProtectionDeadline][lte]"?: unknown;
+                "filter[depositProtectionDeadline][gte]"?: unknown;
+                /** @description Leases with a rent review scheduled or proposed by this day (RD-1) */
+                "filter[rentReviewDate][lte]"?: unknown;
+                "filter[rentReviewDate][gte]"?: unknown;
                 /** @description Leases ending by this day */
                 "filter[endDate][lte]"?: unknown;
                 "filter[endDate][gte]"?: unknown;
@@ -18136,6 +18309,8 @@ export interface operations {
                 "filter[receivedOn][gte]"?: unknown;
                 /** @description Cleared receipts with money not yet allocated (RP-5) */
                 "filter[unallocated]"?: unknown;
+                /** @description The office of the receipt's lease (receipts not matched to a lease have none) */
+                "filter[officeId]"?: unknown;
                 "filter[currency]"?: unknown;
                 "filter[bankAccountId]"?: unknown;
                 "filter[payerContactId]"?: unknown;
@@ -18407,6 +18582,8 @@ export interface operations {
         parameters: {
             query?: {
                 "filter[nextActionDue]"?: unknown;
+                /** @description Leases with money owed in this ageing bucket (the rent dashboard's ageing cells): 1-30, 31-60, 61-90, 90+ */
+                "filter[owedIn]"?: unknown;
                 /** @description The age of the oldest unpaid charge: 1-30, 31-60, 61-90, 90+ */
                 "filter[bucket]"?: unknown;
                 "filter[currency]"?: unknown;

@@ -35483,6 +35483,98 @@
           "endDate"
         ]
       },
+      "LeaseSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "pending_signature",
+              "active",
+              "periodic",
+              "notice_given",
+              "ended",
+              "closed",
+              "cancelled"
+            ]
+          },
+          "unit": {
+            "$ref": "#/components/schemas/RefLabelDto"
+          },
+          "property": {
+            "$ref": "#/components/schemas/RefLabelDto"
+          },
+          "primaryTenant": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefLabelDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rent": {
+            "$ref": "#/components/schemas/MoneyDto"
+          },
+          "rentFrequency": {
+            "type": "string",
+            "enum": [
+              "weekly",
+              "monthly",
+              "quarterly",
+              "semi_annual",
+              "annual"
+            ]
+          },
+          "leaseType": {
+            "type": "string",
+            "enum": [
+              "fixed_term",
+              "periodic"
+            ]
+          },
+          "startDate": {
+            "type": "string"
+          },
+          "endDate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "renewalStatus": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "reference",
+          "status",
+          "unit",
+          "property",
+          "primaryTenant",
+          "rent",
+          "rentFrequency",
+          "leaseType",
+          "startDate",
+          "endDate",
+          "renewalStatus",
+          "updatedAt"
+        ]
+      },
       "LeaseArrearsLineDto": {
         "type": "object",
         "properties": {

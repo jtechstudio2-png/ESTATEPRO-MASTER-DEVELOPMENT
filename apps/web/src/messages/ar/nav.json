@@ -73,5 +73,6 @@
   "createReceipt": "إيصال قبض",
   "renewalsDue": "{count, plural, one {عقد واحد ينتهي خلال 90 يومًا دون قرار تجديد} other {# عقود تنتهي خلال 90 يومًا دون قرار تجديد}}",
   "receiptsToAllocate": "{count, plural, one {إيصال واحد به مبلغ للتخصيص} other {# إيصالات بها مبالغ للتخصيص}}",
-  "chequesDue": "{count, plural, one {شيك واحد للإيداع خلال 3 أيام} other {# شيكات للإيداع خلال 3 أيام}}"
+  "chequesDue": "{count, plural, one {شيك واحد للإيداع خلال 3 أيام} other {# شيكات للإيداع خلال 3 أيام}}",
+  "rentDashboard": "لوحة الإيجارات"
 }

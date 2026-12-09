@@ -395,5 +395,8 @@
     "allocate": "Allocate this receipt on a tablet or computer.",
     "import": "Import bank files on a tablet or computer.",
     "correct": "Adjust, waive or cancel charges on a tablet or computer."
-  }
+  },
+  "owedIn": "Owed in",
+  "currencyFilter": "Currency",
+  "chequesUntil": "Cheque date by {date}"
 }

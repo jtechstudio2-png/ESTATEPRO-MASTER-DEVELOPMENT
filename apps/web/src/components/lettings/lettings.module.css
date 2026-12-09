@@ -220,3 +220,15 @@
 .signatures p {
   margin-block: var(--ep-space-4, 1rem);
 }
+
+/* LS-1 arrears line: one line per currency. */
+.arrearsLines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ep-space-1, 0.25rem);
+}
+
+.arrearsLine {
+  color: var(--ep-color-danger);
+  white-space: nowrap;
+}
