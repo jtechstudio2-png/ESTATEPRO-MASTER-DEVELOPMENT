@@ -72,7 +72,7 @@ describe('L6: bank accounts, ledger entry parts and the ledger export', () => {
     expect(created.status, JSON.stringify(created.body)).toBe(201);
     await leaseAct(created.body.id, 'send-for-signature');
     await leaseAct(created.body.id, 'activate', { signedOn: '2026-05-20' });
-    return { id: created.body.id as string, tenantId: tenant.id };
+    return { id: created.body.id as string, tenantId: tenant.id, propertyId: property.body.id as string, landlordId: landlord.id };
   }
 
   beforeAll(async () => {
@@ -186,6 +186,31 @@ describe('L6: bank accounts, ledger entry parts and the ledger export', () => {
       expect(csv).not.toMatch(/Tenant [0-9a-f]{6}/);
       // Only the requester downloads it.
       await as('owner').post(`/api/v1/exports/${res.body.id}/download`).expect(403);
+    });
+  });
+  describe('history of leases and agreements (MA-2, LS-3)', () => {
+    it('reads the audit trail newest first, in scope only', async () => {
+      const lease = await pastLease();
+      const history = (await as('pm').get(`/api/v1/leases/${lease.id}/history`).expect(200)).body;
+      expect((history.data as Body[]).map((entry) => entry.action)).toEqual(['lease.activated', 'lease.sent_for_signature', 'lease.created']);
+      expect(history.data[0].actorName).toBeTruthy();
+      const first = (await as('pm').get(`/api/v1/leases/${lease.id}/history?limit=1`).expect(200)).body;
+      expect(first.data).toHaveLength(1);
+      const next = (await as('pm').get(`/api/v1/leases/${lease.id}/history?limit=1&cursor=${encodeURIComponent(first.page.nextCursor as string)}`).expect(200)).body;
+      expect(next.data[0].action).toBe('lease.sent_for_signature');
+      await as('pmB').get(`/api/v1/leases/${lease.id}/history`).expect(404);
+      await as('otherOwner').get(`/api/v1/leases/${lease.id}/history`).expect(404);
+      await as('owner').get('/api/v1/leases/not-a-uuid/history').expect(404);
+
+      const agreement = await as('owner').post('/api/v1/management-agreements', {
+        landlordContactId: lease.landlordId, propertyId: lease.propertyId, serviceLevel: 'rent_collection', currencyCode: 'GHS', feeBasis: 'percent_of_rent_collected', feePercent: 8, startDate: '2026-12-01',
+      });
+      expect(agreement.status, JSON.stringify(agreement.body)).toBe(201);
+      const trail = (await as('pm').get(`/api/v1/management-agreements/${agreement.body.id}/history`).expect(200)).body;
+      expect((trail.data as Body[]).map((entry) => entry.action)).toEqual(['management_agreement.created']);
+      await as('pmB').get(`/api/v1/management-agreements/${agreement.body.id}/history`).expect(404);
+      await as('otherOwner').get(`/api/v1/management-agreements/${agreement.body.id}/history`).expect(404);
+      await as('agent').get(`/api/v1/management-agreements/${agreement.body.id}/history`).expect(403);
     });
   });
 });

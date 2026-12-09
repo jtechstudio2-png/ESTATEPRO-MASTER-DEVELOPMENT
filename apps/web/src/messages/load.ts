@@ -36,6 +36,9 @@ export const NAMESPACES = [
   'privacy',
   'ownership',
   'sales',
+  'lettings',
+  'rent',
+  'portal',
 ] as const;
 
 export async function loadMessages(language: UiLanguage): Promise<Record<string, unknown>> {

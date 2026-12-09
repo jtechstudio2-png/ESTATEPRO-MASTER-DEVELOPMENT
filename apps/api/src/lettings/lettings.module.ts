@@ -20,6 +20,7 @@ import { InspectionsService } from './inspections.service.js';
 import { LeaseEndingController } from './lease-ending.controller.js';
 import { LeaseEndingService } from './lease-ending.service.js';
 import { LeasesController } from './leases.controller.js';
+import { LettingsHistoryController, LettingsHistoryService } from './history.js';
 import { LeasesService } from './leases.service.js';
 import { LettingsSettingsService } from './lettings-settings.service.js';
 import { ReceiptsController } from './receipts.controller.js';
@@ -47,9 +48,11 @@ import { RentReviewsService } from './rent-reviews.service.js';
     DepositsController,
     InspectionsController,
     BankAccountsController,
+    LettingsHistoryController,
   ],
   providers: [
     AgreementsService,
+    LettingsHistoryService,
     LeasesService,
     ChargesService,
     LettingsSettingsService,

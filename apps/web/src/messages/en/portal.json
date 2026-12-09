@@ -1,0 +1,46 @@
+{
+  "accepted": "Accepted",
+  "accessEnded": "Portal access ended",
+  "accessFor": "Portal access: {name}",
+  "cannotInvite": "There is nothing to show this contact yet: no current lease with portal access, and no unit they own or manage.",
+  "capacity": {
+    "tenant": "Tenant",
+    "guarantor": "Guarantor",
+    "landlord": "Landlord"
+  },
+  "email": "Email",
+  "emailHelp": "Leave blank to use the contact's primary email.",
+  "endAccess": "End access",
+  "endAccessConsequence": "They can no longer sign in to the portal. Any open invitation stops working.",
+  "endAccessTitle": "End portal access",
+  "ended": "Ended",
+  "expires": "Expires",
+  "invitationResent": "Invitation sent again",
+  "invitationSent": "Invitation sent",
+  "invite": "Invite to portal",
+  "inviteConsequence": "An email with a sign-up link is sent. The link works for 7 days.",
+  "inviteTitle": "Invite {name} to the {portal}",
+  "invitedTo": "Invitation sent to",
+  "joined": "Joined",
+  "nothingToShow": "Nothing yet.",
+  "optional": "Optional",
+  "portalKind": {
+    "tenant": "tenant portal",
+    "landlord": "landlord portal"
+  },
+  "portalName": "Portal",
+  "required": "Required",
+  "resend": "Send invitation again",
+  "resendConsequence": "A new link is sent; the earlier one stops working.",
+  "sendInvitation": "Send invitation",
+  "state": {
+    "member": "Has access",
+    "invited": "Invited",
+    "expired": "Invitation expired",
+    "ended": "Access ended",
+    "none": "No access"
+  },
+  "twoStep": "Two-step sign-in",
+  "withdraw": "Withdraw invitation",
+  "wouldSee": "The portal shows them:"
+}

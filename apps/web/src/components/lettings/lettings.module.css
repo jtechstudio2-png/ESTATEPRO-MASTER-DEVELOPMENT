@@ -1,0 +1,221 @@
+/* Phase 7 lettings and rent screens (L6). Logical properties only, so the layout mirrors in Arabic (§10). */
+
+.inline {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--ep-space-2);
+  align-items: center;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ep-space-2);
+  align-items: center;
+}
+
+.meta {
+  color: var(--ep-color-text-secondary);
+  font-size: var(--ep-font-size-200);
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.list > li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ep-space-2) var(--ep-space-4);
+  align-items: center;
+  justify-content: space-between;
+  padding-block: var(--ep-space-3);
+}
+
+.list > li + li {
+  border-block-start: var(--ep-border-width) solid var(--ep-color-border);
+}
+
+.row > :first-child {
+  flex: 1 1 16rem;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.history {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.history > li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ep-space-1) var(--ep-space-3);
+  padding-block: var(--ep-space-2);
+  border-block-end: var(--ep-border-width) solid var(--ep-color-border);
+  font-size: var(--ep-font-size-200);
+}
+
+.choice {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ep-space-2) var(--ep-space-4);
+}
+
+.choice > legend {
+  font-weight: 600;
+  margin-block-end: var(--ep-space-2);
+}
+
+/* Headline figures of a record (balance, deposit, renewal) that wrap on a phone. */
+.figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ep-space-2) var(--ep-space-5);
+  margin: 0;
+}
+
+.figures > div {
+  display: grid;
+  gap: var(--ep-space-1);
+}
+
+.figures dt {
+  color: var(--ep-color-text-secondary);
+  font-size: var(--ep-font-size-200);
+}
+
+.figures dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ep-space-1) var(--ep-space-3);
+  margin-block-end: var(--ep-space-4);
+  border-block-end: var(--ep-border-width) solid var(--ep-color-border);
+}
+
+.tabLink {
+  display: inline-block;
+  padding-block: var(--ep-space-2);
+  color: var(--ep-color-text-secondary);
+  text-decoration: none;
+  border-block-end: 3px solid transparent;
+}
+
+.tabLink[aria-current='page'] {
+  color: var(--ep-color-text-primary);
+  font-weight: 600;
+  border-block-end-color: var(--ep-color-brand);
+}
+
+/* Money tables keep their numbers aligned and scroll inside themselves, never the page. */
+.tableWrap {
+  overflow-x: auto;
+  max-inline-size: 100%;
+}
+
+.money {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: var(--ep-font-size-200);
+}
+
+.money th,
+.money td {
+  padding: var(--ep-space-2);
+  text-align: start;
+  border-block-end: var(--ep-border-width) solid var(--ep-color-border);
+  vertical-align: top;
+}
+
+.money .num {
+  text-align: end;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.money tfoot td {
+  font-weight: 600;
+}
+
+.muted {
+  color: var(--ep-color-text-secondary);
+}
+
+.struck {
+  text-decoration: line-through;
+  color: var(--ep-color-text-secondary);
+}
+
+.checklist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--ep-space-2);
+}
+
+/* Print views (inspection report, receipt): plain black on white, no shell. */
+.print {
+  max-inline-size: 48rem;
+  margin-inline: auto;
+  padding: var(--ep-space-5);
+  background: var(--ep-color-surface);
+  color: var(--ep-color-text-primary);
+}
+
+.printHead {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--ep-space-3);
+  border-block-end: 2px solid currentColor;
+  padding-block-end: var(--ep-space-3);
+  margin-block-end: var(--ep-space-4);
+}
+
+.photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ep-space-2);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.photos img {
+  inline-size: 8rem;
+  block-size: 6rem;
+  object-fit: cover;
+  border-radius: var(--ep-radius-control);
+}
+
+@media print {
+  .noPrint {
+    display: none;
+  }
+
+  .print {
+    padding: 0;
+    max-inline-size: none;
+  }
+}
+
+.overdue {
+  color: var(--ep-color-danger);
+  font-weight: 600;
+}
+
+.signatures p {
+  margin-block: var(--ep-space-4, 1rem);
+}

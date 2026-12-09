@@ -17782,6 +17782,119 @@
         ]
       }
     },
+    "/api/v1/leases/{leaseId}/history": {
+      "get": {
+        "operationId": "LettingsHistory_leaseHistory",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "leaseId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoryPageDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The lease's audit trail, newest first",
+        "tags": [
+          "Leases"
+        ]
+      }
+    },
+    "/api/v1/management-agreements/{agreementId}/history": {
+      "get": {
+        "operationId": "LettingsHistory_agreementHistory",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "agreementId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoryPageDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The agreement's audit trail, newest first",
+        "tags": [
+          "Leases",
+          "Management agreements"
+        ]
+      }
+    },
     "/api/v1/portal/me": {
       "get": {
         "operationId": "Portal_me",
@@ -34829,7 +34942,7 @@
           },
           "unitId": {
             "type": [
-              "object",
+              "string",
               "null"
             ],
             "format": "uuid"
@@ -35677,14 +35790,14 @@
         "properties": {
           "managementAgreementId": {
             "type": [
-              "object",
+              "string",
               "null"
             ],
             "format": "uuid"
           },
           "listingId": {
             "type": [
-              "object",
+              "string",
               "null"
             ],
             "format": "uuid"

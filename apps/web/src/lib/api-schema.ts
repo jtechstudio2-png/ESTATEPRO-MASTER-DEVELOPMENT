@@ -4160,6 +4160,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/leases/{leaseId}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The lease's audit trail, newest first */
+        get: operations["LettingsHistory_leaseHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/management-agreements/{agreementId}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The agreement's audit trail, newest first */
+        get: operations["LettingsHistory_agreementHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/portal/me": {
         parameters: {
             query?: never;
@@ -8877,7 +8911,7 @@ export interface components {
             /** Format: uuid */
             landlordContactId?: string;
             /** Format: uuid */
-            unitId?: Record<string, never> | null;
+            unitId?: string | null;
             /** @enum {string} */
             serviceLevel?: "let_only" | "rent_collection" | "fully_managed";
             /** @example GHS */
@@ -9114,9 +9148,9 @@ export interface components {
         };
         UpdateLeaseBody: {
             /** Format: uuid */
-            managementAgreementId?: Record<string, never> | null;
+            managementAgreementId?: string | null;
             /** Format: uuid */
-            listingId?: Record<string, never> | null;
+            listingId?: string | null;
             /** @enum {string} */
             leaseType?: "fixed_term" | "periodic";
             /** @enum {string} */
@@ -18971,6 +19005,58 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExportJobDto"];
+                };
+            };
+        };
+    };
+    LettingsHistory_leaseHistory: {
+        parameters: {
+            query?: {
+                cursor?: unknown;
+                limit?: unknown;
+            };
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                leaseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoryPageDto"];
+                };
+            };
+        };
+    };
+    LettingsHistory_agreementHistory: {
+        parameters: {
+            query?: {
+                cursor?: unknown;
+                limit?: unknown;
+            };
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                agreementId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoryPageDto"];
                 };
             };
         };

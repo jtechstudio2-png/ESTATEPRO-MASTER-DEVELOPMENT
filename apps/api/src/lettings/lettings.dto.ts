@@ -68,7 +68,7 @@ export class CreateAgreementBody {
 /** Drafts change every field; an active or suspended agreement only the operational ones (migration 0036). */
 export class UpdateAgreementBody {
   @ApiPropertyOptional({ format: 'uuid' }) @IsOptional() @IsUUID() landlordContactId?: string;
-  @ApiPropertyOptional({ format: 'uuid', nullable: true }) @IsOptional() @ValidateIf(notNull) @IsUUID() unitId?: string | null;
+  @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true }) @IsOptional() @ValidateIf(notNull) @IsUUID() unitId?: string | null;
   @ApiPropertyOptional({ enum: SERVICE_LEVELS }) @IsOptional() @IsIn(SERVICE_LEVELS) serviceLevel?: (typeof SERVICE_LEVELS)[number];
   @ApiPropertyOptional({ example: 'GHS' }) @IsOptional() @Matches(/^[A-Z]{3}$/) currencyCode?: string;
   @ApiPropertyOptional({ enum: FEE_BASES }) @IsOptional() @IsIn(FEE_BASES) feeBasis?: (typeof FEE_BASES)[number];
@@ -180,8 +180,8 @@ export class LeaseFromDealBody extends LeaseTermsFields {
 
 /** Draft and pending-signature leases only (terms are fixed once active, migration 0036). */
 export class UpdateLeaseBody {
-  @ApiPropertyOptional({ format: 'uuid', nullable: true }) @IsOptional() @ValidateIf(notNull) @IsUUID() managementAgreementId?: string | null;
-  @ApiPropertyOptional({ format: 'uuid', nullable: true }) @IsOptional() @ValidateIf(notNull) @IsUUID() listingId?: string | null;
+  @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true }) @IsOptional() @ValidateIf(notNull) @IsUUID() managementAgreementId?: string | null;
+  @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true }) @IsOptional() @ValidateIf(notNull) @IsUUID() listingId?: string | null;
   @ApiPropertyOptional({ enum: LEASE_TYPES }) @IsOptional() @IsIn(LEASE_TYPES) leaseType?: (typeof LEASE_TYPES)[number];
   @ApiPropertyOptional({ enum: LEASE_USAGES }) @IsOptional() @IsIn(LEASE_USAGES) usage?: (typeof LEASE_USAGES)[number];
   @ApiPropertyOptional() @IsOptional() @Matches(DATE) startDate?: string;

@@ -88,14 +88,20 @@ export const DOCUMENT_TYPES: Record<string, readonly DocumentContentType[]> = {
   photo: ['image/jpeg', 'image/png'],
   csv: ['text/csv'],
 };
-export const MAX_DOCUMENT_BYTES = 20 * 1024 * 1024;
+/** Bank files are small (5 MB, the API's MAX_CSV_BYTES); PDFs and photos follow the media limits. */
+export const MAX_CSV_BYTES = 5 * 1024 * 1024;
+
+export function documentMaxBytes(contentType: string): number {
+  return contentType === 'text/csv' ? MAX_CSV_BYTES : maxBytes(contentType);
+}
 
 /** Why a file cannot be uploaded as this kind of document, before any request. */
 export function documentPrecheck(file: { type: string; size: number }, kind: keyof typeof DOCUMENT_TYPES): { code: 'type' | 'size'; limit?: number } | null {
   // Some systems label CSV files as Excel or plain text; the server checks the content again.
   const type = kind === 'csv' && (file.type === '' || file.type === 'application/vnd.ms-excel' || file.type === 'text/plain') ? 'text/csv' : file.type;
   if (!(DOCUMENT_TYPES[kind] ?? []).includes(type as DocumentContentType)) return { code: 'type' };
-  if (file.size > MAX_DOCUMENT_BYTES) return { code: 'size', limit: MAX_DOCUMENT_BYTES };
+  const limit = documentMaxBytes(type);
+  if (file.size > limit) return { code: 'size', limit };
   return null;
 }
 
