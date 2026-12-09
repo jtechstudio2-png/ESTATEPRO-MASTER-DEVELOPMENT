@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Date | 9 December 2026 |
-| Branch | `phase-7/readiness`. Commits: `7209fce` (web API types), `57e9e16` (API for the screens: bank accounts, ledger entry parts, ledger CSV export, split invitation counts), `b945408` (navigation, queue badges, upload helpers), `138e5bb` (lettings components, history API, messages), `99a99aa` (rent, receipts, bank import, settings, route pages), `439c1e9` (cross-record links), `60a6ec0` (tenant and landlord portal), `34a8623` (web unit tests), `bdcf3c8` (browser journeys and screen performance; §3 findings 1 and 2), `0210932` (§3 findings 3 to 7: wireframe gaps, keyboard access, read-only fields, spec order), and the report commits. CI: see §11 |
+| Branch | `phase-7/readiness`. Commits: `7209fce` (web API types), `57e9e16` (API for the screens: bank accounts, ledger entry parts, ledger CSV export, split invitation counts), `b945408` (navigation, queue badges, upload helpers), `138e5bb` (lettings components, history API, messages), `99a99aa` (rent, receipts, bank import, settings, route pages), `439c1e9` (cross-record links), `60a6ec0` (tenant and landlord portal), `34a8623` (web unit tests), `bdcf3c8` (browser journeys and screen performance; §3 findings 1 and 2), `0210932` (§3 findings 3 to 7: wireframe gaps, keyboard access, read-only fields, spec order), `ef9e178` (report). CI: run 246 and performance run 38 green (§11) |
 | Approvals | L5 approved with L5-D1 to L5-D17 and risks L5-R1 to L5-R8 (9 December 2026). Earlier: L4, L3, L2, L1, P7-0, ADR-009, P7-W (W7-D1 to W7-D8) and their decisions |
 | Scope | Readiness report §11, L6: the screens to the approved wireframes. Wireframes SH-3, MA-1, MA-2, LS-1 to LS-7, RL-1, RC-1 to RC-4, RR-1, RP-1 to RP-7, AR-1, AR-2, DP-1, IN-1 to IN-3, ST-2, PS-1, PT-1 to PT-4, PL-1, PL-2, PD-1, PI-1, and the panels X-C3, X-D9, X-U1. Printable receipt (L5-D17), statement of account and inspection report (L4-D14). Phone scope W7-D3. Accessibility (wireframes §13), localisation and right to left (§14) |
 | Not in scope | RD-1 rent dashboard (L7, readiness §11). Delivery of invitation emails (Phase 12, L5-R1). Landlord statements (Phase 9) and repair requests and work orders (Phase 8). Exposure to real external users (#6, #21, #28; W7-R5) |
@@ -113,10 +113,10 @@ Observed and not changed: when a portal user opens a staff address, the staff la
 |---|---|
 | SQL, `verify.sh` | **40 migrations, 24 files passed** (no L6 migration) |
 | API (`test:ci`) | **60 files, 682 tests passed** on the final commit; coverage 96.26 % statements, 90.30 % branches (thresholds 95 % and 90 %). New: `l6-api.e2e.test.ts` (6) |
-| API performance (`test:performance`) | **18 files, 22 tests passed** (§8) |
+| API performance (`test:performance`) | **18 files, 22 tests passed** (performance run 38, §8) |
 | Web unit (`vitest`) | **22 files, 127 tests passed**; coverage 97.93 % statements, 92.8 % branches. New: `lettings.test.ts` (15), `portal.test.ts` (6); added to `upload`, `hooks`, `auth-flow`, `routes` tests |
 | Web messages | **4,348 keys in English and Arabic** |
-| Browser (Playwright, axe, English and Arabic, 320 px to desktop) | **All specs passed**, including the new `tenancies.spec.ts` (7 tests). See §11 |
+| Browser (Playwright, axe, English and Arabic, 320 px to desktop) | **116 tests passed, none flaky** (CI run 246), including the new `tenancies.spec.ts` (7 tests) |
 | Web performance (Playwright) | **38 screens within budget**, 10 of them new in L6 (§8) |
 | Lint and typecheck | API and web clean (9 existing web warnings, none new) |
 
@@ -191,7 +191,7 @@ L6 adds one audited action: `lease.ledger_exported` (with the export id, row cou
 
 The 28 earlier screens stayed within budget (slowest: property map 1,175 ms ready, 538 KB with its map budget of 600 KB).
 
-**API** (full `test:performance` run, 18 files, 22 tests): unchanged by the screens. L1 lettings p95 103 ms; L2 rent p95 405 ms, daily job 16.6 s; L3 receipts p95 387 ms, arrears workflow 1.7 s; L4 tenancy end p95 82 ms, renewal job 3.3 s; L5 portals p95 99 ms, access job 1.8 s; all earlier files within their budgets. The contact rent balance is timed with the L5 staff requests at 20,000 leases and 260,000 charges: __RENT_BALANCE_MS__.
+**API** (performance run 38 on `ef9e178`, 18 files, 22 tests): unchanged by the screens. L1 lettings p95 98 ms; L2 rent p95 364 ms, daily job 12.5 s; L3 receipts p95 309 ms, arrears workflow 1.4 s; L4 tenancy end p95 68 ms, renewal job 2.4 s; L5 portals p95 74 ms, access job 1.4 s; all earlier files within their budgets. The contact rent balance is timed with the L5 staff requests at 20,000 leases and 260,000 charges: slowest 7 ms (budget p95 1,000 ms).
 
 ## 9. Decisions taken in L6 (for approval)
 
@@ -234,9 +234,9 @@ Earlier risks affected by L6: **L5-R6 closed** (staff and portal invitations cou
 
 | Item | Reference |
 |---|---|
-| CI | __CI_FINAL__ |
-| Earlier L6 runs | 243 (`34a8623`): success. 242 (`60a6ec0`): success. 244 (`bdcf3c8`): failed, two earlier specs counted the new data (§3 finding 6). 238 (`b945408`): failed, web coverage (§3 finding 7). 235 to 237 and 239 to 241: cancelled by later pushes |
-| Performance | __PERF_FINAL__ Run 37 (`bdcf3c8`): success, both jobs — https://github.com/jtechstudio2-png/ESTATEPRO-MASTER-DEVELOPMENT/actions/runs/48264600309 |
+| CI | Run 246 (`ef9e178`, includes `0210932`): success, all six jobs (SQL; API 60 files, 682 tests, 96.26 % / 90.30 %; web 22 files, 127 tests, 97.93 % / 92.8 %; browser 116 passed, 0 flaky; gitleaks; OSV) — https://github.com/jtechstudio2-png/ESTATEPRO-MASTER-DEVELOPMENT/actions/runs/48269540500 |
+| Earlier L6 runs | 245 (`0210932`): cancelled by the report push (same code as 246). 243 (`34a8623`): success. 242 (`60a6ec0`): success. 244 (`bdcf3c8`): failed, two earlier specs counted the new data (§3 finding 6). 238 (`b945408`): failed, web coverage (§3 finding 7). 235 to 237 and 239 to 241: cancelled by later pushes |
+| Performance | Run 38 (`ef9e178`): success, both jobs — https://github.com/jtechstudio2-png/ESTATEPRO-MASTER-DEVELOPMENT/actions/runs/48273242020. Run 37 (`bdcf3c8`): success, both jobs — https://github.com/jtechstudio2-png/ESTATEPRO-MASTER-DEVELOPMENT/actions/runs/48264600309 |
 
 ## Approval
 
