@@ -12,6 +12,8 @@ import { buttonClass } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import fieldStyles from '@/components/ui/field.module.css';
 import { bff, bffRequest } from '@/lib/bff';
+import { chequesQuery, renewalsQuery, unallocatedQuery } from '@/lib/lettings';
+import { todayIn } from '@/lib/time';
 
 import styles from './app-shell.module.css';
 import { buildNavigation, buildQuickCreate, hasCrm, isCurrent, type NavItem } from './navigation';
@@ -41,7 +43,27 @@ const ICONS: Record<string, string> = {
   'listing-rules': '⚙',
   'crm-settings': '⚙',
   storage: '◔',
+  agreements: '✎',
+  leases: '⌸',
+  renewals: '↻',
+  inspections: '⌕',
+  charges: '≡',
+  receipts: '⊕',
+  'to-allocate': '⇄',
+  arrears: '⚠',
+  cheques: '✉',
+  'lettings-settings': '⚙',
 };
+
+/** One queue count for a badge (SH-3): the first hundred rows in the member's scope. */
+function useQueue(key: string[], path: string, params: URLSearchParams, enabled: boolean) {
+  return useQuery({
+    queryKey: ['shell', ...key],
+    queryFn: () => bff<{ data: unknown[]; page: { nextCursor: string | null } }>(`${path}?${params.toString()}&limit=100`),
+    enabled,
+    staleTime: 60_000,
+  });
+}
 
 /** Badge text for a queue count: hidden at zero, capped so a long queue does not widen the menu. */
 function badgeText(count: number, capped: boolean): string {
@@ -101,7 +123,20 @@ export function AppShell({ children }: { children: ReactNode }) {
     enabled: grant('viewing.view') !== undefined,
     staleTime: 60_000,
   });
+  // Lettings and Rent queues (SH-3): counted by the API within the member's scope; hidden at zero.
+  const today = todayIn(session.timezone);
+  const renewals = useQueue(['renewals', session.membershipId, today], 'leases', renewalsQuery(today), grant('lease.view') !== undefined);
+  const toAllocate = useQueue(['to-allocate', session.membershipId], 'payments', unallocatedQuery(), grant('payment.allocate') !== undefined && grant('rent.view') !== undefined);
+  const cheques = useQueue(['cheques', session.membershipId, today], 'payments', chequesQuery(today), grant('payment.record') !== undefined && grant('rent.view') !== undefined);
+  const counted = (result: typeof renewals, label: string) => {
+    const rows = result.data?.data.length ?? 0;
+    return rows > 0 ? { text: badgeText(rows, result.data!.page.nextCursor !== null), label: t(label, { count: rows }) } : null;
+  };
+
   const badges: Record<string, { text: string; label: string } | null> = {
+    renewals: counted(renewals, 'renewalsDue'),
+    'to-allocate': counted(toAllocate, 'receiptsToAllocate'),
+    cheques: counted(cheques, 'chequesDue'),
     'viewings-follow-up':
       viewingsToFollow.data && viewingsToFollow.data.data.length > 0
         ? { text: badgeText(viewingsToFollow.data.data.length, viewingsToFollow.data.data.length >= 100), label: t('viewingsToFollowUp', { count: viewingsToFollow.data.data.length }) }

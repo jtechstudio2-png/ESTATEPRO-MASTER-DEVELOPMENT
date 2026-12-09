@@ -56,5 +56,22 @@
   "forecast": "Forecast",
   "createDeal": "Deal",
   "createViewing": "Viewing",
-  "viewingsToFollowUp": "{count, plural, one {# viewing needs an outcome} other {# viewings need an outcome}}"
+  "viewingsToFollowUp": "{count, plural, one {# viewing needs an outcome} other {# viewings need an outcome}}",
+  "lettingsSection": "Lettings",
+  "agreements": "Agreements",
+  "leases": "Leases",
+  "renewals": "Renewals",
+  "inspections": "Inspections",
+  "rentSection": "Rent",
+  "charges": "Charges",
+  "receipts": "Receipts",
+  "toAllocate": "To allocate",
+  "arrears": "Arrears",
+  "cheques": "Cheques",
+  "lettingsSettings": "Lettings settings",
+  "createLease": "Lease",
+  "createReceipt": "Receipt",
+  "renewalsDue": "{count, plural, one {# lease ending within 90 days without a renewal decision} other {# leases ending within 90 days without a renewal decision}}",
+  "receiptsToAllocate": "{count, plural, one {# receipt with money to allocate} other {# receipts with money to allocate}}",
+  "chequesDue": "{count, plural, one {# cheque to bank within 3 days} other {# cheques to bank within 3 days}}"
 }

@@ -16,7 +16,7 @@ interface Picked {
   label: string;
 }
 
-interface SearchProps<T extends { id: string }> {
+export interface SearchProps<T extends { id: string }> {
   label: ReactNode;
   help?: ReactNode;
   value: Picked | null;
@@ -32,7 +32,7 @@ interface SearchProps<T extends { id: string }> {
 }
 
 /** A type-ahead search over one register, within the member's own scope (the API decides what is found). */
-function RecordSearch<T extends { id: string }>({ label, help, value, onChange, error, labelId, isRequired, isDisabled, queryKey, fetch, textOf, render }: SearchProps<T>) {
+export function RecordSearch<T extends { id: string }>({ label, help, value, onChange, error, labelId, isRequired, isDisabled, queryKey, fetch, textOf, render }: SearchProps<T>) {
   const form = useTranslations('form');
   const [text, setText] = useState(value?.label ?? '');
   // Not typed into until it can search (S5-R4).

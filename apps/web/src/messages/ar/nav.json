@@ -56,5 +56,22 @@
   "forecast": "التوقعات",
   "createDeal": "صفقة",
   "createViewing": "معاينة",
-  "viewingsToFollowUp": "{count, plural, zero {لا توجد معاينات تحتاج إلى نتيجة} one {معاينة واحدة تحتاج إلى نتيجة} two {معاينتان تحتاجان إلى نتيجة} few {# معاينات تحتاج إلى نتيجة} many {# معاينة تحتاج إلى نتيجة} other {# معاينة تحتاج إلى نتيجة}}"
+  "viewingsToFollowUp": "{count, plural, zero {لا توجد معاينات تحتاج إلى نتيجة} one {معاينة واحدة تحتاج إلى نتيجة} two {معاينتان تحتاجان إلى نتيجة} few {# معاينات تحتاج إلى نتيجة} many {# معاينة تحتاج إلى نتيجة} other {# معاينة تحتاج إلى نتيجة}}",
+  "lettingsSection": "التأجير",
+  "agreements": "اتفاقيات الإدارة",
+  "leases": "عقود الإيجار",
+  "renewals": "التجديدات",
+  "inspections": "المعاينات",
+  "rentSection": "الإيجار",
+  "charges": "المطالبات",
+  "receipts": "المقبوضات",
+  "toAllocate": "للتخصيص",
+  "arrears": "المتأخرات",
+  "cheques": "الشيكات",
+  "lettingsSettings": "إعدادات التأجير",
+  "createLease": "عقد إيجار",
+  "createReceipt": "إيصال قبض",
+  "renewalsDue": "{count, plural, one {عقد واحد ينتهي خلال 90 يومًا دون قرار تجديد} other {# عقود تنتهي خلال 90 يومًا دون قرار تجديد}}",
+  "receiptsToAllocate": "{count, plural, one {إيصال واحد به مبلغ للتخصيص} other {# إيصالات بها مبالغ للتخصيص}}",
+  "chequesDue": "{count, plural, one {شيك واحد للإيداع خلال 3 أيام} other {# شيكات للإيداع خلال 3 أيام}}"
 }

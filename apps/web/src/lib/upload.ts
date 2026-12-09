@@ -1,4 +1,4 @@
-import type { CreateUploadBody, MediaDto, UploadTicketDto } from './api-schema';
+import type { CreateDocumentUploadBody, CreateUploadBody, DocumentDto, DocumentUploadTicketDto, MediaDto, UploadTicketDto } from './api-schema';
 import { bff } from './bff';
 
 /** Upload rules mirrored from the API (media-rules.ts); the API and worker check again. */
@@ -37,7 +37,7 @@ export async function sha256Hex(file: Blob): Promise<string> {
  * PUT to the signed URL with progress (fetch has no upload progress). Only
  * the headers the ticket names are sent; the browser sets Content-Length.
  */
-export function putWithProgress(ticket: UploadTicketDto, file: Blob, onProgress: (fraction: number) => void, signal: AbortSignal): Promise<void> {
+export function putWithProgress(ticket: Pick<UploadTicketDto, 'method' | 'uploadUrl'> & { headers: Record<string, string> }, file: Blob, onProgress: (fraction: number) => void, signal: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
     const request = new XMLHttpRequest();
     request.open(ticket.method, ticket.uploadUrl);
@@ -78,4 +78,70 @@ export async function uploadFile(
   await putWithProgress(ticket, file, hooks.onProgress, hooks.signal);
   hooks.onStage('confirming');
   return bff<MediaDto>(`media/uploads/${ticket.id}/confirm`, { method: 'POST', body: {}, signal: hooks.signal });
+}
+
+/** Lettings documents (W7-A1): signed leases and agreements, inspection photos and reports, bank files. */
+export type DocumentEntity = CreateDocumentUploadBody['entityType'];
+export type DocumentContentType = CreateDocumentUploadBody['contentType'];
+export const DOCUMENT_TYPES: Record<string, readonly DocumentContentType[]> = {
+  pdf: ['application/pdf'],
+  photo: ['image/jpeg', 'image/png'],
+  csv: ['text/csv'],
+};
+export const MAX_DOCUMENT_BYTES = 20 * 1024 * 1024;
+
+/** Why a file cannot be uploaded as this kind of document, before any request. */
+export function documentPrecheck(file: { type: string; size: number }, kind: keyof typeof DOCUMENT_TYPES): { code: 'type' | 'size'; limit?: number } | null {
+  // Some systems label CSV files as Excel or plain text; the server checks the content again.
+  const type = kind === 'csv' && (file.type === '' || file.type === 'application/vnd.ms-excel' || file.type === 'text/plain') ? 'text/csv' : file.type;
+  if (!(DOCUMENT_TYPES[kind] ?? []).includes(type as DocumentContentType)) return { code: 'type' };
+  if (file.size > MAX_DOCUMENT_BYTES) return { code: 'size', limit: MAX_DOCUMENT_BYTES };
+  return null;
+}
+
+/**
+ * Upload a document for a lettings record: ticket, PUT to storage, confirm.
+ * The document starts unscanned; it can be linked only once the scan says
+ * clean (P7-D5), which `waitForScan` waits for.
+ */
+export async function uploadDocument(
+  file: File,
+  target: { entityType: DocumentEntity; entityId: string; title: string; documentTypeCode: string; isSigned?: boolean; contentType?: DocumentContentType },
+  hooks: { onStage: (stage: 'hashing' | 'uploading' | 'confirming') => void; onProgress: (fraction: number) => void; signal: AbortSignal },
+): Promise<DocumentDto> {
+  hooks.onStage('hashing');
+  const sha256 = await sha256Hex(file);
+  const body: CreateDocumentUploadBody = {
+    entityType: target.entityType,
+    entityId: target.entityId,
+    title: target.title,
+    documentTypeCode: target.documentTypeCode,
+    isSigned: target.isSigned ?? false,
+    fileName: file.name,
+    contentType: target.contentType ?? (file.type as DocumentContentType),
+    size: file.size,
+    sha256,
+  };
+  const ticket = await bff<DocumentUploadTicketDto>('documents/uploads', { method: 'POST', body, signal: hooks.signal, idempotencyKey: crypto.randomUUID() });
+  hooks.onStage('uploading');
+  await putWithProgress({ method: ticket.method, uploadUrl: ticket.uploadUrl, headers: ticket.headers }, file, hooks.onProgress, hooks.signal);
+  hooks.onStage('confirming');
+  return bff<DocumentDto>(`documents/uploads/${ticket.id}/confirm`, { method: 'POST', body: {}, signal: hooks.signal });
+}
+
+/** Polls a document until its scan finishes (clean, infected or failed), or the time runs out. */
+export async function waitForScan(documentId: string, options: { signal: AbortSignal; intervalMs?: number; timeoutMs?: number }): Promise<DocumentDto> {
+  const interval = options.intervalMs ?? 1500;
+  const deadline = Date.now() + (options.timeoutMs ?? 120_000);
+  for (;;) {
+    const document = await bff<DocumentDto>(`documents/${documentId}`, { signal: options.signal });
+    if (document.scanStatus !== 'pending' || Date.now() >= deadline) return document;
+    await new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(resolve, interval);
+      options.signal.addEventListener('abort', () => {
+        clearTimeout(timer);
+        reject(new DOMException('Aborted', 'AbortError'));
+      });
+    });
+  }
 }
