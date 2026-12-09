@@ -7,7 +7,7 @@
 | Approvals | L4 approved with L4-D1 to L4-D15 and risks L4-R1 to L4-R6; W7-S1 completed (8 December 2026). Earlier: L3, L2, L1, P7-0, ADR-009, P7-W (including W7-A2 and W7-D4) and their decisions |
 | Scope | Readiness report §6 and §11, L5: portals (#12, LET-10, LET-11; P7-D7, P7-D12, P7-D13): the tenant resolver, contact-keyed row-level security, invitations, and the tenant and landlord portal API. Verification report §3.1 row L5: `/portal/me`, tenant home, lease, ledger, receipt, landlord home, property, documents; invitations and access (PI-1). W7-A2 (payment instructions, ST-2). W7-D4 (`portal.invite`). Wireframes PS-1, PT-1 to PT-4, PL-1, PL-2, PD-1, PI-1 |
 | Not in scope | Delivery of invitation emails (Phase 12; tokens are issued at delivery). Repair requests (Phase 8, P7-D15). Landlord statements (Phase 9) and work orders awaiting approval (Phase 8). Screens, including the printable receipt (L6). Exposure to real external users (#6, #21, #28, readiness §6.4) |
-| Result | **L5 complete; submitted for approval.** Decisions in §9. L6 not started |
+| Result | **L5 complete and approved (9 December 2026).** Decisions in §9 |
 
 ## 1. Deliverables
 
@@ -162,7 +162,7 @@ Measured in the passing full run (`test:performance`, 18 files) through the full
 
 Staff requests through the restrictive policies stay within the figures of earlier milestones. Earlier milestones in the same run: L1 lettings p95 159 ms; L2 rent p95 564 ms, daily job 25.2 s; L3 receipts p95 602 ms (arrears at most 673 ms), arrears workflow 2.8 s; L4 tenancy end p95 111 ms, renewal job 4.9 s; S1 viewings p95 249 ms; all other files within their budgets.
 
-## 9. Decisions taken in L5 (for confirmation)
+## 9. Decisions taken in L5 (approved 9 December 2026)
 
 | ID | Decision | Reason |
 |---|---|---|
@@ -207,6 +207,6 @@ Staff requests through the restrictive policies stay within the figures of earli
 
 | Item | Decision | Date |
 |---|---|---|
-| L5 | Pending | |
-| L5-D1 to L5-D17 | Pending | |
-| L5-R1 to L5-R8 | Pending | |
+| L5 | Approved | 9 December 2026 |
+| L5-D1 to L5-D17 | Each approved (reviewed individually) | 9 December 2026 |
+| L5-R1 to L5-R8 | Reviewed and accepted | 9 December 2026 |
