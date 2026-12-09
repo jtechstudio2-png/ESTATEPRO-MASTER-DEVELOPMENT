@@ -20,6 +20,7 @@ const FILTERS: FilterSpec = {
   status: { type: 'enum', values: AGREEMENT_STATUSES, multi: true },
   serviceLevel: { type: 'enum', values: SERVICE_LEVELS, multi: true },
   propertyId: { type: 'uuid', multi: true },
+  unitId: { type: 'uuid', multi: true },
   landlordContactId: { type: 'uuid', multi: true },
 };
 
@@ -44,6 +45,7 @@ export class AgreementsController {
   @ApiQuery({ name: 'filter[status]', required: false })
   @ApiQuery({ name: 'filter[serviceLevel]', required: false })
   @ApiQuery({ name: 'filter[propertyId]', required: false })
+  @ApiQuery({ name: 'filter[unitId]', required: false, description: 'Agreements covering the unit: for the unit itself or its whole property' })
   @ApiQuery({ name: 'filter[landlordContactId]', required: false })
   @ApiOkResponse({ type: AgreementPageDto })
   async list(@Tenant() ctx: TenantContext, @Query() query: ListQueryInput): Promise<AgreementPageDto> {

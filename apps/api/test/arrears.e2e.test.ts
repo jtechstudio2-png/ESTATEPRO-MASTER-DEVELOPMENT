@@ -132,7 +132,9 @@ describe('L3: arrears, actions, payment plans and the workflow', () => {
       const a = aug.data.find((row: Body) => row.lease.id === leaseA.id);
       expect(a).toMatchObject({ outstanding: ghs('6000.00'), days1To30: ghs('3000.00'), days31To60: ghs('3000.00'), days61To90: ghs('0.00'), oldestDueDate: '2026-07-01', daysPastDue: 34, planActive: false });
       expect(a.tenant.id).toBe(leaseA.tenantId);
-      expect(aug.totals).toEqual([{ currency: 'GHS', leases: 2, outstanding: ghs('15000.00') }]);
+      expect(aug.totals).toEqual([
+        { currency: 'GHS', leases: 2, outstanding: ghs('15000.00'), days1To30: ghs('6000.00'), days31To60: ghs('6000.00'), days61To90: ghs('3000.00'), daysOver90: ghs('0.00') },
+      ]);
       // On 15 June, June was not yet paid (the payment of 10 July is added back).
       const june = (await as('owner').get(`/api/v1/arrears?asOf=2026-06-15&filter[leaseId]=${leaseA.id}`).expect(200)).body;
       expect(june.data[0]).toMatchObject({ outstanding: ghs('3000.00'), days1To30: ghs('3000.00'), oldestDueDate: '2026-06-01', daysPastDue: 14 });
@@ -141,12 +143,40 @@ describe('L3: arrears, actions, payment plans and the workflow', () => {
       await as('owner').get('/api/v1/arrears?asOf=2026-02-30').expect(422);
     });
 
+    it('counts a charge waived or cancelled later as it stood on an earlier date (L3-R1)', async () => {
+      const lease = await pastLease(company.officeId);
+      const charges = (await as('owner').get(`/api/v1/rent-charges?filter[leaseId]=${lease.id}&sort=dueDate`).expect(200)).body.data as Body[];
+      const [june, july] = charges as [Body, Body];
+      const before = (await as('owner').get(`/api/v1/arrears?asOf=2026-08-04&filter[leaseId]=${lease.id}`).expect(200)).body;
+      expect(before.data[0]).toMatchObject({ outstanding: ghs('9000.00'), days61To90: ghs('3000.00') });
+      await as('owner').action(`/api/v1/rent-charges/${june.id}/waive`, june.version, { reason: 'Agreed with the landlord' }).expect(200);
+      await as('owner').action(`/api/v1/rent-charges/${july.id}/cancel`, july.version).expect(200);
+      const today = (await fx.db.selectFrom('rentCharges').select(['closedOn', 'status']).where('id', 'in', [june.id, july.id]).orderBy('dueDate').execute());
+      expect(today.map((row) => row.status)).toEqual(['waived', 'cancelled']);
+      expect(today.every((row) => row.closedOn !== null)).toBe(true);
+      // 4 August reproduces its figures; today only August is owed.
+      expect((await as('owner').get(`/api/v1/arrears?asOf=2026-08-04&filter[leaseId]=${lease.id}`).expect(200)).body.data).toEqual(before.data);
+      const now = (await as('owner').get(`/api/v1/arrears?filter[leaseId]=${lease.id}`).expect(200)).body;
+      expect(now.data[0]).toMatchObject({ outstanding: ghs('3000.00'), oldestDueDate: '2026-08-01' });
+      // The day after it was closed, a charge no longer counts.
+      const closed = today[0]!.closedOn!;
+      const after = (await as('owner').get(`/api/v1/arrears?asOf=${closed}&filter[leaseId]=${lease.id}`).expect(200)).body;
+      expect(after.data[0]).toMatchObject({ outstanding: ghs('3000.00') });
+    });
+
     it('filters, pages and keeps to scope', async () => {
       const ids = `${leaseA.id},${leaseB.id}`;
       const office = (await as('owner').get(`/api/v1/arrears?asOf=2026-08-04&filter[leaseId]=${ids}&filter[officeId]=${officeB}`).expect(200)).body;
       expect(office.data.map((row: Body) => row.lease.id)).toEqual([leaseB.id]);
       const bucket = (await as('owner').get(`/api/v1/arrears?asOf=2026-08-04&filter[leaseId]=${ids}&filter[bucket]=61-90`).expect(200)).body;
       expect(bucket.data.map((row: Body) => row.lease.id)).toEqual([leaseB.id]);
+      // The rent dashboard's ageing cells (L7): leases with money owed in the bucket, whatever their oldest debt.
+      const owed30 = (await as('owner').get(`/api/v1/arrears?asOf=2026-08-04&filter[leaseId]=${ids}&filter[owedIn]=1-30`).expect(200)).body;
+      expect(owed30.data.map((row: Body) => row.lease.id)).toEqual([leaseB.id, leaseA.id]);
+      expect(owed30.totals[0]).toMatchObject({ leases: 2, days1To30: ghs('6000.00') });
+      const owed90 = (await as('owner').get(`/api/v1/arrears?asOf=2026-08-04&filter[leaseId]=${ids}&filter[owedIn]=61-90,90%2B`).expect(200)).body;
+      expect(owed90.data.map((row: Body) => row.lease.id)).toEqual([leaseB.id]);
+      await as('owner').get('/api/v1/arrears?filter[owedIn]=91-120').expect(422);
       const first = (await as('owner').get(`/api/v1/arrears?asOf=2026-08-04&filter[leaseId]=${ids}&limit=1`).expect(200)).body;
       expect(first.data.map((row: Body) => row.lease.id)).toEqual([leaseB.id]);
       const second = (await as('owner').get(`/api/v1/arrears?asOf=2026-08-04&filter[leaseId]=${ids}&limit=1&cursor=${first.page.nextCursor}`).expect(200)).body;

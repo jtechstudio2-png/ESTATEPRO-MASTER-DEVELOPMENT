@@ -241,8 +241,23 @@ export class LeaseSummaryDto {
   @ApiProperty({ format: 'date-time' }) updatedAt!: string;
 }
 
+export class LeaseArrearsLineDto {
+  @ApiProperty() currency!: string;
+  @ApiProperty({ type: MoneyDto, description: 'Owed on charges past due, today (company time zone)' }) outstanding!: MoneyDto;
+  @ApiProperty({ description: 'Days since the oldest unpaid due date' }) daysPastDue!: number;
+}
+
+export class LeaseListItemDto extends LeaseSummaryDto {
+  @ApiProperty({
+    type: [LeaseArrearsLineDto],
+    nullable: true,
+    description: 'LS-1 arrears line, per currency (empty when nothing is past due). Null without rent.view or outside its scope for this lease',
+  })
+  arrears!: LeaseArrearsLineDto[] | null;
+}
+
 export class LeasePageDto {
-  @ApiProperty({ type: [LeaseSummaryDto] }) data!: LeaseSummaryDto[];
+  @ApiProperty({ type: [LeaseListItemDto] }) data!: LeaseListItemDto[];
   @ApiProperty({ type: PageDto }) page!: PageDto;
 }
 

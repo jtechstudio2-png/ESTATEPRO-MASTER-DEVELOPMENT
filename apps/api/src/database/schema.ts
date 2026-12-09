@@ -2241,6 +2241,10 @@ export interface RentCharges {
   allocatedAmount: Generated<Numeric>;
   amount: Numeric;
   chargeType: string;
+  /**
+   * The day (property time zone) a posted charge was waived or cancelled; null for a charge cancelled before it was posted. Set by the database, fixed once set (L7, L3-R1)
+   */
+  closedOn: string | null;
   companyId: string;
   createdAt: Generated<Timestamp>;
   createdBy: string | null;

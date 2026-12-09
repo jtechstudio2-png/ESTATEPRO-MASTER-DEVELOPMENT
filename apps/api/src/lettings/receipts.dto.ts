@@ -254,6 +254,10 @@ export class ArrearsTotalDto {
   @ApiProperty() currency!: string;
   @ApiProperty() leases!: number;
   @ApiProperty({ type: MoneyDto }) outstanding!: MoneyDto;
+  @ApiProperty({ type: MoneyDto, description: 'Owed on charges 1 to 30 days past due' }) days1To30!: MoneyDto;
+  @ApiProperty({ type: MoneyDto }) days31To60!: MoneyDto;
+  @ApiProperty({ type: MoneyDto }) days61To90!: MoneyDto;
+  @ApiProperty({ type: MoneyDto }) daysOver90!: MoneyDto;
 }
 
 export class ArrearsPageDto {

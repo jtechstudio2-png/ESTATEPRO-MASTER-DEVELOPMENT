@@ -69,6 +69,7 @@ export class ReceiptsService {
       ['payerContactId', 'pay.payerContactId'],
       ['bankAccountId', 'pay.bankAccountId'],
       ['currency', 'pay.currencyCode'],
+      ['officeId', 'p.officeId'],
     ] as const) {
       const values = f[filter];
       if (Array.isArray(values)) qb = qb.where(col, 'in', values);

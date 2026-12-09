@@ -201,3 +201,74 @@ export class MyDayDto {
   @ApiProperty({ type: WaitingOnMeDto }) waitingOnMe!: WaitingOnMeDto;
   @ApiProperty({ type: LeadStatusCountsDto, description: 'My open and closed leads (not archived)' }) myLeadsByStatus!: LeadStatusCountsDto;
 }
+
+// ------------------------------------------------------------------ Rent dashboard (L7; design 06 §6; RD-1)
+
+export class RentAgeingCellDto {
+  @ApiProperty({ type: MoneyDto, description: 'Owed on charges in this ageing bucket' }) amount!: MoneyDto;
+  @ApiProperty({ description: 'Leases with money owed in this bucket (GET /arrears?filter[owedIn]=…)' }) leases!: number;
+}
+
+export class RentAgeingRowDto {
+  @ApiProperty() currency!: string;
+  @ApiProperty({ type: RentAgeingCellDto }) days1To30!: RentAgeingCellDto;
+  @ApiProperty({ type: RentAgeingCellDto }) days31To60!: RentAgeingCellDto;
+  @ApiProperty({ type: RentAgeingCellDto }) days61To90!: RentAgeingCellDto;
+  @ApiProperty({ type: RentAgeingCellDto }) daysOver90!: RentAgeingCellDto;
+  @ApiProperty({ type: MoneyDto }) outstanding!: MoneyDto;
+  @ApiProperty({ description: 'Leases in arrears in this currency' }) leases!: number;
+}
+
+export class RentDueRowDto {
+  @ApiProperty() currency!: string;
+  @ApiProperty() charges!: number;
+  @ApiProperty({ type: MoneyDto, description: 'The charges\' amounts after adjustments' }) amount!: MoneyDto;
+}
+
+export class RentDueDto {
+  @ApiProperty({ description: 'First day (the as-of date)' }) from!: string;
+  @ApiProperty({ description: 'Last day (the as-of date plus 6)' }) to!: string;
+  @ApiProperty({ type: [RentDueRowDto], description: 'Posted charges due in the 7 days, per currency' }) currencies!: RentDueRowDto[];
+}
+
+export class LeasesEndingDto {
+  @ApiProperty({ description: 'Ending dates counted from this day' }) from!: string;
+  @ApiProperty({ description: 'Last day of the first window (the as-of date plus 30)' }) to30!: string;
+  @ApiProperty() to60!: string;
+  @ApiProperty() to90!: string;
+  @ApiProperty({ description: 'Active or under notice, ending within 30 days' }) within30!: number;
+  @ApiProperty({ description: 'Of those, no renewal decision (renewal status not due or pending decision)' }) within30NoDecision!: number;
+  @ApiProperty() within31To60!: number;
+  @ApiProperty() within61To90!: number;
+}
+
+export class RentDueByCountDto {
+  @ApiProperty({ description: 'Due by this day (inclusive), overdue ones included' }) dueBy!: string;
+  @ApiProperty() count!: number;
+}
+
+export class UnallocatedRowDto {
+  @ApiProperty() currency!: string;
+  @ApiProperty() receipts!: number;
+  @ApiProperty({ type: MoneyDto, description: 'Received and not yet allocated' }) amount!: MoneyDto;
+}
+
+export class RentDashboardDto {
+  @ApiProperty({ description: 'The as-of date: arrears are as they stood at its end; the other panels are counted from it' }) asOf!: string;
+  @ApiProperty({ description: 'IANA time zone of "today" (the office chosen, else the company)' }) timezone!: string;
+  @ApiProperty({ type: RefLabelDto, nullable: true, description: 'Office filter, or null for everything in your scope' }) office!: RefLabelDto | null;
+  @ApiProperty({ format: 'date-time' }) generatedAt!: string;
+  @ApiProperty({ type: [RentAgeingRowDto], description: 'Arrears ageing per currency, never summed across currencies' }) arrears!: RentAgeingRowDto[];
+  @ApiProperty({ type: RentDueDto }) dueNext7Days!: RentDueDto;
+  @ApiProperty({ type: LeasesEndingDto }) leasesEnding!: LeasesEndingDto;
+  @ApiProperty({ type: RentDueByCountDto, description: 'Post-dated cheques (pending) to bank within 3 days' }) chequesToBank!: RentDueByCountDto;
+  @ApiProperty({
+    type: RentDueByCountDto,
+    nullable: true,
+    description: 'Leases whose deposit (expected or held) must be protected within 7 days. Null when no deposit in your scope has a protection deadline (no reviewed or entered deadline, P7-D11)',
+  })
+  depositsToProtect!: RentDueByCountDto | null;
+  @ApiProperty({ type: [UnallocatedRowDto], description: 'Cleared receipts with money not yet allocated, per currency' }) unallocatedReceipts!: UnallocatedRowDto[];
+  @ApiProperty({ type: RentDueByCountDto, description: 'Leases with a rent review scheduled or proposed within 60 days' }) rentReviewsDue!: RentDueByCountDto;
+  @ApiProperty({ description: 'Leases in arrears whose latest arrears action names a next action due by the as-of date' }) arrearsActionsDue!: number;
+}

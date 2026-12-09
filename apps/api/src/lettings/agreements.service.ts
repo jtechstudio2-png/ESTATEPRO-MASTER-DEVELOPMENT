@@ -73,6 +73,16 @@ export class AgreementsService {
       const values = f[filter];
       if (Array.isArray(values)) qb = qb.where(col, 'in', values);
     }
+    // Agreements covering a unit: for that unit, or for its whole property (L6-R3).
+    const units = f['unitId'];
+    if (Array.isArray(units)) {
+      qb = qb.where((eb) =>
+        eb.or([
+          eb('m.unitId', 'in', units),
+          eb.and([eb('m.unitId', 'is', null), eb('m.propertyId', 'in', eb.selectFrom('units as fu').select('fu.propertyId').where('fu.id', 'in', units))]),
+        ]),
+      );
+    }
     if (query.q !== null) {
       const q = query.q.replace(/[\\%_]/g, (c) => `\\${c}`);
       qb = qb.where((eb) => eb.or([eb('m.reference', 'ilike', `${q}%`), eb('c.displayName', 'ilike', `%${q}%`), eb('p.name', 'ilike', `%${q}%`)]));

@@ -40,6 +40,8 @@ const FILTERS: FilterSpec = {
   managementAgreementId: { type: 'uuid', multi: true },
   contactId: { type: 'uuid', multi: true },
   endDate: { type: 'range', pattern: /^\d{4}-\d{2}-\d{2}$/ },
+  rentReviewDate: { type: 'range', pattern: /^\d{4}-\d{2}-\d{2}$/ },
+  depositProtectionDeadline: { type: 'range', pattern: /^\d{4}-\d{2}-\d{2}$/ },
 };
 
 /** Leases (Phase 7 L1; LET-01; wireframes LS-1 to LS-5; P7-D4, P7-D5). */
@@ -70,6 +72,10 @@ export class LeasesController {
   @ApiQuery({ name: 'filter[contactId]', required: false, description: 'Any party' })
   @ApiQuery({ name: 'filter[endDate][gte]', required: false })
   @ApiQuery({ name: 'filter[endDate][lte]', required: false, description: 'Leases ending by this day' })
+  @ApiQuery({ name: 'filter[rentReviewDate][gte]', required: false })
+  @ApiQuery({ name: 'filter[rentReviewDate][lte]', required: false, description: 'Leases with a rent review scheduled or proposed by this day (RD-1)' })
+  @ApiQuery({ name: 'filter[depositProtectionDeadline][gte]', required: false })
+  @ApiQuery({ name: 'filter[depositProtectionDeadline][lte]', required: false, description: 'Leases whose deposit (expected or held) must be protected by this day (RD-1)' })
   @ApiOkResponse({ type: LeasePageDto })
   async list(@Tenant() ctx: TenantContext, @Query() query: ListQueryInput): Promise<LeasePageDto> {
     const parsed = parseListQuery<LeaseSortField>(query, SORT, FILTERS);

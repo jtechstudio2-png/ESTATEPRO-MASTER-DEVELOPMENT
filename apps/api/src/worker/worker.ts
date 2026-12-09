@@ -141,6 +141,20 @@ export class Worker {
       return count;
     };
 
+    // Daily lettings jobs run once per local day of each time zone the company's properties are in
+    // (L7: L2-R1, L3-R3, L4-R5, L5-R4): the first pass after local midnight. Each job compares with
+    // each property's own local date and is idempotent, so a run for another zone repeats no work.
+    const discoverLocal = async (jobType: string, companies: ReturnType<typeof sql<{ companyId: string }>>) => {
+      const { rows } = await sql<{ companyId: string; timezone: string; localDate: string }>`
+        select distinct x."companyId", p.timezone, (${now}::timestamptz at time zone p.timezone)::date::text as "localDate"
+          from (${companies}) x join properties p on p.company_id = x."companyId"`.execute(db);
+      let count = 0;
+      for (const { companyId, timezone, localDate } of rows) {
+        if (await this.deps.queue.enqueue(companyId, jobType, `${jobType}:${timezone}:${localDate}`)) count += 1;
+      }
+      return count;
+    };
+
     let enqueued = 0;
     // Coarse UTC filter; the job compares with each property's local date.
     enqueued += await discover(
@@ -189,10 +203,9 @@ export class Worker {
       sql<{ companyId: string }>`select distinct company_id as "companyId" from offers where status = 'submitted' and expires_at <= ${now}::timestamptz`,
     );
 
-    // The rent schedule (P7-D6): daily, for companies with a lead time and scheduled leases.
-    enqueued += await discover(
+    // The rent schedule (P7-D6): daily (local), for companies with a lead time and scheduled leases.
+    enqueued += await discoverLocal(
       JOBS.rentSchedule,
-      day,
       sql<{ companyId: string }>`select s.company_id as "companyId" from company_settings s
         where s.key = ${CHARGE_LEAD_DAYS_KEY} and s.office_id is null
           and exists (select 1 from leases l where l.company_id = s.company_id and l.rent_schedule_from is not null
@@ -208,27 +221,24 @@ export class Worker {
           where status in ('scheduled', 'proposed') and due_notified_at is null and review_date <= (${now}::timestamptz at time zone 'UTC')::date + 1`,
     );
 
-    // The arrears workflow (P7-D10): daily, for companies with arrears steps set.
-    enqueued += await discover(
+    // The arrears workflow (P7-D10): daily (local), for companies with arrears steps set.
+    enqueued += await discoverLocal(
       JOBS.arrearsWorkflow,
-      day,
       sql<{ companyId: string }>`select company_id as "companyId" from company_settings where key = ${ARREARS_STEPS_KEY} and office_id is null`,
     );
 
-    // Renewal reminders (readiness §5.6): daily, for companies with fixed-term leases ending within 90 days and no decision.
-    enqueued += await discover(
+    // Renewal reminders (readiness §5.6): daily (local), for companies with fixed-term leases ending within 90 days and no decision.
+    enqueued += await discoverLocal(
       JOBS.leaseRenewals,
-      day,
       sql<{ companyId: string }>`select distinct company_id as "companyId" from leases
         where status = 'active' and lease_type = 'fixed_term' and end_date is not null
           and renewal_status in ('not_due', 'pending_decision')
           and end_date <= (${now}::timestamptz at time zone 'UTC')::date + 91`,
     );
 
-    // Portal access (P7-D13): daily, for companies with portal memberships still open.
-    enqueued += await discover(
+    // Portal access (P7-D13): daily (local), for companies with portal memberships still open.
+    enqueued += await discoverLocal(
       JOBS.portalAccess,
-      day,
       sql<{ companyId: string }>`select distinct company_id as "companyId" from company_memberships
         where membership_type = 'portal' and status <> 'ended'`,
     );

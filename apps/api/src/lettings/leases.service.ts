@@ -16,13 +16,16 @@ import { DepositsService } from './deposits.service.js';
 import { ListingsService } from '../listings/listings.service.js';
 import { nextReference } from '../properties/properties.service.js';
 import { checkCurrencyAmount, isRealDate } from './agreements.service.js';
+import { arrearsAsOf } from './arrears.service.js';
 import { addDays } from './charges.service.js';
+import { companyTimezone } from './receipts.service.js';
 import { chargeLeadDays, postLeaseRent } from './rent-schedule.js';
 import type {
   ActivateLeaseBody,
   CreateLeaseBody,
   LeaseDto,
   LeaseFromDealBody,
+  LeaseListItemDto,
   LeasePartyInput,
   LeaseSummaryDto,
   UpdateLeaseBody,
@@ -83,7 +86,7 @@ export class LeasesService {
 
   // ----------------------------------------------------------------- reading
 
-  async list(tx: Tx, ctx: TenantContext, query: ParsedListQuery<LeaseSortField>): Promise<Page<LeaseSummaryDto>> {
+  async list(tx: Tx, ctx: TenantContext, query: ParsedListQuery<LeaseSortField>): Promise<Page<LeaseListItemDto>> {
     const f = query.filters;
     const column = `l.${query.sort.field}`;
     let qb = summaryQuery(tx)
@@ -109,6 +112,27 @@ export class LeasesService {
     const end = f['endDate'] as RangeValue | undefined;
     if (end?.gte) qb = qb.where('l.endDate', '>=', end.gte);
     if (end?.lte) qb = qb.where('l.endDate', '<=', end.lte);
+    // RD-1 click-throughs: a rent review scheduled or proposed, a deposit to protect, within the dates.
+    const review = f['rentReviewDate'] as RangeValue | undefined;
+    if (review?.gte || review?.lte) {
+      qb = qb.where((eb) =>
+        eb.exists(
+          eb.selectFrom('rentReviews as rr').select('rr.id').whereRef('rr.leaseId', '=', 'l.id').where('rr.status', 'in', ['scheduled', 'proposed'])
+            .$if(review.gte !== undefined, (q) => q.where('rr.reviewDate', '>=', review.gte!))
+            .$if(review.lte !== undefined, (q) => q.where('rr.reviewDate', '<=', review.lte!)),
+        ),
+      );
+    }
+    const protection = f['depositProtectionDeadline'] as RangeValue | undefined;
+    if (protection?.gte || protection?.lte) {
+      qb = qb.where((eb) =>
+        eb.exists(
+          eb.selectFrom('deposits as dp').select('dp.id').whereRef('dp.leaseId', '=', 'l.id').where('dp.status', 'in', ['expected', 'held']).where('dp.protectionDeadline', 'is not', null)
+            .$if(protection.gte !== undefined, (q) => q.where('dp.protectionDeadline', '>=', protection.gte!))
+            .$if(protection.lte !== undefined, (q) => q.where('dp.protectionDeadline', '<=', protection.lte!)),
+        ),
+      );
+    }
     if (query.q !== null) {
       const q = query.q.replace(/[\\%_]/g, (c) => `\\${c}`);
       qb = qb.where((eb) =>
@@ -125,7 +149,33 @@ export class LeasesService {
     if (query.cursor) qb = qb.where(keysetCondition(column, 'l.id', query.sort, query.cursor));
     const rows = await qb.orderBy(sql.ref(column), query.sort.direction).orderBy('l.id', query.sort.direction).limit(query.limit + 1).execute();
     const minor = await minorUnits(tx, rows.map((row) => row.currencyCode));
-    return toPage(rows, query.limit, (row) => row.cursorValue, (row) => row.id, (row) => toSummary(row, minor));
+    const page = toPage(rows, query.limit, (row) => row.cursorValue, (row) => row.id, (row) => toSummary(row, minor));
+    return { ...page, data: await this.withArrears(tx, ctx, page.data) };
+  }
+
+  /**
+   * LS-1 arrears line: per lease and currency, what is past due today (company
+   * time zone, as the arrears list), for members with rent.view on the lease;
+   * null for the others. One arrears query for the page's leases.
+   */
+  private async withArrears(tx: Tx, ctx: TenantContext, leases: LeaseSummaryDto[]): Promise<LeaseListItemDto[]> {
+    if (!ctx.permissions.has('rent.view') || leases.length === 0) return leases.map((lease) => ({ ...lease, arrears: null }));
+    const ids = leases.map((lease) => lease.id);
+    const { rows: inScope } = await sql<{ id: string }>`
+      select l.id from leases l join units u on u.id = l.unit_id join properties p on p.id = u.property_id
+       where l.id = any(${ids}::uuid[]) and ${leaseScopeSql(ctx.permissions.get('rent.view')?.scope, ctx)}`.execute(tx);
+    const visible = new Set(inScope.map((row) => row.id));
+    const aggregates = visible.size === 0 ? [] : await arrearsAsOf(tx, ctx, todayIn(await companyTimezone(tx, ctx)), { officeIds: null, leaseIds: [...visible], currencies: null });
+    const minor = await minorUnits(tx, aggregates.map((row) => row.currencyCode));
+    return leases.map((lease) => ({
+      ...lease,
+      arrears: visible.has(lease.id)
+        ? aggregates
+            .filter((row) => row.leaseId === lease.id)
+            .sort((a, b) => (a.currencyCode < b.currencyCode ? -1 : 1))
+            .map((row) => ({ currency: row.currencyCode, outstanding: toMoney(row.outstanding, row.currencyCode, minor.get(row.currencyCode) ?? 2), daysPastDue: row.days }))
+        : null,
+    }));
   }
 
   async get(tx: Tx, ctx: TenantContext, id: string): Promise<LeaseDto> {

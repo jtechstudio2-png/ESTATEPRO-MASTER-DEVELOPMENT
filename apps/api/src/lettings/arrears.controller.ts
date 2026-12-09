@@ -17,6 +17,7 @@ const FILTERS: FilterSpec = {
   leaseId: { type: 'uuid', multi: true },
   currency: { type: 'code', pattern: /^[A-Z]{3}$/, multi: true },
   bucket: { type: 'enum', values: ARREARS_BUCKETS, multi: true },
+  owedIn: { type: 'enum', values: ARREARS_BUCKETS, multi: true },
   nextActionDue: { type: 'boolean' },
 };
 
@@ -48,6 +49,7 @@ export class ArrearsController {
   @ApiQuery({ name: 'filter[leaseId]', required: false })
   @ApiQuery({ name: 'filter[currency]', required: false })
   @ApiQuery({ name: 'filter[bucket]', required: false, description: 'The age of the oldest unpaid charge: 1-30, 31-60, 61-90, 90+' })
+  @ApiQuery({ name: 'filter[owedIn]', required: false, description: 'Leases with money owed in this ageing bucket (the rent dashboard\'s ageing cells): 1-30, 31-60, 61-90, 90+' })
   @ApiQuery({ name: 'filter[nextActionDue]', required: false })
   @ApiOkResponse({ type: ArrearsPageDto })
   async list(@Tenant() ctx: TenantContext, @Query() query: ListQueryInput & { asOf?: unknown }): Promise<ArrearsPageDto> {

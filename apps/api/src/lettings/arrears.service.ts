@@ -12,17 +12,18 @@ import type { Tx } from '../database/database.module.js';
 import { checkPicklistCode } from '../reference/picklists.js';
 import { isRealDate } from './agreements.service.js';
 import { canOnLease, leaseAccess, leaseScopeSql } from './lettings-access.js';
-import type {
-  ArrearsActionBody,
-  ArrearsActionDto,
-  ArrearsPageDto,
-  ArrearsRowDto,
-  ArrearsStepDto,
-  ArrearsStepInput,
-  ClosePlanBody,
-  LeaseArrearsDto,
-  PaymentPlanBody,
-  PaymentPlanDto,
+import {
+  ARREARS_BUCKETS,
+  type ArrearsActionBody,
+  type ArrearsActionDto,
+  type ArrearsPageDto,
+  type ArrearsRowDto,
+  type ArrearsStepDto,
+  type ArrearsStepInput,
+  type ClosePlanBody,
+  type LeaseArrearsDto,
+  type PaymentPlanBody,
+  type PaymentPlanDto,
 } from './receipts.dto.js';
 import { checkAmount, companyTimezone, minorUnits } from './receipts.service.js';
 import { scaled, unscaled } from './rent-math.js';
@@ -38,7 +39,7 @@ export type ArrearsSortField = 'oldestDueDate';
 
 const PLAN_LEASES = ['active', 'periodic', 'notice_given', 'ended'];
 
-interface ArrearsAggregate {
+export interface ArrearsAggregate {
   leaseId: string;
   currencyCode: string;
   outstanding: string;
@@ -72,19 +73,15 @@ export class ArrearsService {
     });
     const bucket = Array.isArray(f['bucket']) ? f['bucket'] : null;
     if (bucket) rows = rows.filter((row) => bucket.includes(bucketOf(row.days)));
+    const owedIn = Array.isArray(f['owedIn']) ? f['owedIn'] : null;
+    if (owedIn) rows = rows.filter((row) => owedIn.some((name) => scaled(bucketAmount(row, name)) > 0n));
     if (f['nextActionDue'] === true && rows.length > 0) {
       const due = await nextActionsDue(tx, rows.map((row) => row.leaseId), asOf);
       rows = rows.filter((row) => due.has(row.leaseId));
     }
 
     const minor = await minorUnits(tx, rows.map((row) => row.currencyCode));
-    const totals = new Map<string, { leases: number; outstanding: bigint }>();
-    for (const row of rows) {
-      const total = totals.get(row.currencyCode) ?? { leases: 0, outstanding: 0n };
-      total.leases += 1;
-      total.outstanding += scaled(row.outstanding);
-      totals.set(row.currencyCode, total);
-    }
+    const totals = totalsByCurrency(rows);
     const direction = query.sort.direction === 'desc' ? -1 : 1;
     rows.sort((a, b) => direction * (a.oldestDue < b.oldestDue ? -1 : a.oldestDue > b.oldestDue ? 1 : a.leaseId < b.leaseId ? -1 : a.leaseId > b.leaseId ? 1 : 0));
     if (query.cursor) {
@@ -98,9 +95,7 @@ export class ArrearsService {
       asOf,
       data: page.map((row) => toRow(row, details.get(row.leaseId)!, minor.get(row.currencyCode) ?? 2)),
       page: { limit: query.limit, nextCursor: rows.length > query.limit && last ? encodeCursor(last.oldestDue, last.leaseId) : null },
-      totals: [...totals.entries()]
-        .sort(([a], [b]) => (a < b ? -1 : 1))
-        .map(([currency, total]) => ({ currency, leases: total.leases, outstanding: toMoney(unscaled(total.outstanding), currency, minor.get(currency) ?? 2) })),
+      totals: totals.map((total) => totalDto(total, minor.get(total.currency) ?? 2)),
     };
   }
 
@@ -336,9 +331,11 @@ export async function checkArrearsSteps(tx: Tx, ctx: TenantContext, steps: Arrea
 /**
  * Overdue balance per lease as of a date: charges posted and due before the
  * date, less what was allocated and adjusted by then. Charges owing now are
- * read from the maintained balances (index rent_charges_open_idx); charges
- * settled since the date are added back from their later allocations and
- * adjustments, so a past date reproduces its figures (AR-1).
+ * read from the maintained balances (the covering index rent_charges_open_idx,
+ * L7); charges settled since the date are added back from their later
+ * allocations and adjustments, and charges waived or cancelled since the date
+ * count as they stood (their closed day, L3-R1), so a past date reproduces
+ * its figures (AR-1, RD-1).
  */
 export async function arrearsAsOf(
   tx: Tx,
@@ -350,6 +347,8 @@ export async function arrearsAsOf(
   const due = filter.includeDue ? sql`true` : sql`c.due_date < ${asOf}::date`;
   const leaseFilter = filter.leaseIds ? sql`and c.lease_id = any(${filter.leaseIds}::uuid[])` : sql``;
   const open = sql`c.allocated_amount <> c.amount + c.tax_amount + c.adjusted_amount`;
+  // Posted at the date: posted now, or waived or cancelled after it (a charge cancelled before posting has no closed day).
+  const live = sql`(c.status = 'posted' or (c.status in ('waived', 'cancelled') and c.closed_on > ${asOf}::date))`;
   // Each charge's amount at the date is what it owes now plus what changed it after the date (allocations
   // added back, adjustments taken off), summed as rows of one union per charge. The later allocations and
   // adjustments reach their charge by its primary key: no join between unindexed intermediate results, whose
@@ -361,17 +360,22 @@ export async function arrearsAsOf(
         from rent_charges c
        where c.company_id = ${ctx.companyId}::uuid and c.status = 'posted' and ${due} and ${open} ${leaseFilter}
       union all
+      -- Waived or cancelled after the date (index rent_charges_closed_idx): owed at the date, less what is allocated now.
+      select c.id, c.lease_id, c.currency_code, c.due_date, c.total_amount + c.adjusted_amount - c.allocated_amount
+        from rent_charges c
+       where c.company_id = ${ctx.companyId}::uuid and c.closed_on > ${asOf}::date and c.status in ('waived', 'cancelled') and ${due} ${leaseFilter}
+      union all
       -- Allocated after the date: owed at the date.
       select c.id, c.lease_id, c.currency_code, c.due_date, a.amount
         from payment_allocations a join rent_charges c on c.company_id = a.company_id and c.id = a.rent_charge_id
        where a.company_id = ${ctx.companyId}::uuid and a.allocated_on > ${asOf}::date
-         and c.status = 'posted' and ${due} ${leaseFilter}
+         and ${live} and ${due} ${leaseFilter}
       union all
       -- Adjusted after the date: not yet adjusted at the date.
       select c.id, c.lease_id, c.currency_code, c.due_date, -j.amount
         from rent_charge_adjustments j join rent_charges c on c.company_id = j.company_id and c.id = j.rent_charge_id
        where j.company_id = ${ctx.companyId}::uuid and j.adjusted_on > ${asOf}::date
-         and c.status = 'posted' and ${due} ${leaseFilter}
+         and ${live} and ${due} ${leaseFilter}
     ),
     dated as (
       select lease_id, currency_code, due_date, sum(amount) as owed from amounts group by id, lease_id, currency_code, due_date
@@ -415,13 +419,60 @@ async function detailsFor(tx: Tx, leaseIds: string[]): Promise<Map<string, Detai
 }
 
 /** Leases whose latest action names a next action due by the date. */
-async function nextActionsDue(tx: Tx, leaseIds: string[], asOf: string): Promise<Set<string>> {
+export async function nextActionsDue(tx: Tx, leaseIds: string[], asOf: string): Promise<Set<string>> {
   const { rows } = await sql<{ leaseId: string }>`
     select la.lease_id as "leaseId" from (
       select distinct on (a.lease_id) a.lease_id, a.next_action_date from arrears_actions a
        where a.lease_id = any(${leaseIds}::uuid[]) order by a.lease_id, a.action_date desc, a.created_at desc) la
      where la.next_action_date <= ${asOf}::date`.execute(tx);
   return new Set(rows.map((row) => row.leaseId));
+}
+
+export interface ArrearsTotals {
+  currency: string;
+  leases: number;
+  outstanding: bigint;
+  /** Amount owed per bucket, and leases with money in it. */
+  buckets: Record<(typeof ARREARS_BUCKETS)[number], { amount: bigint; leases: number }>;
+}
+
+/** Per currency, in currency order: leases, outstanding and each bucket (amounts exact, in scaled units). */
+export function totalsByCurrency(rows: ArrearsAggregate[]): ArrearsTotals[] {
+  const totals = new Map<string, ArrearsTotals>();
+  for (const row of rows) {
+    let total = totals.get(row.currencyCode);
+    if (!total) {
+      total = { currency: row.currencyCode, leases: 0, outstanding: 0n, buckets: Object.fromEntries(ARREARS_BUCKETS.map((name) => [name, { amount: 0n, leases: 0 }])) as ArrearsTotals['buckets'] };
+      totals.set(row.currencyCode, total);
+    }
+    total.leases += 1;
+    total.outstanding += scaled(row.outstanding);
+    for (const name of ARREARS_BUCKETS) {
+      const amount = scaled(bucketAmount(row, name));
+      if (amount > 0n) {
+        total.buckets[name].amount += amount;
+        total.buckets[name].leases += 1;
+      }
+    }
+  }
+  return [...totals.values()].sort((a, b) => (a.currency < b.currency ? -1 : a.currency > b.currency ? 1 : 0));
+}
+
+function totalDto(total: ArrearsTotals, minor: number) {
+  const money = (value: bigint) => toMoney(unscaled(value), total.currency, minor);
+  return {
+    currency: total.currency,
+    leases: total.leases,
+    outstanding: money(total.outstanding),
+    days1To30: money(total.buckets['1-30'].amount),
+    days31To60: money(total.buckets['31-60'].amount),
+    days61To90: money(total.buckets['61-90'].amount),
+    daysOver90: money(total.buckets['90+'].amount),
+  };
+}
+
+function bucketAmount(row: ArrearsAggregate, name: string): string {
+  return name === '1-30' ? row.d30 : name === '31-60' ? row.d60 : name === '61-90' ? row.d90 : row.over;
 }
 
 function bucketOf(days: number): string {

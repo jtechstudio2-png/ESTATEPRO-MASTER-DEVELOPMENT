@@ -9497,6 +9497,55 @@
         ]
       }
     },
+    "/api/v1/dashboards/rent": {
+      "get": {
+        "operationId": "Dashboards_rent",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "asOf",
+            "required": false,
+            "in": "query",
+            "description": "Default: today (the office's, else the company's time zone). A past date reproduces its arrears",
+            "schema": {}
+          },
+          {
+            "name": "officeId",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RentDashboardDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Rent dashboard (RD-1): arrears ageing as of a date, rent due, leases ending, cheques, deposits, receipts to allocate, reviews, arrears actions",
+        "tags": [
+          "Dashboards"
+        ]
+      }
+    },
     "/api/v1/contacts/exports": {
       "post": {
         "operationId": "Exports_contacts",
@@ -13013,6 +13062,13 @@
             "schema": {}
           },
           {
+            "name": "filter[unitId]",
+            "required": false,
+            "in": "query",
+            "description": "Agreements covering the unit: for the unit itself or its whole property",
+            "schema": {}
+          },
+          {
             "name": "filter[propertyId]",
             "required": false,
             "in": "query",
@@ -13420,6 +13476,32 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "filter[depositProtectionDeadline][lte]",
+            "required": false,
+            "in": "query",
+            "description": "Leases whose deposit (expected or held) must be protected by this day (RD-1)",
+            "schema": {}
+          },
+          {
+            "name": "filter[depositProtectionDeadline][gte]",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "filter[rentReviewDate][lte]",
+            "required": false,
+            "in": "query",
+            "description": "Leases with a rent review scheduled or proposed by this day (RD-1)",
+            "schema": {}
+          },
+          {
+            "name": "filter[rentReviewDate][gte]",
+            "required": false,
+            "in": "query",
+            "schema": {}
           },
           {
             "name": "filter[endDate][lte]",
@@ -15747,6 +15829,13 @@
             "schema": {}
           },
           {
+            "name": "filter[officeId]",
+            "required": false,
+            "in": "query",
+            "description": "The office of the receipt's lease (receipts not matched to a lease have none)",
+            "schema": {}
+          },
+          {
             "name": "filter[currency]",
             "required": false,
             "in": "query",
@@ -16349,6 +16438,13 @@
             "name": "filter[nextActionDue]",
             "required": false,
             "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "filter[owedIn]",
+            "required": false,
+            "in": "query",
+            "description": "Leases with money owed in this ageing bucket (the rent dashboard's ageing cells): 1-30, 31-60, 61-90, 90+",
             "schema": {}
           },
           {
@@ -30921,6 +31017,288 @@
           "myLeadsByStatus"
         ]
       },
+      "RentAgeingCellDto": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "description": "Owed on charges in this ageing bucket",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MoneyDto"
+              }
+            ]
+          },
+          "leases": {
+            "type": "number",
+            "description": "Leases with money owed in this bucket (GET /arrears?filter[owedIn]=…)"
+          }
+        },
+        "required": [
+          "amount",
+          "leases"
+        ]
+      },
+      "RentAgeingRowDto": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "days1To30": {
+            "$ref": "#/components/schemas/RentAgeingCellDto"
+          },
+          "days31To60": {
+            "$ref": "#/components/schemas/RentAgeingCellDto"
+          },
+          "days61To90": {
+            "$ref": "#/components/schemas/RentAgeingCellDto"
+          },
+          "daysOver90": {
+            "$ref": "#/components/schemas/RentAgeingCellDto"
+          },
+          "outstanding": {
+            "$ref": "#/components/schemas/MoneyDto"
+          },
+          "leases": {
+            "type": "number",
+            "description": "Leases in arrears in this currency"
+          }
+        },
+        "required": [
+          "currency",
+          "days1To30",
+          "days31To60",
+          "days61To90",
+          "daysOver90",
+          "outstanding",
+          "leases"
+        ]
+      },
+      "RentDueRowDto": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "charges": {
+            "type": "number"
+          },
+          "amount": {
+            "description": "The charges' amounts after adjustments",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MoneyDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "currency",
+          "charges",
+          "amount"
+        ]
+      },
+      "RentDueDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "First day (the as-of date)"
+          },
+          "to": {
+            "type": "string",
+            "description": "Last day (the as-of date plus 6)"
+          },
+          "currencies": {
+            "description": "Posted charges due in the 7 days, per currency",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RentDueRowDto"
+            }
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "currencies"
+        ]
+      },
+      "LeasesEndingDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "Ending dates counted from this day"
+          },
+          "to30": {
+            "type": "string",
+            "description": "Last day of the first window (the as-of date plus 30)"
+          },
+          "to60": {
+            "type": "string"
+          },
+          "to90": {
+            "type": "string"
+          },
+          "within30": {
+            "type": "number",
+            "description": "Active or under notice, ending within 30 days"
+          },
+          "within30NoDecision": {
+            "type": "number",
+            "description": "Of those, no renewal decision (renewal status not due or pending decision)"
+          },
+          "within31To60": {
+            "type": "number"
+          },
+          "within61To90": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "from",
+          "to30",
+          "to60",
+          "to90",
+          "within30",
+          "within30NoDecision",
+          "within31To60",
+          "within61To90"
+        ]
+      },
+      "RentDueByCountDto": {
+        "type": "object",
+        "properties": {
+          "dueBy": {
+            "type": "string",
+            "description": "Due by this day (inclusive), overdue ones included"
+          },
+          "count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "dueBy",
+          "count"
+        ]
+      },
+      "UnallocatedRowDto": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "receipts": {
+            "type": "number"
+          },
+          "amount": {
+            "description": "Received and not yet allocated",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MoneyDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "currency",
+          "receipts",
+          "amount"
+        ]
+      },
+      "RentDashboardDto": {
+        "type": "object",
+        "properties": {
+          "asOf": {
+            "type": "string",
+            "description": "The as-of date: arrears are as they stood at its end; the other panels are counted from it"
+          },
+          "timezone": {
+            "type": "string",
+            "description": "IANA time zone of \"today\" (the office chosen, else the company)"
+          },
+          "office": {
+            "description": "Office filter, or null for everything in your scope",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefLabelDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "arrears": {
+            "description": "Arrears ageing per currency, never summed across currencies",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RentAgeingRowDto"
+            }
+          },
+          "dueNext7Days": {
+            "$ref": "#/components/schemas/RentDueDto"
+          },
+          "leasesEnding": {
+            "$ref": "#/components/schemas/LeasesEndingDto"
+          },
+          "chequesToBank": {
+            "description": "Post-dated cheques (pending) to bank within 3 days",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RentDueByCountDto"
+              }
+            ]
+          },
+          "depositsToProtect": {
+            "description": "Leases whose deposit (expected or held) must be protected within 7 days. Null when no deposit in your scope has a protection deadline (no reviewed or entered deadline, P7-D11)",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RentDueByCountDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unallocatedReceipts": {
+            "description": "Cleared receipts with money not yet allocated, per currency",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UnallocatedRowDto"
+            }
+          },
+          "rentReviewsDue": {
+            "description": "Leases with a rent review scheduled or proposed within 60 days",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RentDueByCountDto"
+              }
+            ]
+          },
+          "arrearsActionsDue": {
+            "type": "number",
+            "description": "Leases in arrears whose latest arrears action names a next action due by the as-of date"
+          }
+        },
+        "required": [
+          "asOf",
+          "timezone",
+          "office",
+          "generatedAt",
+          "arrears",
+          "dueNext7Days",
+          "leasesEnding",
+          "chequesToBank",
+          "depositsToProtect",
+          "unallocatedReceipts",
+          "rentReviewsDue",
+          "arrearsActionsDue"
+        ]
+      },
       "ContactExportBody": {
         "type": "object",
         "properties": {
@@ -35105,7 +35483,32 @@
           "endDate"
         ]
       },
-      "LeaseSummaryDto": {
+      "LeaseArrearsLineDto": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "outstanding": {
+            "description": "Owed on charges past due, today (company time zone)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MoneyDto"
+              }
+            ]
+          },
+          "daysPastDue": {
+            "type": "number",
+            "description": "Days since the oldest unpaid due date"
+          }
+        },
+        "required": [
+          "currency",
+          "outstanding",
+          "daysPastDue"
+        ]
+      },
+      "LeaseListItemDto": {
         "type": "object",
         "properties": {
           "id": {
@@ -35179,6 +35582,16 @@
           "updatedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "arrears": {
+            "description": "LS-1 arrears line, per currency (empty when nothing is past due). Null without rent.view or outside its scope for this lease",
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/LeaseArrearsLineDto"
+            }
           }
         },
         "required": [
@@ -35194,7 +35607,8 @@
           "startDate",
           "endDate",
           "renewalStatus",
-          "updatedAt"
+          "updatedAt",
+          "arrears"
         ]
       },
       "LeasePageDto": {
@@ -35203,7 +35617,7 @@
           "data": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/LeaseSummaryDto"
+              "$ref": "#/components/schemas/LeaseListItemDto"
             }
           },
           "page": {
@@ -38077,12 +38491,33 @@
           },
           "outstanding": {
             "$ref": "#/components/schemas/MoneyDto"
+          },
+          "days1To30": {
+            "description": "Owed on charges 1 to 30 days past due",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MoneyDto"
+              }
+            ]
+          },
+          "days31To60": {
+            "$ref": "#/components/schemas/MoneyDto"
+          },
+          "days61To90": {
+            "$ref": "#/components/schemas/MoneyDto"
+          },
+          "daysOver90": {
+            "$ref": "#/components/schemas/MoneyDto"
           }
         },
         "required": [
           "currency",
           "leases",
-          "outstanding"
+          "outstanding",
+          "days1To30",
+          "days31To60",
+          "days61To90",
+          "daysOver90"
         ]
       },
       "ArrearsPageDto": {

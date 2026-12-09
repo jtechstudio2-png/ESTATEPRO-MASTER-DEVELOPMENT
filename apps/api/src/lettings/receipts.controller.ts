@@ -43,6 +43,7 @@ const FILTERS: FilterSpec = {
   payerContactId: { type: 'uuid', multi: true },
   bankAccountId: { type: 'uuid', multi: true },
   currency: { type: 'code', pattern: /^[A-Z]{3}$/, multi: true },
+  officeId: { type: 'uuid', multi: true },
   unallocated: { type: 'boolean' },
   receivedOn: { type: 'range', pattern: DATE },
   instrumentDate: { type: 'range', pattern: DATE },
@@ -138,6 +139,7 @@ export class ReceiptsController {
   @ApiQuery({ name: 'filter[payerContactId]', required: false })
   @ApiQuery({ name: 'filter[bankAccountId]', required: false })
   @ApiQuery({ name: 'filter[currency]', required: false })
+  @ApiQuery({ name: 'filter[officeId]', required: false, description: 'The office of the receipt\'s lease (receipts not matched to a lease have none)' })
   @ApiQuery({ name: 'filter[unallocated]', required: false, description: 'Cleared receipts with money not yet allocated (RP-5)' })
   @ApiQuery({ name: 'filter[receivedOn][gte]', required: false })
   @ApiQuery({ name: 'filter[receivedOn][lte]', required: false })
