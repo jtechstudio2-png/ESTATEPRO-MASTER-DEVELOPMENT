@@ -483,7 +483,7 @@ function ItemTable({ record, onPhoto }: { record: InspectionDto; onPhoto?: ((ite
   const compare = record.moveIn !== null;
   if (record.items.length === 0) return null;
   return (
-    <div className={styles.tableWrap}>
+    <div className={styles.tableWrap} role="region" aria-label={t('items', { count: record.items.length })} tabIndex={0}>
       <table className={styles.money}>
         <caption className="ep-visually-hidden">{t('items', { count: record.items.length })}</caption>
         <thead>

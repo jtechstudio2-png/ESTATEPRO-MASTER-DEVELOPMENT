@@ -26,8 +26,9 @@ import { useFormat } from '@/lib/hooks/format';
 import { useListParams } from '@/lib/hooks/list-params';
 import { usePagedList } from '@/lib/hooks/paged-list';
 import { addDays, CHEQUE_WINDOW_DAYS, chequesQuery, compareAmounts, isAmount, scaled, sumTyped, unallocatedQuery } from '@/lib/lettings';
+import { useNarrow } from '@/components/sales/use-sales';
 
-import { AmountField, BankAccountSelect, LeaseSearch, PicklistSelect, useAmountError, usePicklistLabel, useToday } from './fields';
+import { AmountField, BankAccountSelect, LargerScreenNotice, LeaseSearch, PicklistSelect, useAmountError, usePicklistLabel, useToday } from './fields';
 import { PAYMENT_STATUSES, PaymentStatusLabel } from './labels';
 import styles from './lettings.module.css';
 import { useBankAccounts, useLease, useMinorUnits, usePayment } from './use-lettings';
@@ -327,6 +328,8 @@ function AllocationPanel({ payment }: { payment: PaymentDto }) {
   const [amounts, setAmounts] = useState<Record<string, string> | null>(null);
   const [on, setOn] = useState(today);
   const allocate = can('payment.allocate') && !readOnly && payment.status === 'cleared';
+  // W7-D3: allocation on a tablet or computer only.
+  const narrow = useNarrow();
   if (view.isPending) return <Skeleton />;
   if (view.isError) return <ErrorNotice error={view.error} onRetry={() => void view.refetch()} />;
   const data = view.data;
@@ -349,7 +352,7 @@ function AllocationPanel({ payment }: { payment: PaymentDto }) {
       {data.allocations.length === 0 ? (
         <p>{t('noAllocations')}</p>
       ) : (
-        <div className={styles.tableWrap}>
+        <div className={styles.tableWrap} role="region" aria-label={t('allocations')} tabIndex={0}>
           <table className={styles.money}>
             <caption className="ep-visually-hidden">{t('allocations')}</caption>
             <thead>
@@ -375,14 +378,16 @@ function AllocationPanel({ payment }: { payment: PaymentDto }) {
                   <td className={styles.num}>
                     <MoneyText money={allocation.amount} />
                   </td>
-                  <td>{can('payment.allocate') && !readOnly && !allocation.reversed && !allocation.reversalOfId ? <ReverseAllocation paymentId={payment.id} allocationId={allocation.id} description={allocation.chargeDescription} /> : null}</td>
+                  <td>{can('payment.allocate') && !readOnly && !narrow && !allocation.reversed && !allocation.reversalOfId ? <ReverseAllocation paymentId={payment.id} allocationId={allocation.id} description={allocation.chargeDescription} /> : null}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       )}
-      {allocate && scaled(payment.unallocated.amount) > 0n ? (
+      {allocate && narrow && scaled(payment.unallocated.amount) > 0n ? (
+        <LargerScreenNotice task="allocate" />
+      ) : allocate && scaled(payment.unallocated.amount) > 0n ? (
         data.suggestion.length === 0 ? (
           <p>{payment.lease ? t('nothingOwed') : t('noLeaseToAllocate')}</p>
         ) : (

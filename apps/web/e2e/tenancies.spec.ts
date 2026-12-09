@@ -1,13 +1,17 @@
 import type { Browser, Page } from '@playwright/test';
 
 import { expect, expectAccessible, signIn, test } from './support/fixtures';
-import { createLettingsData, type LettingsData } from './support/lettings-data';
+import { createLettingsData, type LettingsData, setUserLocale, userLocale } from './support/lettings-data';
 
 /**
  * Phase 7 L6: lettings screens, portal screens, printable reports and
  * receipts. Every screen passes axe (WCAG 2.1 A/AA) at desktop width and at
  * 320 px with no sideways scroll, in English and in Arabic (right to left);
  * the portals are driven as their users would, from the invitation link.
+ *
+ * The file is named to run last (one worker, files in name order): its data
+ * adds a property and contacts to Accra, which the property, map and other
+ * specs count.
  */
 let data: LettingsData;
 
@@ -106,6 +110,27 @@ test.describe('L6 lettings screens (staff)', () => {
     await page.goto(`/rent/receipts/${data.payment.id}/print`);
     await expect(page.getByRole('heading', { level: 1 })).toContainText(data.payment.reference);
     await expect(page.getByText(/4,500\.00/).first()).toBeVisible();
+
+    // X-C3: the tenant's rent balance on the contact record; X-U1: the unit's current lease on the property.
+    await page.goto(`/contacts/${data.tenant.id}/lettings`);
+    await expect(page.getByRole('heading', { name: 'Rent balance' })).toBeVisible();
+    await expect(page.getByText(/^Owes /)).toBeVisible();
+    await expect(page.getByText('1 lease as tenant or guarantor')).toBeVisible();
+    await page.goto(`/properties/${data.property.id}/leases`);
+    const occupancy = page.getByRole('table', { name: 'Units and current leases' });
+    await expect(occupancy.getByRole('link', { name: data.lease.reference })).toBeVisible();
+    await expect(occupancy.getByText('Yaw Adjei')).toBeVisible();
+
+    // W7-D3: on a phone the ledger reads, and corrections are left to a larger screen.
+    await page.setViewportSize({ width: 320, height: 900 });
+    await page.goto(`/leases/${data.lease.id}?tab=ledger`);
+    await settled(page);
+    await expect(page.getByText('Open on a larger screen')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Adjust' })).toHaveCount(0);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.reload();
+    await settled(page);
+    await expect(page.getByRole('button', { name: 'Adjust' }).first()).toBeVisible();
   });
 
   test('every lettings screen is right to left in Arabic and passes axe', async ({ page, state }) => {
@@ -115,6 +140,32 @@ test.describe('L6 lettings screens (staff)', () => {
       ['/agreements', '/agreements/new', '/leases', '/leases/new', '/renewals', '/inspections', '/rent/arrears', '/rent/charges', '/rent/receipts', '/rent/to-allocate', '/rent/cheques', '/rent/imports', '/settings/lettings'],
       { rtl: true },
     );
+  });
+
+  test('the Accra lettings records are right to left in Arabic and pass axe', async ({ page, state }) => {
+    // The property manager reads Arabic for this test only; the records are the Accra ones.
+    const before = await userLocale(state, state.users.manager.email);
+    await setUserLocale(state, state.users.manager.email, 'ar');
+    try {
+      await signIn(page, state.users.manager.email, { company: state.companies.accra.name });
+      const lease = `/leases/${data.lease.id}`;
+      await sweep(
+        page,
+        [
+          `/agreements/${data.agreement.id}`,
+          lease,
+          ...['parties', 'ledger', 'reviews', 'deposit', 'inspections', 'arrears', 'documents', 'activity'].map((tab) => `${lease}?tab=${tab}`),
+          `/inspections/${data.inspection.id}`,
+          `/rent/receipts/${data.payment.id}`,
+          `/rent/receipts/${data.payment.id}/print`,
+          `/contacts/${data.tenant.id}/lettings`,
+          `/properties/${data.property.id}/leases`,
+        ],
+        { rtl: true },
+      );
+    } finally {
+      await setUserLocale(state, state.users.manager.email, before);
+    }
   });
 });
 

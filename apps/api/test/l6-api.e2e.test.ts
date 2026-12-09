@@ -188,6 +188,44 @@ describe('L6: bank accounts, ledger entry parts and the ledger export', () => {
       await as('owner').post(`/api/v1/exports/${res.body.id}/download`).expect(403);
     });
   });
+  describe('contact rent balance (X-C3)', () => {
+    it('sums the ledgers of the leases the contact is liable for, per currency, within the member scope', async () => {
+      const first = await pastLease();
+      const june = (await as('owner').get(`/api/v1/rent-charges?filter[leaseId]=${first.id}`).expect(200)).body.data.find((c: Body) => c.dueDate === '2026-06-01');
+      const paid = await as('accountant').post('/api/v1/payments', { payerContactId: first.tenantId, leaseId: first.id, bankAccountId: accounts['client'], methodCode: 'cash', amount: ghs('1000.00'), receivedOn: '2026-08-05' }).expect(201);
+      await as('accountant').post(`/api/v1/payments/${paid.body.id}/allocations`, { allocatedOn: '2026-08-05', lines: [{ rentChargeId: june.id, amount: ghs('1000.00') }] }).expect(201);
+      await as('owner').post(`/api/v1/rent-charges/${june.id}/adjustments`, { direction: 'credit', amount: ghs('200.00'), adjustedOn: '2026-08-06', reason: 'Agreed reduction', approvedBy: company.ownerMembershipId }).expect(201);
+      // The tenant also guarantees a second lease; an occupant of it owes nothing.
+      const second = await pastLease();
+      const occupant = await contact();
+      await fx.db.insertInto('leaseParties').values([
+        { companyId: company.companyId, leaseId: second.id, contactId: first.tenantId, partyRole: 'guarantor' },
+        { companyId: company.companyId, leaseId: second.id, contactId: occupant.id, partyRole: 'occupant' },
+      ]).execute();
+      await fx.db.updateTable('contacts').set({ officeId: company.officeId }).where('id', 'in', [first.tenantId, occupant.id]).execute();
+
+      const ledger = async (id: string) => ((await as('owner').get(`/api/v1/leases/${id}/ledger`).expect(200)).body.entries as Body[]).at(-1)!.balance as { amount: string };
+      expect(await ledger(first.id)).toEqual(ghs('7800.00'));
+      expect(await ledger(second.id)).toEqual(ghs('9000.00'));
+
+      const res = (await as('pm').get(`/api/v1/contacts/${first.tenantId}/rent-balance`).expect(200)).body;
+      expect(res).toEqual({ contactId: first.tenantId, balances: [{ currency: 'GHS', balance: ghs('16800.00'), leases: 2 }] });
+      expect((await as('accountant').get(`/api/v1/contacts/${first.tenantId}/rent-balance`).expect(200)).body.balances).toEqual(res.balances);
+      expect((await as('owner').get(`/api/v1/contacts/${occupant.id}/rent-balance`).expect(200)).body.balances).toEqual([]);
+      // A landlord is not liable for rent.
+      expect((await as('owner').get(`/api/v1/contacts/${first.landlordId}/rent-balance`).expect(200)).body.balances).toEqual([]);
+
+      // Contact scope: another office does not find the contact; with the contact in its office, the leases stay outside its rent scope.
+      await as('pmB').get(`/api/v1/contacts/${first.tenantId}/rent-balance`).expect(404);
+      await fx.db.updateTable('contacts').set({ officeId: officeB.id }).where('id', '=', first.tenantId).execute();
+      expect((await as('pmB').get(`/api/v1/contacts/${first.tenantId}/rent-balance`).expect(200)).body.balances).toEqual([]);
+      await as('agent').get(`/api/v1/contacts/${first.tenantId}/rent-balance`).expect(403);
+      await as('otherOwner').get(`/api/v1/contacts/${first.tenantId}/rent-balance`).expect(404);
+      await as('owner').get(`/api/v1/contacts/${randomUUID()}/rent-balance`).expect(404);
+      await as('owner').get('/api/v1/contacts/not-a-uuid/rent-balance').expect(404);
+    });
+  });
+
   describe('history of leases and agreements (MA-2, LS-3)', () => {
     it('reads the audit trail newest first, in scope only', async () => {
       const lease = await pastLease();

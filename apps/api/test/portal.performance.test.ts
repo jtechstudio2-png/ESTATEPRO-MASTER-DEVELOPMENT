@@ -231,6 +231,8 @@ describe('portal performance (20,000 leases, 2,400 portal members)', () => {
       await time('staff-contacts', () => get('owner', '/api/v1/contacts?limit=50'));
       await time('staff-access', () => get('pm', `/api/v1/contacts/${row.contactId}/portal-access`));
       await time('staff-landlord-access', () => get('pm', `/api/v1/contacts/${row.landlordId}/portal-access`));
+      // L6 contact Rent panel (X-C3): the tenant's balance across their leases.
+      await time('staff-rent-balance', () => get('owner', `/api/v1/contacts/${row.contactId}/rent-balance`));
     }
 
     const sorted = [...samples].sort((a, b) => a - b);

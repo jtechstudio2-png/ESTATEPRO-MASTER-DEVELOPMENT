@@ -22,8 +22,9 @@ import { bff } from '@/lib/bff';
 import { useFormat } from '@/lib/hooks/format';
 import { useListParams } from '@/lib/hooks/list-params';
 import { usePagedList } from '@/lib/hooks/paged-list';
+import { useNarrow } from '@/components/sales/use-sales';
 
-import { BankAccountSelect, DocumentUploader, LeaseSearch, PicklistSelect, usePicklistLabel } from './fields';
+import { BankAccountSelect, DocumentUploader, LargerScreenNotice, LeaseSearch, PicklistSelect, usePicklistLabel } from './fields';
 import { CHARGE_STATUSES, CHARGE_TYPES, ChargeStatusLabel } from './labels';
 import styles from './lettings.module.css';
 import { useBankAccounts, useLettingsSettings } from './use-lettings';
@@ -137,6 +138,8 @@ export function BankImport() {
   const [choices, setChoices] = useState<Record<number, { payer: ContactSummaryDto | null; lease: { id: string; label: string } | null }>>({});
   const accountName = accounts.data?.data.find((entry) => entry.id === account)?.name ?? '';
   const allowed = can('payment.record') && !readOnly;
+  // W7-D3: bank import on a tablet or computer only.
+  const narrow = useNarrow();
 
   const check = (documentId: string) =>
     void action.run(() => bff<PaymentImportDto>('payments/imports', { method: 'POST', body: { bankAccountId: account!, documentId } }), t('fileChecked'), (result) => {
@@ -169,6 +172,8 @@ export function BankImport() {
         <FormProblem error={action.error} fields={{}} />
         {!allowed ? (
           <p>{t('importNotAllowed')}</p>
+        ) : narrow ? (
+          <LargerScreenNotice task="import" />
         ) : checked === null ? (
           <>
             <BankAccountSelect label={t('bankAccount')} value={account} onChange={setAccount} isRequired />
@@ -219,7 +224,7 @@ function ImportReview({
         {t('importSummary', { lines: summary.lines, matched: summary.matched, unmatched: summary.unmatched, duplicate: summary.duplicate, error: summary.error })}
         {record.status === 'committed' ? ` ${t('importedSummary', { imported: summary.imported, queued: summary.queued })}` : ''}
       </p>
-      <div className={styles.tableWrap}>
+      <div className={styles.tableWrap} role="region" aria-label={t('importLines')} tabIndex={0}>
         <table className={styles.money}>
           <caption className="ep-visually-hidden">{t('importLines')}</caption>
           <thead>
@@ -459,7 +464,7 @@ function SettingsForm({ current, title }: { current: LettingsSettingsDto; title:
               <li key={step.key}>
                 <fieldset className={styles.choice}>
                   <legend>{t('stepNumber', { number: index + 1 })}</legend>
-                  <PicklistSelect listKey="arrears_action" label={t('action')} value={step.actionCode} onChange={(value) => setSteps(steps.map((other) => (other.key === step.key ? { ...other, actionCode: value } : other)))} isRequired />
+                  <PicklistSelect listKey="arrears_action" label={t('action')} value={step.actionCode} onChange={(value) => setSteps(steps.map((other) => (other.key === step.key ? { ...other, actionCode: value } : other)))} isRequired isDisabled={!editable} />
                   <TextField
                     label={t('afterDays')}
                     type="number"
@@ -490,7 +495,7 @@ function SettingsForm({ current, title }: { current: LettingsSettingsDto; title:
           {instructions.map((entry, index) => (
             <fieldset key={entry.key} className={styles.choice}>
               <legend>{t('instructionNumber', { number: index + 1 })}</legend>
-              <BankAccountSelect label={t('bankAccount')} purpose="client_money" value={entry.bankAccountId} onChange={(value) => setInstructions(instructions.map((other) => (other.key === entry.key ? { ...other, bankAccountId: value } : other)))} isRequired error={errors[`paymentInstructions[${index}].bankAccountId`]} />
+              <BankAccountSelect label={t('bankAccount')} purpose="client_money" value={entry.bankAccountId} onChange={(value) => setInstructions(instructions.map((other) => (other.key === entry.key ? { ...other, bankAccountId: value } : other)))} isRequired isDisabled={!editable} error={errors[`paymentInstructions[${index}].bankAccountId`]} />
               <TextField
                 label={t('instructionText')}
                 value={entry.text}

@@ -716,5 +716,16 @@
     "isPrimary": "المستأجر الرئيسي",
     "status": "الحالة"
   },
-  "ends": "ينتهي في"
+  "ends": "ينتهي في",
+  "occupancyTitle": "الوحدات وعقود الإيجار الحالية",
+  "occupancy": "الإشغال",
+  "noUnits": "لا توجد وحدات في هذا العقار.",
+  "noCurrentLease": "لا يوجد عقد إيجار حالي",
+  "currentLease": "عقد الإيجار الحالي",
+  "rentBalanceTitle": "رصيد الإيجار",
+  "noRentBalance": "ليس مستأجرًا أو ضامنًا في أي عقد إيجار يمكنك رؤيته.",
+  "owes": "مستحق عليه {amount}",
+  "inCredit": "رصيد دائن {amount}",
+  "nothingOwed": "لا شيء مستحق",
+  "rentBalanceLeases": "{count, plural, zero {لا عقود} one {عقد واحد} two {عقدان} few {# عقود} many {# عقدًا} other {# عقد}} بصفة مستأجر أو ضامن"
 }

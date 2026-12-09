@@ -48,7 +48,7 @@ export function ReviewsTab({ lease }: { lease: LeaseDto }) {
           {t('noReviewsDetail')}
         </EmptyState>
       ) : (
-        <div className={styles.tableWrap}>
+        <div className={styles.tableWrap} role="region" aria-label={t('reviewsTitle')} tabIndex={0}>
           <table className={styles.money}>
             <caption className="ep-visually-hidden">{t('reviewsTitle')}</caption>
             <thead>

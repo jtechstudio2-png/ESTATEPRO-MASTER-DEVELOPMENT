@@ -11,6 +11,7 @@ import { AgreementsService } from './agreements.service.js';
 import { ArrearsController } from './arrears.controller.js';
 import { ArrearsService } from './arrears.service.js';
 import { BankAccountsController, BankAccountsService } from './bank-accounts.js';
+import { ContactBalanceController, ContactBalanceService } from './contact-balance.js';
 import { BankImportService } from './bank-import.service.js';
 import { ChargesService } from './charges.service.js';
 import { DepositsController } from './deposits.controller.js';
@@ -48,6 +49,7 @@ import { RentReviewsService } from './rent-reviews.service.js';
     DepositsController,
     InspectionsController,
     BankAccountsController,
+    ContactBalanceController,
     LettingsHistoryController,
   ],
   providers: [
@@ -64,6 +66,7 @@ import { RentReviewsService } from './rent-reviews.service.js';
     LeaseEndingService,
     InspectionsService,
     BankAccountsService,
+    ContactBalanceService,
     IdempotencyService,
   ],
 })

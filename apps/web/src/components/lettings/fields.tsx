@@ -83,6 +83,7 @@ export function BankAccountSelect({
   onChange,
   error,
   isRequired,
+  isDisabled,
   id,
 }: {
   label: ReactNode;
@@ -92,6 +93,7 @@ export function BankAccountSelect({
   onChange: (id: string) => void;
   error?: string | undefined;
   isRequired?: boolean;
+  isDisabled?: boolean;
   id?: string;
 }) {
   const t = useTranslations('lettings');
@@ -104,6 +106,7 @@ export function BankAccountSelect({
       onChange={onChange}
       error={error ?? (accounts.isSuccess && rows.length === 0 ? t('noBankAccounts') : undefined)}
       isRequired={isRequired ?? false}
+      isDisabled={isDisabled ?? false}
       placeholder={accounts.isPending ? t('loading') : t('choose')}
       options={rows.map((account) => ({
         id: account.id,
@@ -122,6 +125,7 @@ export function PicklistSelect({
   onChange,
   error,
   isRequired,
+  isDisabled,
   countryCode,
   id,
 }: {
@@ -131,6 +135,7 @@ export function PicklistSelect({
   onChange: (code: string) => void;
   error?: string | undefined;
   isRequired?: boolean;
+  isDisabled?: boolean;
   countryCode?: string;
   id?: string;
 }) {
@@ -143,6 +148,7 @@ export function PicklistSelect({
       onChange={onChange}
       error={error}
       isRequired={isRequired ?? false}
+      isDisabled={isDisabled ?? false}
       placeholder={list.isPending ? t('loading') : t('choose')}
       options={(list.data?.data ?? []).map((entry) => ({ id: entry.code, label: entry.label }))}
       {...(id ? { id } : {})}
@@ -341,6 +347,19 @@ export async function openDocument(documentId: string): Promise<void> {
 }
 
 /** Today in the member's time zone, for date defaults. */
+/**
+ * W7-D3: on a phone, allocation, bank import and charge corrections are not
+ * offered; the screen says where to do them instead.
+ */
+export function LargerScreenNotice({ task }: { task: 'allocate' | 'import' | 'correct' }) {
+  const t = useTranslations('rent');
+  return (
+    <Notice tone="info" title={t('largerScreen')}>
+      {t(`largerScreenDetail.${task}`)}
+    </Notice>
+  );
+}
+
 export function useToday(): string {
   return todayIn(useFormat().timeZone);
 }

@@ -4160,6 +4160,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/contacts/{contactId}/rent-balance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The contact's rent balance per currency across the leases the member may see (X-C3) */
+        get: operations["ContactBalance_balances"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/leases/{leaseId}/history": {
         parameters: {
             query?: never;
@@ -10148,6 +10165,18 @@ export interface components {
             /** @description Ledger as of this date (default: today in the property time zone) */
             asOf?: string;
         };
+        ContactRentBalanceDto: {
+            currency: string;
+            /** @description Charges posted and due today or earlier, with their adjustments, less allocated receipts: the running balance of the lease ledgers (RL-1). Negative is in credit */
+            balance: components["schemas"]["MoneyDto"];
+            /** @description Leases in this currency where the contact is a tenant, co-tenant or guarantor */
+            leases: number;
+        };
+        ContactRentBalancesDto: {
+            contactId: string;
+            /** @description One line per currency; amounts in different currencies are never added together (ADR-003) */
+            balances: components["schemas"]["ContactRentBalanceDto"][];
+        };
         PortalCompanyDto: {
             id: string;
             name: string;
@@ -10963,6 +10992,8 @@ export type CancelInspectionBody = components['schemas']['CancelInspectionBody']
 export type BankAccountSummaryDto = components['schemas']['BankAccountSummaryDto'];
 export type BankAccountListDto = components['schemas']['BankAccountListDto'];
 export type LedgerExportBody = components['schemas']['LedgerExportBody'];
+export type ContactRentBalanceDto = components['schemas']['ContactRentBalanceDto'];
+export type ContactRentBalancesDto = components['schemas']['ContactRentBalancesDto'];
 export type PortalCompanyDto = components['schemas']['PortalCompanyDto'];
 export type PortalContactDto = components['schemas']['PortalContactDto'];
 export type PortalMeDto = components['schemas']['PortalMeDto'];
@@ -19005,6 +19036,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExportJobDto"];
+                };
+            };
+        };
+    };
+    ContactBalance_balances: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                contactId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactRentBalancesDto"];
                 };
             };
         };

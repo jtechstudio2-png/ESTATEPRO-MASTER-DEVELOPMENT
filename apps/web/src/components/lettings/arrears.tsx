@@ -133,7 +133,7 @@ export function ArrearsTab({ lease }: { lease: LeaseDto }) {
                   </>
                 ) : null}
               </p>
-              <div className={styles.tableWrap}>
+              <div className={styles.tableWrap} role="region" aria-label={t('instalments')} tabIndex={0}>
                 <table className={styles.money}>
                   <caption className="ep-visually-hidden">{t('instalments')}</caption>
                   <thead>
@@ -279,7 +279,7 @@ function PlanDialog({ lease, arrears, onClose }: { lease: LeaseDto; arrears: Lea
       <TextField label={t('instalmentCount')} type="number" value={count} onChange={setCount} isRequired min="1" max={String(MAX_INSTALMENTS)} error={countValid ? undefined : t('instalmentCountInvalid', { max: MAX_INSTALMENTS })} />
       <TextField label={t('firstDueDate')} type="date" value={first} onChange={setFirst} isRequired min={today} />
       {preview.length > 0 ? (
-        <div className={styles.tableWrap}>
+        <div className={styles.tableWrap} role="region" aria-label={t('instalments')} tabIndex={0}>
           <table className={styles.money}>
             <caption>{t('instalments')}</caption>
             <thead>

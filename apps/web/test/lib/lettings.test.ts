@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import type { LeaseSummaryDto } from '@/lib/api-schema';
+
+import { balanceKey, currentLeaseByUnit } from '@/components/lettings/record-tabs';
 import { buildNavigation, buildQuickCreate } from '@/components/shell/navigation';
 import {
   addDays,
@@ -158,5 +161,24 @@ describe('lettings navigation (SH-1, SH-3)', () => {
     expect(buildQuickCreate(can('property_manager')).map((item) => item.id)).toEqual(['lease', 'receipt']);
     expect(buildQuickCreate(can('accountant')).map((item) => item.id)).toEqual(['receipt']);
     expect(buildQuickCreate(can('inspector'))).toEqual([]);
+  });
+});
+
+describe('record panels (X-C3, X-U1)', () => {
+  const lease = (id: string, unitId: string, status: string) =>
+    ({ id, status, unit: { id: unitId, name: unitId }, property: { id: 'p', name: 'p' } }) as unknown as LeaseSummaryDto;
+
+  it('takes the live lease of each unit as its current lease', () => {
+    const current = currentLeaseByUnit([lease('a', 'u1', 'active'), lease('b', 'u2', 'ended'), lease('c', 'u2', 'notice_given'), lease('d', 'u3', 'draft'), lease('e', 'u1', 'periodic')]);
+    expect([...current.entries()].map(([unit, row]) => [unit, row.id])).toEqual([
+      ['u1', 'a'],
+      ['u2', 'c'],
+    ]);
+  });
+
+  it('words a balance by its sign', () => {
+    expect(balanceKey({ amount: '120.00', currency: 'GHS' })).toBe('owes');
+    expect(balanceKey({ amount: '-5.50', currency: 'GHS' })).toBe('inCredit');
+    expect(balanceKey({ amount: '0.00', currency: 'GHS' })).toBe('nothingOwed');
   });
 });

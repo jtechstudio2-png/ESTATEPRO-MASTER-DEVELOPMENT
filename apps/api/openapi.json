@@ -17782,6 +17782,50 @@
         ]
       }
     },
+    "/api/v1/contacts/{contactId}/rent-balance": {
+      "get": {
+        "operationId": "ContactBalance_balances",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "contactId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactRentBalancesDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The contact's rent balance per currency across the leases the member may see (X-C3)",
+        "tags": [
+          "Rent"
+        ]
+      }
+    },
     "/api/v1/leases/{leaseId}/history": {
       "get": {
         "operationId": "LettingsHistory_leaseHistory",
@@ -39692,6 +39736,50 @@
         },
         "required": [
           "purpose"
+        ]
+      },
+      "ContactRentBalanceDto": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "balance": {
+            "description": "Charges posted and due today or earlier, with their adjustments, less allocated receipts: the running balance of the lease ledgers (RL-1). Negative is in credit",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MoneyDto"
+              }
+            ]
+          },
+          "leases": {
+            "type": "number",
+            "description": "Leases in this currency where the contact is a tenant, co-tenant or guarantor"
+          }
+        },
+        "required": [
+          "currency",
+          "balance",
+          "leases"
+        ]
+      },
+      "ContactRentBalancesDto": {
+        "type": "object",
+        "properties": {
+          "contactId": {
+            "type": "string"
+          },
+          "balances": {
+            "description": "One line per currency; amounts in different currencies are never added together (ADR-003)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContactRentBalanceDto"
+            }
+          }
+        },
+        "required": [
+          "contactId",
+          "balances"
         ]
       },
       "PortalCompanyDto": {

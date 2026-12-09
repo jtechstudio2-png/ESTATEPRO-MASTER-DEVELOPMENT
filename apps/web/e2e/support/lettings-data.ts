@@ -7,8 +7,8 @@ import type { E2eState } from './state';
 
 /**
  * Lettings and portal data for the Phase 7 L6 specs, created through the API
- * when those specs start (as the sales data is), so the shared seed and the
- * counts earlier specs check stay as they were.
+ * when those specs start (as the sales data is), so the shared seed stays as
+ * it was. The spec using it runs after every spec that counts Accra records.
  *
  * Accra: a client bank account with payment instructions, a villa owned by a
  * landlord with an email address, a draft management agreement, an active
@@ -165,6 +165,32 @@ export async function createLettingsData(state: E2eState): Promise<LettingsData>
       tenant: { id: tenant.id, name: 'Yaw Adjei', email: tenantEmail, token: await invite(tenant.id) },
       landlord: { id: landlord.id, name: 'Akosua Boateng', email: landlordEmail, token: await invite(landlord.id) },
     };
+  } finally {
+    await db.end();
+  }
+}
+
+/**
+ * Sets a staff user's interface locale (null: the company's), so a spec can
+ * read the Accra lettings records right to left. Callers restore it.
+ */
+export async function setUserLocale(state: E2eState, email: string, locale: string | null): Promise<void> {
+  const db = new pg.Client({ connectionString: state.adminDatabaseUrl });
+  await db.connect();
+  try {
+    await db.query('UPDATE users SET locale_code = $1 WHERE lower(email) = lower($2)', [locale, email]);
+  } finally {
+    await db.end();
+  }
+}
+
+/** A staff user's interface locale as stored (null: the company's). */
+export async function userLocale(state: E2eState, email: string): Promise<string | null> {
+  const db = new pg.Client({ connectionString: state.adminDatabaseUrl });
+  await db.connect();
+  try {
+    const result = await db.query<{ locale: string | null }>('SELECT locale_code AS locale FROM users WHERE lower(email) = lower($1)', [email]);
+    return result.rows[0]?.locale ?? null;
   } finally {
     await db.end();
   }

@@ -389,5 +389,11 @@
     "void": "Receipt voided"
   },
   "valueDate": "Value date",
-  "withinDays": "{days} days"
+  "withinDays": "{days} days",
+  "largerScreen": "Open on a larger screen",
+  "largerScreenDetail": {
+    "allocate": "Allocate this receipt on a tablet or computer.",
+    "import": "Import bank files on a tablet or computer.",
+    "correct": "Adjust, waive or cancel charges on a tablet or computer."
+  }
 }

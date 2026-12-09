@@ -20,8 +20,9 @@ import type { AdjustmentPreviewDto, ExportJobDto, LeaseDto, LedgerEntryDto, Rent
 import { bff } from '@/lib/bff';
 import { useFormat } from '@/lib/hooks/format';
 import { ledgerWording } from '@/lib/lettings';
+import { useNarrow } from '@/components/sales/use-sales';
 
-import { AmountField, useAmountError, useToday } from './fields';
+import { AmountField, LargerScreenNotice, useAmountError, useToday } from './fields';
 import { ChargeStatusLabel } from './labels';
 import styles from './lettings.module.css';
 import { useLedger, useMinorUnits } from './use-lettings';
@@ -76,6 +77,9 @@ export function LedgerTab({ lease }: { lease: LeaseDto }) {
   const ledger = useLedger(lease.id, asOf || null);
   const [dialog, setDialog] = useState<ChargeDialog>(null);
   const manage = can('rent.manage') && !readOnly;
+  // W7-D3: corrections (adjust, waive, cancel) on a tablet or computer only.
+  const narrow = useNarrow();
+  const correct = manage && !narrow;
   const close = () => setDialog(null);
 
   return (
@@ -101,7 +105,7 @@ export function LedgerTab({ lease }: { lease: LeaseDto }) {
         </EmptyState>
       ) : (
         <>
-          <div className={styles.tableWrap}>
+          <div className={styles.tableWrap} role="region" aria-label={t('ledgerCaption', { reference: lease.reference, date: format.date(ledger.data.asOf) })} tabIndex={0}>
             <table className={styles.money}>
               <caption className="ep-visually-hidden">{t('ledgerCaption', { reference: lease.reference, date: format.date(ledger.data.asOf) })}</caption>
               <thead>
@@ -120,7 +124,7 @@ export function LedgerTab({ lease }: { lease: LeaseDto }) {
                   <th scope="col" className={styles.num}>
                     {t('balance')}
                   </th>
-                  {manage ? <th scope="col">{t('actions')}</th> : null}
+                  {correct ? <th scope="col">{t('actions')}</th> : null}
                 </tr>
               </thead>
               <tbody>
@@ -150,7 +154,7 @@ export function LedgerTab({ lease }: { lease: LeaseDto }) {
                     <td className={styles.num}>
                       <MoneyText money={entry.balance} />
                     </td>
-                    {manage ? (
+                    {correct ? (
                       <td>
                         {entry.kind === 'charge' && entry.rentChargeId && entry.chargeStatus === 'posted' ? (
                           <span className={styles.actions}>
@@ -169,6 +173,7 @@ export function LedgerTab({ lease }: { lease: LeaseDto }) {
               </tbody>
             </table>
           </div>
+          {manage && narrow ? <LargerScreenNotice task="correct" /> : null}
           <p>
             <strong>
               {t('outstanding')} <MoneyText money={ledger.data.ageing.outstanding} />
@@ -187,7 +192,7 @@ export function LedgerTab({ lease }: { lease: LeaseDto }) {
                 <span>
                   {format.date(charge.dueDate)} · <bdi dir="auto">{charge.description}</bdi> · <MoneyText money={charge.balance.total} />
                 </span>
-                {manage && charge.status === 'scheduled' ? (
+                {correct && charge.status === 'scheduled' ? (
                   <Button size="small" onPress={() => setDialog({ kind: 'cancel', chargeId: charge.id })}>
                     {t('cancelCharge')}
                   </Button>

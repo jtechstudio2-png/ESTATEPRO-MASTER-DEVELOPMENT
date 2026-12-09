@@ -716,5 +716,16 @@
     "isPrimary": "primary tenant",
     "status": "status"
   },
-  "ends": "Ends"
+  "ends": "Ends",
+  "occupancyTitle": "Units and current leases",
+  "occupancy": "Occupancy",
+  "noUnits": "This property has no units.",
+  "noCurrentLease": "No current lease",
+  "currentLease": "Current lease",
+  "rentBalanceTitle": "Rent balance",
+  "noRentBalance": "Not a tenant or guarantor on any lease you can see.",
+  "owes": "Owes {amount}",
+  "inCredit": "In credit {amount}",
+  "nothingOwed": "Nothing owed",
+  "rentBalanceLeases": "{count, plural, one {# lease} other {# leases}} as tenant or guarantor"
 }
