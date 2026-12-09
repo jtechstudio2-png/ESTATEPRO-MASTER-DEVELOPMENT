@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Date | 8 December 2026 |
-| Branch | `phase-7/readiness`. Commits: `2a94243` (L4 approvals recorded), `0ecc140` (migration 0040, SQL suite 23), `5d92f10` (portal API), `ee7295e` (performance test), `6be0bca` (S4 and staff invitations under the portal rules, §3 findings 1 and 2), `480b8a5` (dependency scan, §3 finding 4), `3674139` (edge-case tests, performance test in `test:performance`), and the report commits. CI: see §11 |
+| Date | 9 December 2026 |
+| Branch | `phase-7/readiness`. Commits: `2a94243` (L4 approvals recorded), `0ecc140` (migration 0040, SQL suite 23), `5d92f10` (portal API), `ee7295e` (performance test), `6be0bca` (S4 and staff invitations under the portal rules, §3 findings 1 and 2), `480b8a5` (dependency scan, §3 finding 4), `3674139` (edge-case tests, performance test in `test:performance`), `cc97f1a`, `0ec7ea6` (performance test set-up, §3 findings 8 and 9), and the report commits. CI run 233 on `0ec7ea6` (the last commit changing code or tests): success |
 | Approvals | L4 approved with L4-D1 to L4-D15 and risks L4-R1 to L4-R6; W7-S1 completed (8 December 2026). Earlier: L3, L2, L1, P7-0, ADR-009, P7-W (including W7-A2 and W7-D4) and their decisions |
 | Scope | Readiness report §6 and §11, L5: portals (#12, LET-10, LET-11; P7-D7, P7-D12, P7-D13): the tenant resolver, contact-keyed row-level security, invitations, and the tenant and landlord portal API. Verification report §3.1 row L5: `/portal/me`, tenant home, lease, ledger, receipt, landlord home, property, documents; invitations and access (PI-1). W7-A2 (payment instructions, ST-2). W7-D4 (`portal.invite`). Wireframes PS-1, PT-1 to PT-4, PL-1, PL-2, PD-1, PI-1 |
 | Not in scope | Delivery of invitation emails (Phase 12; tokens are issued at delivery). Repair requests (Phase 8, P7-D15). Landlord statements (Phase 9) and work orders awaiting approval (Phase 8). Screens, including the printable receipt (L6). Exposure to real external users (#6, #21, #28, readiness §6.4) |
@@ -75,6 +75,8 @@ The migration, services and tests were re-read adversarially before this report.
 | 5 | **"Next due" was empty** when the rent schedule had not yet posted the next charge | It reads posted or scheduled charges after today, and the contract says it stays empty until the schedule's lead time reaches it (L5-D13) |
 | 6 | **Portal access showed "revoked"** for a contact with an open invitation after an older revoked one | The open invitation is shown first, then the latest |
 | 7 | **Branch coverage 89.94 %** in the first full run (CI run 229) | Edge-case tests (deposits, inspections, adjustments in the statement, vacant property, share refusals, accept with a pending, locked or differently linked user, tenant upgraded to landlord): 90.30 % (`3674139`) |
+| 8 | **The first full performance run failed on the L3 receipts test:** the arrears workflow took 648 s (budget 60 s; 11.5 s in L4) and the arrears request 4.3 s. Run alone, the same test passed (workflow 2.7 s, p95 564 ms), so the new policies were not the cause. Cause, shown with the slow plans: the file ran after two others (rent, then the new portal file) had removed their bulk rows, and that clean-up analyses the emptied tables; the receipts seed then ran its requests before autovacuum had analysed the half million new rows, so the planner planned for empty tables. In production autovacuum analyses such a load within a minute; a test artefact | `settleDatabase` analyses after a seed (`cc97f1a`). Proven in the failing order (rent, portal, receipts, forced): with the fix p95 850 ms and the workflow 3.8 s; with the analyse removed, as a control, p95 4,496 ms (failed) |
+| 9 | **The second full run failed on the S1 viewings test** (p95 5,133 ms; S3 measured 307 ms): every request was slower (median 448 ms against 42 ms), not one plan; alone it passed (p95 264 ms), and after the sales dashboards file too (286 ms) | The viewings file settles the database after its seed as the large lettings files do (checkpoint, autovacuum finished) (`0ec7ea6`); final run p95 249 ms |
 
 ## 4. Tests
 
@@ -82,7 +84,7 @@ The migration, services and tests were re-read adversarially before this report.
 |---|---|
 | SQL, `verify.sh` | **40 migrations, 24 files passed.** New: `23_portals_l5.sql` (67 assertions) |
 | API (`test:ci`) | **59 files, 676 tests passed**; coverage 96.23 % statements, 90.30 % branches (thresholds 95 % and 90 %). New: `portal.e2e.test.ts` (24) |
-| API performance (`test:performance`) | PERF_SUITE |
+| API performance (`test:performance`) | **18 files, 22 tests passed** in one run (the 17 earlier files and the new portal test; figures in §8). Two earlier full runs failed on earlier files' test set-up (§3 findings 8 and 9). In the passing run vitest ran the receipts file first (it had failed before), so the order of finding 8 is not repeated there; that order was run separately with the fix (passed) and without it (failed) |
 | Web unit and message check | Unchanged by L5 (no web change); run in CI |
 | Browser (Playwright, axe, English and Arabic, 320 px to desktop) | Unchanged by L5; run in CI |
 | Lint and typecheck | API clean |
@@ -117,6 +119,8 @@ The migration, services and tests were re-read adversarially before this report.
 | `landlord-views.service.ts` (S4) | Offer maker's name read through `app.contact_display_name` | §3 finding 1; results unchanged |
 | `database.module.ts` | The transaction also sets `app.contact_id` (empty for staff) | P7-D13 contact-keyed security |
 | Root `package.json`, `pnpm-lock.yaml`, `osv-scanner.toml` | Overrides and one recorded advisory | §3 finding 4 |
+| `test/support/settle.ts` (L4) | `settleDatabase` also analyses (planner statistics) before the checkpoint | §3 finding 8. Measured requests and budgets unchanged |
+| `viewings.performance.test.ts` (Phase 6, S1) | Calls `settleDatabase` after its seed | §3 finding 9. Measured requests and budgets unchanged |
 
 ## 5. Security impact
 
@@ -146,7 +150,17 @@ Invitations and shares write outbox events (`portal.invitation_created`, `portal
 
 ## 8. Performance impact
 
-PERF_SECTION
+Measured in the passing full run (`test:performance`, 18 files) through the full API for one company: 2,000 properties (10 units each) owned by 200 landlords, 20,000 active leases, 260,000 rent charges (13 per lease), 240,000 payments and allocations, 2,400 portal members (2,200 tenants, 200 landlords), 200 of whom have nothing left to see. Tenants, landlords (MFA), the owner and a property manager; 51 requests:
+
+| Measure | Result | Budget |
+|---|---|---|
+| API p95 / median (portal and staff requests) | **143 ms / 36 ms** | 1,000 ms |
+| Tenant: home / lease / statement (25 entries) / receipt / documents / me | 140 / 72 / 40 / 47 / 12 / 37 ms | |
+| Landlord: home (10 properties) / property (10 units, 12 months) / documents / me | 157 / 137 / 11 / 53 ms | |
+| Staff on the same tables, under the new policies: leases list / lease / charges / payments / contacts / portal access | 148 / 22 / 21 / 11 / 17 / 20 ms | |
+| Daily portal-access job (200 memberships ended, audit) | **2.8 s**; a second run 2.6 s (nothing to end) | 60 s |
+
+Staff requests through the restrictive policies stay within the figures of earlier milestones. Earlier milestones in the same run: L1 lettings p95 159 ms; L2 rent p95 564 ms, daily job 25.2 s; L3 receipts p95 602 ms (arrears at most 673 ms), arrears workflow 2.8 s; L4 tenancy end p95 111 ms, renewal job 4.9 s; S1 viewings p95 249 ms; all other files within their budgets.
 
 ## 9. Decisions taken in L5 (for confirmation)
 
@@ -178,7 +192,7 @@ PERF_SECTION
 | L5-R2 | Contact erasure does not erase the portal `users` row (email, name); it follows the user account rules | Low | Retention rule (#20) |
 | L5-R3 | Landlord statements are not in the portal until Phase 9; work orders until Phase 8 | Medium | Phase 9, Phase 8 |
 | L5-R4 | The portal-access job, like the other daily jobs (L2-R1, L3-R3, L4-R5), runs once per UTC day; access already ends at once through the policies | Low | L7 |
-| L5-R5 | The restrictive policies add a check to staff reads of the same tables (portal membership lookup per statement) | Low | Measured in §8; revisit if staff p95 moves |
+| L5-R5 | The restrictive policies add a check to staff reads of the same tables (one portal membership lookup per statement) and extra clauses the planner estimates | Low | Measured in §8 and in the earlier files of the full run (no budget moved); revisit if a staff p95 moves |
 | L5-R6 | The existing dashboards count portal invitations among invitations | Low | L6/L7 (split staff and portal counts) |
 | L5-R7 | `cross-spawn` 7.1.2 is a recent release, pinned by override | Low | Re-check at each dependency scan |
 | L5-R8 | The `minimatch` advisory exception (dev-only ESLint) expires on 31 December 2026 | Low | Before 31 December 2026: upgrade ESLint or extend with review |
@@ -187,7 +201,7 @@ PERF_SECTION
 
 | Item | Reference |
 |---|---|
-| CI | CI_LINE |
+| CI | Run 233 (`0ec7ea6`, the last commit changing code or tests): success, all six jobs (API, database, web, Playwright with axe in English and Arabic, dependency scan, secret scan) — https://github.com/jtechstudio2-png/ESTATEPRO-MASTER-DEVELOPMENT/actions/runs/48185633088. Runs 231 (`0474a4a`) and 232 (`cc97f1a`) also succeeded. Earlier L5 runs: 225, 226 and 227 failed (§3 findings 1, 2 and 4, and lint), 228 and 230 were cancelled by later pushes, 229 failed (branch coverage 89.94 %, §3 finding 7) |
 
 ## Approval
 
