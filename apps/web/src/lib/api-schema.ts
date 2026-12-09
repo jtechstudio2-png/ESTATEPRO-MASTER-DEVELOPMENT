@@ -2906,6 +2906,1483 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/documents/uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start a document upload for a lease or agreement; PUT the file to uploadUrl, then confirm */
+        post: operations["Documents_createUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/uploads/{uploadId}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm the uploaded file: the document is recorded and its security scan queued (scanStatus "pending") */
+        post: operations["Documents_confirmUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/{documentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Documents_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/{documentId}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A short-lived link to a clean document (the download is audited) */
+        post: operations["Documents_download"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leases/{leaseId}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Documents_forLease"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/management-agreements/{agreementId}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Documents_forAgreement"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inspections/{inspectionId}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Documents_forInspection"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/management-agreements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Agreements in your scope, newest first */
+        get: operations["Agreements_list"];
+        put?: never;
+        /** Record a landlord's instruction as a draft agreement */
+        post: operations["Agreements_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/management-agreements/{agreementId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Agreements_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit a draft; once active only the approval limit, float, payouts, end date and notice change */
+        patch: operations["Agreements_update"];
+        trace?: never;
+    };
+    "/api/v1/management-agreements/{agreementId}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Activate (or reactivate) with the signed agreement scanned clean; one live agreement per unit */
+        post: operations["Agreements_activate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/management-agreements/{agreementId}/suspend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Agreements_suspend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/management-agreements/{agreementId}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** End the agreement (refused while leases under it are live) */
+        post: operations["Agreements_end"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Leases in your scope; open ones (not closed or cancelled) by default */
+        get: operations["Leases_list"];
+        put?: never;
+        /** Draw up a draft lease for a unit */
+        post: operations["Leases_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/deals/{dealId}/lease": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Draw up the draft lease of a letting deal at "terms agreed" (needs lease.create too); the deal moves to lease signing (P7-D4) */
+        post: operations["Leases_fromDeal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leases/{leaseId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Leases_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit the terms of a draft or a lease awaiting signature */
+        patch: operations["Leases_update"];
+        trace?: never;
+    };
+    "/api/v1/leases/{leaseId}/parties": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a party (before activation) */
+        post: operations["Leases_addParty"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leases/{leaseId}/parties/{contactId}/{partyRole}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a party (before activation; not the primary tenant) */
+        delete: operations["Leases_removeParty"];
+        options?: never;
+        head?: never;
+        /** Change a party's share or primary flag (before activation) or portal access (any time) */
+        patch: operations["Leases_updateParty"];
+        trace?: never;
+    };
+    "/api/v1/leases/{leaseId}/send-for-signature": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Draft → pending signature (needs a primary tenant and a landlord; holds the unit for the dates) */
+        post: operations["Leases_sendForSignature"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leases/{leaseId}/return-to-draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Leases_returnToDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leases/{leaseId}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Activate with the signed lease (P7-D5); the rent listing becomes rented (P7-D4) */
+        post: operations["Leases_activate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leases/{leaseId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel a lease that is not yet active, with the reason */
+        post: operations["Leases_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leases/{leaseId}/notice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record notice: the tenancy then ends on the given date (default: the lease's notice days, shown, not enforced as law) */
+        post: operations["LeaseEnding_notice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leases/{leaseId}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** End the lease on or after its end date, with the move-out date; the rent to the end date is charged first */
+        post: operations["LeaseEnding_end"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leases/{leaseId}/close-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What closing the lease waits for: nothing owed, no unsettled receipt, the deposit settled (the move-out inspection is shown) */
+        get: operations["LeaseEnding_closeCheck"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leases/{leaseId}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close an ended lease once it is settled; then the unit can be relisted */
+        post: operations["LeaseEnding_close"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leases/{leaseId}/renewal-decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record the renewal decision: renew, not renewing, or decide later */
+        post: operations["LeaseEnding_renewalDecision"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leases/{leaseId}/renewal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Draw up the renewal: a draft lease of the same unit and parties from the day after this one ends */
+        post: operations["LeaseEnding_renewal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rent-charges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Charges across leases in your scope; posted by default; totals per currency */
+        get: operations["Rent_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rent-charges/{chargeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Rent_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leases/{leaseId}/charges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a charge the schedule does not create (service, utility, repair recharge, fee, other), posted now or on its due date */
+        post: operations["Rent_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rent-charges/{chargeId}/waive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Waive a posted charge with nothing allocated, with the reason */
+        post: operations["Rent_waive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rent-charges/{chargeId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel a scheduled charge, or a posted one with nothing allocated */
+        post: operations["Rent_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rent-charges/{chargeId}/adjustments/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What the charge would owe after the adjustment; nothing is saved */
+        post: operations["Rent_preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rent-charges/{chargeId}/adjustments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Correct a posted charge by a credit or debit (append-only; approved; open period; never below what is paid) */
+        post: operations["Rent_adjust"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leases/{leaseId}/ledger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The lease ledger as of a date: charges, receipts, reversals and adjustments with the running balance and ageing */
+        get: operations["Rent_ledger"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leases/{leaseId}/rent-schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start the rent schedule of an imported live lease from a date (fixed once set); posts what is already due */
+        post: operations["Rent_startSchedule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settings/lettings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lettings settings (ST-2): charge lead time and the signed-lease rule */
+        get: operations["Rent_getSettings"];
+        put: operations["Rent_saveSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leases/{leaseId}/rent-reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The lease's rent reviews, latest first */
+        get: operations["RentReviews_list"];
+        put?: never;
+        /** Schedule a rent review (one open review per lease) */
+        post: operations["RentReviews_schedule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leases/{leaseId}/rent-reviews/{reviewId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit, propose (notice to the outbox), agree, dispute or cancel a review */
+        patch: operations["RentReviews_update"];
+        trace?: never;
+    };
+    "/api/v1/leases/{leaseId}/rent-reviews/{reviewId}/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apply an agreed review: the agreed rent is charged from its effective date */
+        post: operations["RentReviews_apply"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check a bank file (a clean bank statement document of the account, EstatePro CSV v1); nothing is imported yet */
+        post: operations["Receipts_checkImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/imports/{importId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Receipts_getImport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/imports/{importId}/commit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import matched lines and those given a payer as cleared receipts; other unmatched lines wait in the queue */
+        post: operations["Receipts_commitImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/imports/{importId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Receipts_cancelImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/import-lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bank-file lines waiting for a payer (the queue), oldest first */
+        get: operations["Receipts_queue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/import-lines/{lineId}/match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Match a queued line to its payer (and lease): it becomes a cleared receipt */
+        post: operations["Receipts_match"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Receipts in your scope; this month unless a date, lease, payer or unallocated filter is given */
+        get: operations["Receipts_list"];
+        put?: never;
+        /** Record a receipt; a cheque dated after today stays pending until cleared. Send an Idempotency-Key: a repeated submit returns the first receipt */
+        post: operations["Receipts_record"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/{paymentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Receipts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/{paymentId}/clear": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A pending cheque has cleared */
+        post: operations["Receipts_clear"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/{paymentId}/bounce": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A cheque bounced: its allocations are reversed and the rent is owed again */
+        post: operations["Receipts_bounce"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/{paymentId}/refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Refund a cleared receipt: its allocations are reversed first */
+        post: operations["Receipts_refund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/{paymentId}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Void a receipt entered in error: its allocations are reversed first */
+        post: operations["Receipts_void"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/{paymentId}/allocations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The receipt, its allocations and the oldest-first suggestion (not applied, P7-D8) */
+        get: operations["Receipts_allocations"];
+        put?: never;
+        /** Allocate the receipt to charges, all lines in one transaction */
+        post: operations["Receipts_allocate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/{paymentId}/allocations/{allocationId}/reverse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reverse one allocation: the charge is owed again and the money unallocated */
+        post: operations["Receipts_reverse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/arrears": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Leases owing money past its due date, as of a date, with ageing; oldest debt first; totals per currency */
+        get: operations["Arrears_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leases/{leaseId}/arrears": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Arrears_forLease"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leases/{leaseId}/arrears-actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record an arrears action (a history: never edited) */
+        post: operations["Arrears_recordAction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leases/{leaseId}/payment-plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Agree a payment plan (one active per lease; at most what the lease owes) */
+        post: operations["Arrears_createPlan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leases/{leaseId}/payment-plans/{planId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Close a plan: completed, broken or cancelled (final) */
+        patch: operations["Arrears_closePlan"];
+        trace?: never;
+    };
+    "/api/v1/leases/{leaseId}/deposit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The lease's deposit (or none yet), the amount its terms name, and the jurisdiction's protection rule */
+        get: operations["Deposits_forLease"];
+        /** Register the lease's deposit, or change how it is held; a deposit the agency collects gets its deposit charge */
+        put: operations["Deposits_save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/deposits/{depositId}/protection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record the protection of a held deposit (scheme, reference, date) */
+        post: operations["Deposits_protect"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/deposits/{depositId}/deductions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Propose a deduction with its evidence (after notice or once the lease has ended) */
+        post: operations["Deposits_addDeduction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/deposits/{depositId}/deductions/{deductionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Agree, dispute, adjudicate or withdraw a deduction, or attach its evidence */
+        patch: operations["Deposits_decide"];
+        trace?: never;
+    };
+    "/api/v1/deposits/{depositId}/return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record the return: the deposit less its settled deductions (returned, partly returned or forfeited) */
+        post: operations["Deposits_returnDeposit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inspections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Inspections in your scope; latest scheduled first */
+        get: operations["Inspections_list"];
+        put?: never;
+        /** Schedule an inspection; items come from the unit's last completed inspection */
+        post: operations["Inspections_schedule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inspections/{inspectionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Inspections_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Start it, reschedule or reassign it (while scheduled), record the overall condition and summary */
+        patch: operations["Inspections_update"];
+        trace?: never;
+    };
+    "/api/v1/inspections/{inspectionId}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save the items, in order (items left out are removed) */
+        put: operations["Inspections_saveItems"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inspections/{inspectionId}/items/{itemId}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Link a photo uploaded to the inspection to one of its items (W7-S1) */
+        post: operations["Inspections_addPhoto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inspections/{inspectionId}/items/{itemId}/photos/{documentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Unlink a photo from an item (the document stays with the inspection) */
+        delete: operations["Inspections_removePhoto"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inspections/{inspectionId}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Complete: the overall condition and every item recorded, every photo scanned clean */
+        post: operations["Inspections_complete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inspections/{inspectionId}/tenant-signed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record the tenant's acknowledgement of a completed inspection (once) */
+        post: operations["Inspections_acknowledge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inspections/{inspectionId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Inspections_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who is signed in to the portal: the company, the contact, the portals they see and when read-only access ended */
+        get: operations["Portal_me"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/tenant/home": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The tenancies the contact is a tenant or guarantor of: balance, next due, how to pay, recent payments */
+        get: operations["Portal_tenantHome"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/tenant/leases/{leaseId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One tenancy: terms, parties, deposit, inspections and dates */
+        get: operations["Portal_tenantLease"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/tenant/leases/{leaseId}/ledger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The tenancy's rent statement up to today, with a running balance (tenants only) */
+        get: operations["Portal_tenantLedger"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/tenant/payments/{paymentId}/receipt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The receipt of a payment towards the tenancy (the view is audited) */
+        get: operations["Portal_receipt"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/landlord/home": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The landlord's properties: units let and vacant, and this month's rent due, received and in arrears */
+        get: operations["Portal_landlordHome"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/landlord/properties/{propertyId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One of the landlord's properties: its units, tenancies, the last 12 months' rent and the management agreement */
+        get: operations["Portal_landlordProperty"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The documents the agency shared with the contact */
+        get: operations["Portal_documentList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/documents/{documentId}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A short-lived link to a document shared for download (the download is audited) */
+        post: operations["Portal_download"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal-invitations/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept a portal invitation with its token, signed in with the invited, verified email address */
+        post: operations["PortalInvitationAccept_accept"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contacts/{contactId}/portal-access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The contact's portal membership, latest invitation, what the portal would show them and which portal an invitation opens */
+        get: operations["PortalAccess_access"];
+        put?: never;
+        post?: never;
+        /** End the contact's portal access and withdraw any open invitation */
+        delete: operations["PortalAccess_removeAccess"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contacts/{contactId}/portal-invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Invite the contact to the tenant or landlord portal (valid for 7 days) */
+        post: operations["PortalAccess_invite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contacts/{contactId}/portal-invitations/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send the open invitation again (a new link; the earlier one stops working) */
+        post: operations["PortalAccess_resend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/{documentId}/shares": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who the document is shared with in the portal */
+        get: operations["PortalAccess_shares"];
+        put?: never;
+        /** Share a clean document with a contact it concerns, to view or download in the portal */
+        post: operations["PortalAccess_share"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/{documentId}/shares/{shareId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Stop sharing the document with the contact */
+        delete: operations["PortalAccess_revoke"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5751,10 +7228,10 @@ export interface components {
         };
         TaskAboutDto: {
             /** @enum {string} */
-            entityType: "contact" | "lead";
+            entityType: "contact" | "lead" | "lease";
             /** Format: uuid */
             entityId: string;
-            /** @description Contact name, or lead reference and contact name */
+            /** @description Contact name, lead reference and contact name, or lease reference */
             label: string;
         };
         TaskDto: {
@@ -7201,6 +8678,1721 @@ export interface components {
             /** @description Only what you may see yourself is listed; the landlord may see more */
             limitedToYourAccess: boolean;
         };
+        CreateDocumentUploadBody: {
+            /** @enum {string} */
+            entityType: "lease" | "management_agreement" | "bank_account" | "inspection";
+            /** Format: uuid */
+            entityId: string;
+            /** @description Shown in lists. Do not type identity or bank numbers */
+            title: string;
+            /** @description Picklist "document_type" (lease, management_agreement, notice, …) */
+            documentTypeCode: string;
+            /**
+             * @description The signed copy (a lease or agreement is activated only with a signed, clean document)
+             * @default false
+             */
+            isSigned: boolean;
+            fileName: string;
+            /** @enum {string} */
+            contentType: "application/pdf" | "image/jpeg" | "image/png" | "text/csv";
+            /** @description Exact size in bytes */
+            size: number;
+            /** @description SHA-256 of the file, hex */
+            sha256: string;
+        };
+        DocumentUploadTicketDto: {
+            /** Format: uuid */
+            id: string;
+            /** @description Signed URL; send the file with PUT and exactly the given headers */
+            uploadUrl: string;
+            /** @enum {string} */
+            method: "PUT";
+            headers: {
+                [key: string]: string;
+            };
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        DocumentLinkDto: {
+            /** @enum {string} */
+            entityType: "lease" | "management_agreement" | "bank_account" | "inspection";
+            /** Format: uuid */
+            entityId: string;
+        };
+        DocumentDto: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            documentTypeCode: string;
+            category: string;
+            /**
+             * @description Only clean documents can be downloaded or used to activate a record
+             * @enum {string}
+             */
+            scanStatus: "pending" | "clean" | "infected" | "failed";
+            fileName: string;
+            mimeType: string;
+            sizeBytes: number;
+            isSigned: boolean;
+            versionNo: number;
+            uploadedBy: components["schemas"]["RefLabelDto"] | null;
+            /** Format: date-time */
+            uploadedAt: string;
+            links: components["schemas"]["DocumentLinkDto"][];
+        };
+        DocumentDownloadDto: {
+            /** @description Short-lived signed URL */
+            url: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        DocumentListDto: {
+            data: components["schemas"]["DocumentDto"][];
+        };
+        FeeDto: {
+            /** @enum {string} */
+            basis: "percent_of_rent_collected" | "percent_of_rent_due" | "fixed_per_period" | "one_off";
+            percent: number | null;
+            fixed: components["schemas"]["MoneyDto"] | null;
+        };
+        AgreementDto: {
+            /** Format: uuid */
+            id: string;
+            reference: string;
+            /** @enum {string} */
+            status: "draft" | "active" | "suspended" | "ended";
+            landlord: components["schemas"]["RefLabelDto"];
+            property: components["schemas"]["RefLabelDto"];
+            /** @description Null: the whole property */
+            unit: components["schemas"]["RefLabelDto"] | null;
+            /** @enum {string} */
+            serviceLevel: "let_only" | "rent_collection" | "fully_managed";
+            currencyCode: string;
+            /** @description Recorded only; fees are charged with Finance (Phase 9, P7-D2) */
+            fee: components["schemas"]["FeeDto"];
+            expenseApprovalLimit: components["schemas"]["MoneyDto"] | null;
+            floatAmount: components["schemas"]["MoneyDto"];
+            /** @enum {string} */
+            payoutFrequency: "on_receipt" | "weekly" | "monthly" | "quarterly";
+            payoutDay: number | null;
+            startDate: string;
+            endDate: string | null;
+            noticePeriodDays: number | null;
+            document: components["schemas"]["RefLabelDto"] | null;
+            /** @description Leases under this agreement that are not closed or cancelled */
+            liveLeases: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            version: number;
+        };
+        AgreementPageDto: {
+            data: components["schemas"]["AgreementDto"][];
+            page: components["schemas"]["PageDto"];
+        };
+        CreateAgreementBody: {
+            /**
+             * Format: uuid
+             * @description The landlord (a contact)
+             */
+            landlordContactId: string;
+            /** Format: uuid */
+            propertyId: string;
+            /**
+             * Format: uuid
+             * @description One unit; omit for the whole property
+             */
+            unitId?: string;
+            /** @enum {string} */
+            serviceLevel: "let_only" | "rent_collection" | "fully_managed";
+            /**
+             * @description Currency of the fee, limits and float
+             * @example GHS
+             */
+            currencyCode: string;
+            /** @enum {string} */
+            feeBasis: "percent_of_rent_collected" | "percent_of_rent_due" | "fixed_per_period" | "one_off";
+            /** @description Required for percentage fees */
+            feePercent?: number;
+            /** @description Required for fixed and one-off fees */
+            feeFixed?: components["schemas"]["MoneyInput"];
+            /** @description Repairs above this need the landlord's approval */
+            expenseApprovalLimit?: components["schemas"]["MoneyInput"];
+            /** @description Kept back for repairs (default 0) */
+            floatAmount?: components["schemas"]["MoneyInput"];
+            /**
+             * @default monthly
+             * @enum {string}
+             */
+            payoutFrequency: "on_receipt" | "weekly" | "monthly" | "quarterly";
+            payoutDay?: number;
+            /** @example 2026-12-01 */
+            startDate: string;
+            /** @example 2027-11-30 */
+            endDate?: string;
+            noticePeriodDays?: number;
+        };
+        UpdateAgreementBody: {
+            /** Format: uuid */
+            landlordContactId?: string;
+            /** Format: uuid */
+            unitId?: Record<string, never> | null;
+            /** @enum {string} */
+            serviceLevel?: "let_only" | "rent_collection" | "fully_managed";
+            /** @example GHS */
+            currencyCode?: string;
+            /** @enum {string} */
+            feeBasis?: "percent_of_rent_collected" | "percent_of_rent_due" | "fixed_per_period" | "one_off";
+            feePercent?: number | null;
+            feeFixed?: components["schemas"]["MoneyInput"] | null;
+            expenseApprovalLimit?: components["schemas"]["MoneyInput"] | null;
+            floatAmount?: components["schemas"]["MoneyInput"];
+            /** @enum {string} */
+            payoutFrequency?: "on_receipt" | "weekly" | "monthly" | "quarterly";
+            payoutDay?: number | null;
+            /** @example 2026-12-01 */
+            startDate?: string;
+            /** @example 2027-11-30 */
+            endDate?: string | null;
+            noticePeriodDays?: number | null;
+        };
+        ActivateAgreementBody: {
+            /**
+             * Format: uuid
+             * @description The signed agreement, uploaded to this agreement and scanned clean
+             */
+            documentId: string;
+        };
+        EndAgreementBody: {
+            /**
+             * @description The last day of the instruction
+             * @example 2027-11-30
+             */
+            endDate: string;
+        };
+        LeaseSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            reference: string;
+            /** @enum {string} */
+            status: "draft" | "pending_signature" | "active" | "periodic" | "notice_given" | "ended" | "closed" | "cancelled";
+            unit: components["schemas"]["RefLabelDto"];
+            property: components["schemas"]["RefLabelDto"];
+            primaryTenant: components["schemas"]["RefLabelDto"] | null;
+            rent: components["schemas"]["MoneyDto"];
+            /** @enum {string} */
+            rentFrequency: "weekly" | "monthly" | "quarterly" | "semi_annual" | "annual";
+            /** @enum {string} */
+            leaseType: "fixed_term" | "periodic";
+            startDate: string;
+            endDate: string | null;
+            renewalStatus: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        LeasePageDto: {
+            data: components["schemas"]["LeaseSummaryDto"][];
+            page: components["schemas"]["PageDto"];
+        };
+        LeasePartyInput: {
+            /** Format: uuid */
+            contactId: string;
+            /** @enum {string} */
+            partyRole: "tenant" | "co_tenant" | "occupant" | "guarantor" | "landlord" | "landlord_agent";
+            /**
+             * @description One primary tenant per lease
+             * @default false
+             */
+            isPrimary: boolean;
+            /** @description Share of the rent (tenants and co-tenants); not required to total 100 % (W7-D5) */
+            liabilityShare?: number;
+            /**
+             * @description Grants nothing until the contact accepts a portal invitation (L5)
+             * @default true
+             */
+            portalAccess: boolean;
+        };
+        CreateLeaseBody: {
+            /**
+             * Format: uuid
+             * @description The agreement that covers the unit (required to collect rent for a collected service level)
+             */
+            managementAgreementId?: string;
+            /** @enum {string} */
+            leaseType: "fixed_term" | "periodic";
+            /**
+             * @default residential
+             * @enum {string}
+             */
+            usage: "residential" | "commercial" | "mixed";
+            /** @example 2026-12-01 */
+            startDate: string;
+            /**
+             * @description Required for fixed-term leases
+             * @example 2027-11-30
+             */
+            endDate?: string;
+            rentDueDay?: number;
+            /**
+             * @description Periods paid at signing (charged by the rent schedule, L2)
+             * @default 1
+             */
+            advancePeriods: number;
+            /** @default true */
+            prorateFirstPeriod: boolean;
+            /** @description In the rent currency; recorded when received (L4) */
+            deposit?: components["schemas"]["MoneyInput"];
+            noticePeriodDays?: number;
+            /** @example 2027-05-31 */
+            breakClauseDate?: string;
+            breakNoticeDays?: number;
+            /** @example 2027-12-01 */
+            nextRentReviewDate?: string;
+            /** @example en-GH */
+            governingLocaleCode?: string;
+            /** Format: uuid */
+            unitId: string;
+            /**
+             * Format: uuid
+             * @description The rent listing of the unit; it becomes rented on activation (P7-D4)
+             */
+            listingId?: string;
+            /** @description Rent per period */
+            rent: components["schemas"]["MoneyInput"];
+            /** @enum {string} */
+            rentFrequency: "weekly" | "monthly" | "quarterly" | "semi_annual" | "annual";
+            /** @description One primary tenant. Without a landlord party, the unit's current legal owners are added as landlords */
+            parties: components["schemas"]["LeasePartyInput"][];
+        };
+        LeasePartyDto: {
+            contact: components["schemas"]["RefLabelDto"];
+            /** @enum {string} */
+            partyRole: "tenant" | "co_tenant" | "occupant" | "guarantor" | "landlord" | "landlord_agent";
+            isPrimary: boolean;
+            liabilityShare: number | null;
+            portalAccess: boolean;
+        };
+        LeaseDto: {
+            /** Format: uuid */
+            id: string;
+            reference: string;
+            /** @enum {string} */
+            status: "draft" | "pending_signature" | "active" | "periodic" | "notice_given" | "ended" | "closed" | "cancelled";
+            unit: components["schemas"]["RefLabelDto"];
+            property: components["schemas"]["RefLabelDto"];
+            primaryTenant: components["schemas"]["RefLabelDto"] | null;
+            rent: components["schemas"]["MoneyDto"];
+            /** @enum {string} */
+            rentFrequency: "weekly" | "monthly" | "quarterly" | "semi_annual" | "annual";
+            /** @enum {string} */
+            leaseType: "fixed_term" | "periodic";
+            startDate: string;
+            endDate: string | null;
+            renewalStatus: string;
+            /** Format: date-time */
+            updatedAt: string;
+            jurisdictionCode: string;
+            /** @enum {string} */
+            usage: "residential" | "commercial" | "mixed";
+            rentDueDay: number | null;
+            advancePeriods: number;
+            prorateFirstPeriod: boolean;
+            deposit: components["schemas"]["MoneyDto"] | null;
+            noticePeriodDays: number | null;
+            breakClauseDate: string | null;
+            breakNoticeDays: number | null;
+            nextRentReviewDate: string | null;
+            governingLocaleCode: string | null;
+            moveInDate: string | null;
+            /** Format: date-time */
+            signedAt: string | null;
+            /** @description Why the lease was cancelled or ended */
+            endedReason: string | null;
+            managementAgreement: components["schemas"]["RefLabelDto"] | null;
+            listing: components["schemas"]["RefLabelDto"] | null;
+            deal: components["schemas"]["RefLabelDto"] | null;
+            previousLease: components["schemas"]["RefLabelDto"] | null;
+            /** @description The renewal drawn up from this lease (not cancelled), L4 */
+            renewalLease: components["schemas"]["RefLabelDto"] | null;
+            moveOutDate: string | null;
+            noticeGivenOn: string | null;
+            /** @enum {string|null} */
+            noticeGivenBy: "tenant" | "landlord" | "agent" | null;
+            document: components["schemas"]["RefLabelDto"] | null;
+            parties: components["schemas"]["LeasePartyDto"][];
+            /** @description No reviewed legal rules exist for this jurisdiction: limits are not enforced (P7-D3) */
+            rulesNotReviewed: boolean;
+            /** @description First day rent is charged from (L2); set at activation, or once for an imported lease */
+            rentScheduleFrom: string | null;
+            /** @description The rent in force today (from the start date until then): applied rent reviews included */
+            currentRent: components["schemas"]["MoneyDto"];
+            /** Format: date-time */
+            createdAt: string;
+            version: number;
+        };
+        LeaseFromDealBody: {
+            /**
+             * Format: uuid
+             * @description The agreement that covers the unit (required to collect rent for a collected service level)
+             */
+            managementAgreementId?: string;
+            /** @enum {string} */
+            leaseType: "fixed_term" | "periodic";
+            /**
+             * @default residential
+             * @enum {string}
+             */
+            usage: "residential" | "commercial" | "mixed";
+            /** @example 2026-12-01 */
+            startDate: string;
+            /**
+             * @description Required for fixed-term leases
+             * @example 2027-11-30
+             */
+            endDate?: string;
+            rentDueDay?: number;
+            /**
+             * @description Periods paid at signing (charged by the rent schedule, L2)
+             * @default 1
+             */
+            advancePeriods: number;
+            /** @default true */
+            prorateFirstPeriod: boolean;
+            /** @description In the rent currency; recorded when received (L4) */
+            deposit?: components["schemas"]["MoneyInput"];
+            noticePeriodDays?: number;
+            /** @example 2027-05-31 */
+            breakClauseDate?: string;
+            breakNoticeDays?: number;
+            /** @example 2027-12-01 */
+            nextRentReviewDate?: string;
+            /** @example en-GH */
+            governingLocaleCode?: string;
+            /** @description Added to the deal's tenants (co-tenants, occupants, guarantors, landlords) */
+            extraParties?: components["schemas"]["LeasePartyInput"][];
+        };
+        UpdateLeaseBody: {
+            /** Format: uuid */
+            managementAgreementId?: Record<string, never> | null;
+            /** Format: uuid */
+            listingId?: Record<string, never> | null;
+            /** @enum {string} */
+            leaseType?: "fixed_term" | "periodic";
+            /** @enum {string} */
+            usage?: "residential" | "commercial" | "mixed";
+            startDate?: string;
+            endDate?: string | null;
+            rent?: components["schemas"]["MoneyInput"];
+            /** @enum {string} */
+            rentFrequency?: "weekly" | "monthly" | "quarterly" | "semi_annual" | "annual";
+            rentDueDay?: number | null;
+            advancePeriods?: number;
+            prorateFirstPeriod?: boolean;
+            deposit?: components["schemas"]["MoneyInput"] | null;
+            noticePeriodDays?: number | null;
+            breakClauseDate?: string | null;
+            breakNoticeDays?: number | null;
+            nextRentReviewDate?: string | null;
+            governingLocaleCode?: string | null;
+        };
+        UpdateLeasePartyBody: {
+            liabilityShare?: number | null;
+            /** @description The only change allowed once the lease is active */
+            portalAccess?: boolean;
+            isPrimary?: boolean;
+        };
+        ActivateLeaseBody: {
+            /**
+             * Format: uuid
+             * @description The signed lease, uploaded to this lease and scanned clean (required unless the company turned the rule off, P7-D5)
+             */
+            documentId?: string;
+            /**
+             * @description The day the lease was signed (not in the future)
+             * @example 2026-11-28
+             */
+            signedOn: string;
+            /**
+             * @description Default: the start date
+             * @example 2026-12-01
+             */
+            moveInDate?: string;
+        };
+        CancelLeaseBody: {
+            /** @description Kept on the record. Do not type identity or bank numbers */
+            reason: string;
+        };
+        NoticeBody: {
+            /** @enum {string} */
+            givenBy: "tenant" | "landlord" | "agent";
+            /**
+             * @description The day notice was given (not in the future)
+             * @example 2026-12-10
+             */
+            givenOn: string;
+            /**
+             * @description The day the tenancy ends. Default: the given date plus the lease's notice days. Shown against the lease's terms, not enforced as law (P7-D3)
+             * @example 2027-02-28
+             */
+            endsOn?: string;
+            /** @description Kept on the record. Do not type identity or bank numbers */
+            reason?: string;
+        };
+        ChargeAfterEndDto: {
+            /** Format: uuid */
+            id: string;
+            description: string;
+            periodStart: string | null;
+            periodEnd: string | null;
+            dueDate: string;
+            total: components["schemas"]["MoneyDto"];
+        };
+        NoticeResultDto: {
+            lease: components["schemas"]["LeaseDto"];
+            /** @description Days between the notice and the end of the tenancy */
+            noticeDays: number;
+            /** @description The lease's notice period, for comparison (not enforced, P7-D3) */
+            agreedNoticeDays: number | null;
+            /** @description Charges already raised for days after the new end date: nothing is changed automatically; adjust or cancel them (RC-3, RC-4) */
+            chargesAfterEnd: components["schemas"]["ChargeAfterEndDto"][];
+        };
+        EndLeaseBody: {
+            /**
+             * @description The day the tenant moved out (not in the future). Not needed when the lease was renewed
+             * @example 2027-02-28
+             */
+            moveOutDate?: string;
+            /** @description Kept on the record. Do not type identity or bank numbers */
+            reason?: string;
+        };
+        CloseConditionDto: {
+            /** @enum {string} */
+            code: "balance" | "receipts" | "deposit" | "move_out_inspection";
+            met: boolean;
+            /** @description Closing waits for this condition (the move-out inspection is shown, not required) */
+            required: boolean;
+            /** @description balance: what is still owed; receipts: money received and not allocated or not cleared */
+            amount: components["schemas"]["MoneyDto"] | null;
+            /** @description deposit: its status; move_out_inspection: its status */
+            status: string | null;
+        };
+        CloseCheckDto: {
+            canClose: boolean;
+            conditions: components["schemas"]["CloseConditionDto"][];
+        };
+        RenewalDecisionBody: {
+            /**
+             * @description renew and not_renewing close the renewal reminders; later keeps them
+             * @enum {string}
+             */
+            decision: "renew" | "not_renewing" | "later";
+        };
+        RenewalLeaseBody: {
+            /** @enum {string} */
+            leaseType?: "fixed_term" | "periodic";
+            /**
+             * @description Required for a fixed term. The renewal starts the day after the current lease ends
+             * @example 2027-12-31
+             */
+            endDate?: string;
+            /** @description Default: the rent in force when the current lease ends */
+            rent?: components["schemas"]["MoneyInput"];
+            /** @enum {string} */
+            rentFrequency?: "weekly" | "monthly" | "quarterly" | "semi_annual" | "annual";
+            rentDueDay?: number;
+            noticePeriodDays?: number;
+            /** @example 2027-12-01 */
+            nextRentReviewDate?: string;
+        };
+        ChargeBalanceDto: {
+            /** @description Amount plus tax */
+            total: components["schemas"]["MoneyDto"];
+            /** @description Sum of adjustments (negative: credits) */
+            adjustments: components["schemas"]["MoneyDto"];
+            /** @description Net allocated from receipts */
+            paid: components["schemas"]["MoneyDto"];
+            /** @description Total + adjustments − paid (posted charges; zero otherwise) */
+            outstanding: components["schemas"]["MoneyDto"];
+        };
+        RentChargeDto: {
+            id: string;
+            lease: components["schemas"]["RefLabelDto"];
+            tenant: components["schemas"]["RefLabelDto"] | null;
+            /** @enum {string} */
+            chargeType: "rent" | "service_charge" | "deposit" | "fee" | "utility" | "late_fee" | "repair_recharge" | "other";
+            description: string;
+            periodStart: string | null;
+            periodEnd: string | null;
+            dueDate: string;
+            amount: components["schemas"]["MoneyDto"];
+            tax: components["schemas"]["MoneyDto"];
+            taxCodeId: string | null;
+            balance: components["schemas"]["ChargeBalanceDto"];
+            /** @enum {string} */
+            status: "scheduled" | "posted" | "waived" | "cancelled";
+            waivedReason: string | null;
+            /** @enum {string} */
+            source: "schedule" | "manual" | "import" | "automation";
+            /** Format: date-time */
+            postedAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            version: number;
+        };
+        CurrencyTotalDto: {
+            currency: string;
+            count: number;
+            total: components["schemas"]["MoneyDto"];
+            outstanding: components["schemas"]["MoneyDto"];
+        };
+        DueDateWindowDto: {
+            gte: string;
+            lte: string;
+        };
+        RentChargePageDto: {
+            data: components["schemas"]["RentChargeDto"][];
+            page: components["schemas"]["PageDto"];
+            /** @description Per currency over every charge the filters match (never summed across currencies) */
+            totals: components["schemas"]["CurrencyTotalDto"][];
+            /** @description With no due-date or lease filter: the month applied (this month, company time zone) */
+            dueDateWindow: components["schemas"]["DueDateWindowDto"] | null;
+        };
+        CreateChargeBody: {
+            /** @enum {string} */
+            chargeType: "service_charge" | "utility" | "repair_recharge" | "fee" | "late_fee" | "other";
+            description: string;
+            periodStart?: string | null;
+            periodEnd?: string | null;
+            dueDate: string;
+            /** @description Before tax; in the lease currency */
+            amount: components["schemas"]["MoneyInput"];
+            /** @description Tax computed from the code's components in force on the due date */
+            taxCodeId?: string | null;
+            /**
+             * @description Post now, or schedule: posted on the due date by the rent job
+             * @enum {string}
+             */
+            when: "post" | "schedule";
+        };
+        AdjustmentBody: {
+            /**
+             * @description Credit reduces what is owed; debit adds to it
+             * @enum {string}
+             */
+            direction: "credit" | "debit";
+            /** @description Positive; in the charge currency */
+            amount: components["schemas"]["MoneyInput"];
+            /** @description In an open financial period */
+            adjustedOn: string;
+            reason: string;
+            /** @description A member who holds rent.manage for this lease (W7-D2) */
+            approvedBy: string;
+        };
+        AdjustmentPreviewDto: {
+            before: components["schemas"]["ChargeBalanceDto"];
+            after: components["schemas"]["ChargeBalanceDto"];
+        };
+        AdjustmentDto: {
+            id: string;
+            rentChargeId: string;
+            /** @description Signed: negative is a credit */
+            amount: components["schemas"]["MoneyDto"];
+            adjustedOn: string;
+            reason: string;
+            approvedBy: components["schemas"]["RefLabelDto"];
+            /** Format: date-time */
+            createdAt: string;
+        };
+        AdjustmentResultDto: {
+            adjustment: components["schemas"]["AdjustmentDto"];
+            charge: components["schemas"]["RentChargeDto"];
+        };
+        LedgerEntryDto: {
+            date: string;
+            /** @enum {string} */
+            kind: "charge" | "payment" | "reversal" | "adjustment";
+            description: string;
+            /** @description Charges (posted) add to the balance */
+            charge: components["schemas"]["MoneyDto"] | null;
+            /** @description Allocated receipts reduce it; reversals are negative */
+            paid: components["schemas"]["MoneyDto"] | null;
+            /** @description Signed adjustment */
+            adjustment: components["schemas"]["MoneyDto"] | null;
+            balance: components["schemas"]["MoneyDto"];
+            /** @description False for waived or cancelled charges: shown, not counted */
+            counted: boolean;
+            /** @enum {string|null} */
+            chargeStatus: "scheduled" | "posted" | "waived" | "cancelled" | null;
+            rentChargeId: string | null;
+            paymentId: string | null;
+            /** @description Receipt reference */
+            paymentReference: string | null;
+            /** @description Shown to members who may see contacts */
+            payerName: string | null;
+            adjustmentId: string | null;
+            approvedByName: string | null;
+        };
+        AgeingDto: {
+            outstanding: components["schemas"]["MoneyDto"];
+            /** @description Due on the day (not yet late) */
+            current: components["schemas"]["MoneyDto"];
+            days1To30: components["schemas"]["MoneyDto"];
+            days31To60: components["schemas"]["MoneyDto"];
+            days61To90: components["schemas"]["MoneyDto"];
+            daysOver90: components["schemas"]["MoneyDto"];
+        };
+        LedgerDto: {
+            lease: components["schemas"]["RefLabelDto"];
+            currency: string;
+            asOf: string;
+            entries: components["schemas"]["LedgerEntryDto"][];
+            /** @description Readiness §5.4 buckets, days past due as of the date */
+            ageing: components["schemas"]["AgeingDto"];
+            /** @description Posted charges due after the date (created ahead by the lead time) */
+            upcoming: components["schemas"]["RentChargeDto"][];
+        };
+        RentScheduleBody: {
+            /** @description First day rent is charged from (an imported live lease); fixed once set */
+            from: string;
+        };
+        ArrearsStepDto: {
+            actionCode: string;
+            afterDays: number;
+        };
+        PaymentInstructionDto: {
+            bankAccountId: string;
+            /** @description The account name, as staff see it */
+            bankAccountName: string;
+            /** @description The account currency: shown to tenants of leases in this currency */
+            currency: string;
+            /** @description How to pay into the account, as the company words it (W7-A2) */
+            text: string;
+        };
+        LettingsSettingsDto: {
+            /** @description Charges are created this many days before they are due (P7-D6). Not set: the rent schedule is idle (W7-D7) */
+            chargeLeadDays: number | null;
+            /** @description Activation needs the signed lease (P7-D5); on unless turned off */
+            requireSignedLease: boolean;
+            /** @description The company's arrears steps (P7-D10), in increasing days; empty: the workflow is idle (W7-D7) */
+            arrearsSteps: components["schemas"]["ArrearsStepDto"][];
+            /** @description The company's default inspection areas (IN-2), offered when a unit has no earlier inspection; none until set */
+            inspectionAreas: string[];
+            /** @description Payment instructions per bank account, shown in the tenant portal (W7-A2, P7-D7: no online payment); none until set */
+            paymentInstructions: components["schemas"]["PaymentInstructionDto"][];
+        };
+        ArrearsStepInput: {
+            /** @description Picklist arrears_action */
+            actionCode: string;
+            /** @description Days past the oldest unpaid due date */
+            afterDays: number;
+        };
+        PaymentInstructionInput: {
+            bankAccountId: string;
+            text: string;
+        };
+        LettingsSettingsBody: {
+            chargeLeadDays: number | null;
+            requireSignedLease: boolean;
+            /** @description Replaces the steps; leave out to keep them */
+            arrearsSteps?: components["schemas"]["ArrearsStepInput"][];
+            /** @description Replaces the default inspection areas; leave out to keep them */
+            inspectionAreas?: string[];
+            /** @description Replaces the payment instructions; leave out to keep them */
+            paymentInstructions?: components["schemas"]["PaymentInstructionInput"][];
+        };
+        RentReviewDto: {
+            id: string;
+            leaseId: string;
+            reviewDate: string;
+            /** @enum {string} */
+            method: "fixed_increase" | "percentage" | "index_linked" | "market" | "negotiated";
+            current: components["schemas"]["MoneyDto"];
+            proposed: components["schemas"]["MoneyDto"] | null;
+            agreed: components["schemas"]["MoneyDto"] | null;
+            effectiveFrom: string | null;
+            /** @enum {string} */
+            status: "scheduled" | "proposed" | "agreed" | "applied" | "disputed" | "cancelled";
+            notes: string | null;
+            /**
+             * Format: date-time
+             * @description When the "review due" notice went to the outbox (delivery in Phase 12)
+             */
+            dueNotifiedAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            version: number;
+        };
+        RentReviewListDto: {
+            data: components["schemas"]["RentReviewDto"][];
+        };
+        ScheduleReviewBody: {
+            reviewDate: string;
+            /** @enum {string} */
+            method: "fixed_increase" | "percentage" | "index_linked" | "market" | "negotiated";
+            notes?: string | null;
+        };
+        UpdateReviewBody: {
+            /**
+             * @description edit (date, method, notes, while open and not agreed), propose, agree, dispute, cancel
+             * @enum {string}
+             */
+            action: "propose" | "agree" | "dispute" | "cancel" | "edit";
+            reviewDate?: string;
+            /** @enum {string} */
+            method?: "fixed_increase" | "percentage" | "index_linked" | "market" | "negotiated";
+            notes?: string | null;
+            /** @description propose */
+            proposed?: components["schemas"]["MoneyInput"];
+            /** @description agree */
+            agreed?: components["schemas"]["MoneyInput"];
+            /** @description agree: when the new rent applies */
+            effectiveFrom?: string;
+        };
+        CheckImportBody: {
+            /** Format: uuid */
+            bankAccountId: string;
+            /**
+             * Format: uuid
+             * @description A clean bank statement document of the account (text/csv, EstatePro CSV v1)
+             */
+            documentId: string;
+        };
+        ImportSummaryDto: {
+            lines: number;
+            matched: number;
+            unmatched: number;
+            duplicate: number;
+            error: number;
+            imported: number;
+            queued: number;
+        };
+        ImportLineDto: {
+            id: string;
+            lineNo: number;
+            date: string | null;
+            amount: components["schemas"]["MoneyDto"] | null;
+            reference: string | null;
+            description: string | null;
+            transactionId: string | null;
+            /** @enum {string} */
+            status: "matched" | "unmatched" | "duplicate" | "error" | "imported" | "queued";
+            errorCode: string | null;
+            errorMessage: string | null;
+            lease: components["schemas"]["RefLabelDto"] | null;
+            payer: components["schemas"]["RefLabelDto"] | null;
+            paymentId: string | null;
+            version: number;
+        };
+        PaymentImportDto: {
+            id: string;
+            bankAccount: components["schemas"]["RefLabelDto"];
+            document: components["schemas"]["RefLabelDto"];
+            format: string;
+            /** @enum {string} */
+            status: "checked" | "committed" | "cancelled";
+            summary: components["schemas"]["ImportSummaryDto"];
+            lines: components["schemas"]["ImportLineDto"][];
+            /** Format: date-time */
+            createdAt: string;
+            version: number;
+        };
+        ImportChoiceInput: {
+            lineNo: number;
+            /** Format: uuid */
+            payerContactId: string;
+            /** Format: uuid */
+            leaseId?: string | null;
+        };
+        CommitImportBody: {
+            /** @description Payers chosen for unmatched lines; other unmatched lines wait in the queue */
+            choices: components["schemas"]["ImportChoiceInput"][];
+        };
+        ImportLinePageDto: {
+            data: components["schemas"]["ImportLineDto"][];
+            page: components["schemas"]["PageDto"];
+        };
+        MatchLineBody: {
+            /** Format: uuid */
+            payerContactId: string;
+            /** Format: uuid */
+            leaseId?: string | null;
+        };
+        PaymentDto: {
+            id: string;
+            reference: string;
+            payer: components["schemas"]["RefLabelDto"];
+            lease: components["schemas"]["RefLabelDto"] | null;
+            bankAccount: components["schemas"]["RefLabelDto"];
+            methodCode: string;
+            amount: components["schemas"]["MoneyDto"];
+            allocated: components["schemas"]["MoneyDto"];
+            /** @description Cleared receipts only; zero otherwise */
+            unallocated: components["schemas"]["MoneyDto"];
+            receivedOn: string;
+            valueDate: string | null;
+            instrumentNumber: string | null;
+            instrumentDate: string | null;
+            instrumentBank: string | null;
+            /** @enum {string} */
+            status: "pending" | "cleared" | "bounced" | "refunded" | "voided";
+            statusReason: string | null;
+            notes: string | null;
+            /** @description Recorded from a bank file */
+            imported: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            version: number;
+        };
+        PaymentPageDto: {
+            data: components["schemas"]["PaymentDto"][];
+            page: components["schemas"]["PageDto"];
+        };
+        RecordPaymentBody: {
+            /** Format: uuid */
+            payerContactId: string;
+            /**
+             * Format: uuid
+             * @description The payer is a party of this lease
+             */
+            leaseId?: string | null;
+            /**
+             * Format: uuid
+             * @description The receipt's currency is the account's
+             */
+            bankAccountId: string;
+            /** @description Picklist payment_method */
+            methodCode: string;
+            amount: components["schemas"]["MoneyInput"];
+            receivedOn: string;
+            instrumentNumber?: string | null;
+            /** @description Cheque date: a cheque dated after today stays pending until cleared */
+            instrumentDate?: string | null;
+            instrumentBank?: string | null;
+            /** @description No identity or bank numbers */
+            notes?: string | null;
+        };
+        ClearPaymentBody: {
+            /** @description The day the funds are available */
+            valueDate: string;
+        };
+        UnwindPaymentBody: {
+            reason: string;
+            /** @description The date of the reversals, in an open period */
+            on: string;
+        };
+        UnwindResultDto: {
+            payment: components["schemas"]["PaymentDto"];
+            /** @description Allocations reversed; the charges are owed again */
+            reversed: number;
+        };
+        AllocationDto: {
+            id: string;
+            paymentId: string;
+            paymentReference: string;
+            rentChargeId: string;
+            chargeDescription: string;
+            /** @description Negative for a reversal */
+            amount: components["schemas"]["MoneyDto"];
+            allocatedOn: string;
+            reversalOfId: string | null;
+            /** @description This allocation has been reversed */
+            reversed: boolean;
+        };
+        SuggestedLineDto: {
+            rentChargeId: string;
+            lease: components["schemas"]["RefLabelDto"];
+            description: string;
+            dueDate: string;
+            outstanding: components["schemas"]["MoneyDto"];
+            /** @description Suggested, oldest due first; not applied (P7-D8) */
+            suggested: components["schemas"]["MoneyDto"];
+        };
+        AllocationViewDto: {
+            payment: components["schemas"]["PaymentDto"];
+            allocations: components["schemas"]["AllocationDto"][];
+            /** @description Outstanding charges of the receipt's lease (or the payer's leases), in its currency, oldest due first */
+            suggestion: components["schemas"]["SuggestedLineDto"][];
+        };
+        AllocationLineInput: {
+            /** Format: uuid */
+            rentChargeId: string;
+            amount: components["schemas"]["MoneyInput"];
+        };
+        AllocateBody: {
+            lines: components["schemas"]["AllocationLineInput"][];
+            /** @description In an open period */
+            allocatedOn: string;
+        };
+        ReverseAllocationBody: {
+            /** @description In an open period */
+            on: string;
+        };
+        ArrearsRowDto: {
+            lease: components["schemas"]["RefLabelDto"];
+            tenant: components["schemas"]["RefLabelDto"] | null;
+            currency: string;
+            outstanding: components["schemas"]["MoneyDto"];
+            days1To30: components["schemas"]["MoneyDto"];
+            days31To60: components["schemas"]["MoneyDto"];
+            days61To90: components["schemas"]["MoneyDto"];
+            daysOver90: components["schemas"]["MoneyDto"];
+            oldestDueDate: string;
+            daysPastDue: number;
+            lastActionCode: string | null;
+            nextActionDate: string | null;
+            /** @description An active payment plan pauses the workflow */
+            planActive: boolean;
+        };
+        ArrearsTotalDto: {
+            currency: string;
+            leases: number;
+            outstanding: components["schemas"]["MoneyDto"];
+        };
+        ArrearsPageDto: {
+            asOf: string;
+            data: components["schemas"]["ArrearsRowDto"][];
+            page: components["schemas"]["PageDto"];
+            /** @description Per currency over every lease the filters match */
+            totals: components["schemas"]["ArrearsTotalDto"][];
+        };
+        ArrearsActionDto: {
+            id: string;
+            actionCode: string;
+            actionDate: string;
+            arrears: components["schemas"]["MoneyDto"] | null;
+            notes: string | null;
+            nextActionDate: string | null;
+            performedBy: components["schemas"]["RefLabelDto"] | null;
+            /** @enum {string} */
+            source: "manual" | "automation";
+            /** Format: date-time */
+            createdAt: string;
+        };
+        InstalmentDto: {
+            dueDate: string;
+            amount: components["schemas"]["MoneyDto"];
+            /** @description Cumulative amount due by this date */
+            dueToDate: components["schemas"]["MoneyDto"];
+        };
+        PaymentPlanDto: {
+            id: string;
+            leaseId: string;
+            total: components["schemas"]["MoneyDto"];
+            instalments: components["schemas"]["InstalmentDto"][];
+            agreedOn: string;
+            /** @enum {string} */
+            status: "active" | "completed" | "broken" | "cancelled";
+            /** @description Allocated to the lease's charges since the plan was agreed */
+            paidSinceAgreed: components["schemas"]["MoneyDto"];
+            /** @description Instalments due by today */
+            dueToDate: components["schemas"]["MoneyDto"];
+            /** @description Active and paid less than is due by today */
+            behind: boolean;
+            closedOn: string | null;
+            closedReason: string | null;
+            version: number;
+        };
+        LeaseArrearsDto: {
+            lease: components["schemas"]["RefLabelDto"];
+            asOf: string;
+            currency: string;
+            outstanding: components["schemas"]["MoneyDto"];
+            oldestDueDate: string | null;
+            daysPastDue: number;
+            /** @description The company's steps (ST-2); empty when not set */
+            steps: components["schemas"]["ArrearsStepDto"][];
+            /** @description The step the arrears have reached */
+            currentStep: components["schemas"]["ArrearsStepDto"] | null;
+            actions: components["schemas"]["ArrearsActionDto"][];
+            plans: components["schemas"]["PaymentPlanDto"][];
+        };
+        ArrearsActionBody: {
+            /** @description Picklist arrears_action */
+            actionCode: string;
+            actionDate: string;
+            /** @description No identity or bank numbers */
+            notes?: string | null;
+            nextActionDate?: string | null;
+        };
+        InstalmentInput: {
+            dueDate: string;
+            amount: components["schemas"]["MoneyInput"];
+        };
+        PaymentPlanBody: {
+            instalments: components["schemas"]["InstalmentInput"][];
+            agreedOn: string;
+        };
+        ClosePlanBody: {
+            /** @enum {string} */
+            status: "completed" | "broken" | "cancelled";
+            closedOn: string;
+            reason?: string | null;
+        };
+        DeductionDto: {
+            /** Format: uuid */
+            id: string;
+            reasonCode: string;
+            description: string;
+            amount: components["schemas"]["MoneyDto"];
+            /** @description Agreed (the amount) or adjudicated (the amount decided) */
+            settledAmount: components["schemas"]["MoneyDto"] | null;
+            /** @enum {string} */
+            status: "proposed" | "agreed" | "disputed" | "adjudicated" | "withdrawn";
+            evidenceDocument: components["schemas"]["RefLabelDto"] | null;
+            createdBy: components["schemas"]["RefLabelDto"] | null;
+            /** Format: date-time */
+            createdAt: string;
+            decidedBy: components["schemas"]["RefLabelDto"] | null;
+            /** Format: date-time */
+            decidedAt: string | null;
+            version: number;
+        };
+        DepositDto: {
+            /** Format: uuid */
+            id: string;
+            lease: components["schemas"]["RefLabelDto"];
+            /** @enum {string} */
+            status: "expected" | "held" | "protected" | "return_pending" | "partially_returned" | "returned" | "forfeited" | "disputed";
+            amount: components["schemas"]["MoneyDto"];
+            /** @enum {string} */
+            holderType: "agent" | "landlord" | "protection_scheme" | "government_body" | "other";
+            holdingAccount: components["schemas"]["RefLabelDto"] | null;
+            /** @description The agency collects it: a deposit charge is raised and the receipt that pays it in full makes the deposit held */
+            collected: boolean;
+            /** @description What is still owed on the deposit charge */
+            chargeOutstanding: components["schemas"]["MoneyDto"] | null;
+            receivedOn: string | null;
+            /** @description The receipt that paid the deposit charge in full */
+            receivedPayment: components["schemas"]["RefLabelDto"] | null;
+            schemeName: string | null;
+            schemeReference: string | null;
+            protectionDeadline: string | null;
+            /** @enum {string|null} */
+            protectionDeadlineSource: "jurisdiction" | "entered" | null;
+            /** @description Held, not protected, and the deadline has passed */
+            protectionOverdue: boolean;
+            /** Format: date-time */
+            protectedAt: string | null;
+            returnDueBy: string | null;
+            deductions: components["schemas"]["DeductionDto"][];
+            /** @description Agreed and adjudicated deductions */
+            settledDeductions: components["schemas"]["MoneyDto"];
+            /** @description The deposit less its settled deductions */
+            toReturn: components["schemas"]["MoneyDto"];
+            returnedAmount: components["schemas"]["MoneyDto"];
+            /** Format: date-time */
+            returnedAt: string | null;
+            /** Format: date-time */
+            updatedAt: string;
+            version: number;
+        };
+        ProtectionRuleDto: {
+            /** @description A reviewed protection period exists for the jurisdiction (P7-D3, P7-D11) */
+            reviewed: boolean;
+            days: number | null;
+            /** @description Protection is required (reviewed value), or null when no reviewed value exists */
+            required: boolean | null;
+            /** @description The source of the reviewed value */
+            source: string | null;
+        };
+        LeaseDepositDto: {
+            deposit: components["schemas"]["DepositDto"] | null;
+            /** @description The deposit the lease's terms name */
+            agreed: components["schemas"]["MoneyDto"] | null;
+            protectionRule: components["schemas"]["ProtectionRuleDto"];
+        };
+        DepositBody: {
+            /** @enum {string} */
+            holderType: "agent" | "landlord" | "protection_scheme" | "government_body" | "other";
+            /**
+             * Format: uuid
+             * @description The agency's account holding it (required when the agent holds it), in the lease's currency
+             */
+            holdingAccountId?: string | null;
+            schemeName?: string | null;
+            /** @description Only where no reviewed jurisdiction rule exists (P7-D11); with a rule it follows from the date received */
+            protectionDeadline?: string | null;
+            /** @description When the agency does not collect the deposit (let only): the day it was received. Otherwise the receipt that pays the deposit charge records it */
+            receivedOn?: string;
+            /** @description The day the return is due (entered; no rule is applied) */
+            returnDueBy?: string | null;
+        };
+        ProtectionBody: {
+            schemeName: string;
+            schemeReference: string;
+            /**
+             * @description Not in the future, not before the deposit was received
+             * @example 2026-12-15
+             */
+            protectedOn: string;
+        };
+        DeductionBody: {
+            /** @description Picklist deposit_deduction_reason */
+            reasonCode: string;
+            /** @description Erased with the tenant (ADR-009). Do not type identity or bank numbers */
+            description: string;
+            /** @description In the deposit's currency */
+            amount: components["schemas"]["MoneyInput"];
+            /**
+             * Format: uuid
+             * @description A clean document of the lease or of one of its inspections (move-out report, photo)
+             */
+            evidenceDocumentId?: string;
+        };
+        DeductionDecisionBody: {
+            /**
+             * @description proposed → agree, dispute, withdraw, attach_evidence; disputed → agree, adjudicate, withdraw
+             * @enum {string}
+             */
+            action: "agree" | "dispute" | "adjudicate" | "withdraw" | "attach_evidence";
+            /** @description adjudicate: the amount decided (at most the amount claimed) */
+            settledAmount?: components["schemas"]["MoneyInput"];
+            /**
+             * Format: uuid
+             * @description attach_evidence: the document
+             */
+            evidenceDocumentId?: string;
+        };
+        ReturnDepositBody: {
+            /**
+             * @description The day the money was returned (not in the future). The payment itself is made outside EstatePro until payouts (Phase 9)
+             * @example 2027-01-10
+             */
+            returnedOn: string;
+        };
+        InspectionSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            reference: string;
+            /** @enum {string} */
+            inspectionType: "move_in" | "move_out" | "periodic" | "pre_listing" | "maintenance" | "safety";
+            /** @enum {string} */
+            status: "scheduled" | "in_progress" | "completed" | "cancelled";
+            property: components["schemas"]["RefLabelDto"];
+            unit: components["schemas"]["RefLabelDto"] | null;
+            lease: components["schemas"]["RefLabelDto"] | null;
+            /** Format: date-time */
+            scheduledAt: string | null;
+            /** Format: date-time */
+            completedAt: string | null;
+            inspector: components["schemas"]["RefLabelDto"] | null;
+            /** @enum {string|null} */
+            overallCondition: "excellent" | "good" | "fair" | "poor" | null;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        InspectionPageDto: {
+            data: components["schemas"]["InspectionSummaryDto"][];
+            page: components["schemas"]["PageDto"];
+        };
+        ScheduleInspectionBody: {
+            /** Format: uuid */
+            propertyId: string;
+            /**
+             * Format: uuid
+             * @description The unit inspected (required with a lease)
+             */
+            unitId?: string;
+            /**
+             * Format: uuid
+             * @description Required for move-in and move-out inspections
+             */
+            leaseId?: string;
+            /** @enum {string} */
+            inspectionType: "move_in" | "move_out" | "periodic" | "pre_listing" | "maintenance" | "safety";
+            /** @example 2027-01-02T10:00:00Z */
+            scheduledAt: string;
+            /**
+             * Format: uuid
+             * @description The member carrying it out
+             */
+            inspectorMembershipId?: string;
+        };
+        InspectionPhotoDto: {
+            document: components["schemas"]["RefLabelDto"];
+            caption: string | null;
+            /** @enum {string} */
+            scanStatus: "pending" | "clean" | "infected" | "failed";
+        };
+        InspectionItemDto: {
+            /** Format: uuid */
+            id: string;
+            area: string;
+            item: string;
+            /** @enum {string|null} */
+            conditionCode: "new" | "good" | "fair" | "poor" | "damaged" | "missing" | "not_applicable" | null;
+            /** @enum {string|null} */
+            cleanliness: "clean" | "acceptable" | "dirty" | null;
+            notes: string | null;
+            actionRequired: boolean;
+            sortOrder: number;
+            /**
+             * @description Move-out inspections: the same item's condition at move-in
+             * @enum {string|null}
+             */
+            moveInCondition: "new" | "good" | "fair" | "poor" | "damaged" | "missing" | "not_applicable" | null;
+            /** @enum {string|null} */
+            moveInCleanliness: "clean" | "acceptable" | "dirty" | null;
+            photos: components["schemas"]["InspectionPhotoDto"][];
+        };
+        InspectionDto: {
+            /** Format: uuid */
+            id: string;
+            reference: string;
+            /** @enum {string} */
+            inspectionType: "move_in" | "move_out" | "periodic" | "pre_listing" | "maintenance" | "safety";
+            /** @enum {string} */
+            status: "scheduled" | "in_progress" | "completed" | "cancelled";
+            property: components["schemas"]["RefLabelDto"];
+            unit: components["schemas"]["RefLabelDto"] | null;
+            lease: components["schemas"]["RefLabelDto"] | null;
+            /** Format: date-time */
+            scheduledAt: string | null;
+            /** Format: date-time */
+            completedAt: string | null;
+            inspector: components["schemas"]["RefLabelDto"] | null;
+            /** @enum {string|null} */
+            overallCondition: "excellent" | "good" | "fair" | "poor" | null;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: date-time */
+            startedAt: string | null;
+            summary: string | null;
+            /** Format: date-time */
+            tenantSignedAt: string | null;
+            reportDocument: components["schemas"]["RefLabelDto"] | null;
+            cancelledReason: string | null;
+            /** @description Move-out inspections: the completed move-in inspection compared */
+            moveIn: components["schemas"]["RefLabelDto"] | null;
+            items: components["schemas"]["InspectionItemDto"][];
+            /** @description Photos still being scanned: the inspection is finished once there are none (IN-2) */
+            pendingPhotos: number;
+            /** @description You may change it now (an inspection in progress is changed by its inspector) */
+            canEdit: boolean;
+            createdBy: components["schemas"]["RefLabelDto"] | null;
+            /** Format: date-time */
+            createdAt: string;
+            version: number;
+        };
+        UpdateInspectionBody: {
+            /**
+             * @description start: scheduled → in progress (the inspector becomes you if none)
+             * @enum {string}
+             */
+            action?: "start";
+            /** @description While scheduled */
+            scheduledAt?: string;
+            /**
+             * Format: uuid
+             * @description While scheduled
+             */
+            inspectorMembershipId?: string | null;
+            /** @enum {string|null} */
+            overallCondition?: "excellent" | "good" | "fair" | "poor" | null;
+            /** @description Erased with the tenant (ADR-009). Do not type identity or bank numbers */
+            summary?: string | null;
+        };
+        InspectionItemInput: {
+            /**
+             * Format: uuid
+             * @description An existing item (kept with its photos); left out: a new item
+             */
+            id?: string;
+            /** @example Kitchen */
+            area: string;
+            /** @example Oven */
+            item: string;
+            /** @enum {string|null} */
+            conditionCode?: "new" | "good" | "fair" | "poor" | "damaged" | "missing" | "not_applicable" | null;
+            /** @enum {string|null} */
+            cleanliness?: "clean" | "acceptable" | "dirty" | null;
+            /** @description Erased with the tenant (ADR-009). Do not type identity or bank numbers */
+            notes?: string | null;
+            /** @default false */
+            actionRequired: boolean;
+        };
+        InspectionItemsBody: {
+            items: components["schemas"]["InspectionItemInput"][];
+        };
+        InspectionPhotoBody: {
+            /**
+             * Format: uuid
+             * @description A JPEG or PNG uploaded to the inspection (document type inspection_photo); it may still be scanning
+             */
+            documentId: string;
+            /** @description Photos of people are discouraged. Do not type identity or bank numbers */
+            caption?: string;
+        };
+        CompleteInspectionBody: {
+            /**
+             * Format: uuid
+             * @description A report uploaded to the inspection and scanned clean (optional)
+             */
+            reportDocumentId?: string;
+        };
+        TenantAcknowledgementBody: {
+            /**
+             * @description When the tenant acknowledged the report (not in the future, not before completion)
+             * @example 2027-01-03T09:30:00Z
+             */
+            acknowledgedAt: string;
+        };
+        CancelInspectionBody: {
+            /** @description Erased with the tenant (ADR-009). Do not type identity or bank numbers */
+            reason: string;
+        };
+        PortalCompanyDto: {
+            id: string;
+            name: string;
+        };
+        PortalContactDto: {
+            id: string;
+            displayName: string;
+        };
+        PortalMeDto: {
+            company: components["schemas"]["PortalCompanyDto"];
+            /** @description Every company where this sign-in has portal access (the company switcher) */
+            companies: components["schemas"]["PortalCompanyDto"][];
+            contact: components["schemas"]["PortalContactDto"];
+            /** @description The portals with something to show; a person can be both tenant and landlord */
+            portals: ("tenant" | "landlord")[];
+            /** @description P7-D12: required for landlords */
+            mfaRequired: boolean;
+            /** @description P7-D12: offered to tenants (not required) */
+            mfaOffered: boolean;
+            /** @description When nothing is visible any more: the last day of access to the most recent lease (12 months after its end, P7-D13) */
+            accessEndedOn: string | null;
+        };
+        PortalDueDto: {
+            date: string;
+            amount: components["schemas"]["MoneyDto"];
+        };
+        PortalPaymentInstructionDto: {
+            bankAccountName: string;
+            text: string;
+            /** @description The payment reference to quote: the lease reference */
+            reference: string;
+        };
+        PortalPaymentDto: {
+            id: string;
+            /** @description Receipt reference */
+            reference: string;
+            receivedOn: string;
+            amount: components["schemas"]["MoneyDto"];
+            status: string;
+        };
+        PortalLeaseCardDto: {
+            id: string;
+            reference: string;
+            /**
+             * @description Guarantors see the balance only (PT-4)
+             * @enum {string}
+             */
+            capacity: "tenant" | "guarantor" | "landlord";
+            status: string;
+            /** @description Ended or closed: read only, visible for 12 months after the end date */
+            readOnly: boolean;
+            /** @description Last day the ended lease stays visible */
+            visibleUntil: string | null;
+            unitLabel: string;
+            propertyName: string;
+            startDate: string;
+            endDate: string | null;
+            rent: components["schemas"]["MoneyDto"];
+            rentFrequency: string;
+            noticePeriodDays: number | null;
+            renewalStatus: string;
+            /** @description Names of the lease's tenants and co-tenants (never their contact details) */
+            tenantNames: string[];
+            /** @description Outstanding on charges due up to today (the property time zone) */
+            balance: components["schemas"]["MoneyDto"];
+            /** @description The next charge after today the agency has posted or scheduled (tenants only); null until the lead time of the rent schedule reaches it */
+            nextDue: components["schemas"]["PortalDueDto"] | null;
+            /** @description Accounts in the lease currency (tenants of running leases only; P7-D7: no online payment) */
+            paymentInstructions: components["schemas"]["PortalPaymentInstructionDto"][];
+            /** @description Last five payments (tenants only) */
+            recentPayments: components["schemas"]["PortalPaymentDto"][];
+        };
+        TenantHomeDto: {
+            /** @description One card per lease, running leases first */
+            leases: components["schemas"]["PortalLeaseCardDto"][];
+            sharedDocuments: number;
+        };
+        PortalPartyDto: {
+            displayName: string;
+            role: string;
+        };
+        PortalDepositDto: {
+            status: string;
+            amount: components["schemas"]["MoneyDto"];
+            receivedOn: string | null;
+            protectedAt: string | null;
+            schemeReference: string | null;
+            returnedAmount: components["schemas"]["MoneyDto"] | null;
+        };
+        PortalInspectionDto: {
+            id: string;
+            reference: string;
+            inspectionType: string;
+            status: string;
+            scheduledAt: string | null;
+            completedAt: string | null;
+            overallCondition: string | null;
+            /** @description The report, when it has been shared with you (PD-1) */
+            reportDocumentId: string | null;
+        };
+        TenantLeaseDto: {
+            id: string;
+            reference: string;
+            /**
+             * @description Guarantors see the balance only (PT-4)
+             * @enum {string}
+             */
+            capacity: "tenant" | "guarantor" | "landlord";
+            status: string;
+            /** @description Ended or closed: read only, visible for 12 months after the end date */
+            readOnly: boolean;
+            /** @description Last day the ended lease stays visible */
+            visibleUntil: string | null;
+            unitLabel: string;
+            propertyName: string;
+            startDate: string;
+            endDate: string | null;
+            rent: components["schemas"]["MoneyDto"];
+            rentFrequency: string;
+            noticePeriodDays: number | null;
+            renewalStatus: string;
+            /** @description Names of the lease's tenants and co-tenants (never their contact details) */
+            tenantNames: string[];
+            /** @description Outstanding on charges due up to today (the property time zone) */
+            balance: components["schemas"]["MoneyDto"];
+            /** @description The next charge after today the agency has posted or scheduled (tenants only); null until the lead time of the rent schedule reaches it */
+            nextDue: components["schemas"]["PortalDueDto"] | null;
+            /** @description Accounts in the lease currency (tenants of running leases only; P7-D7: no online payment) */
+            paymentInstructions: components["schemas"]["PortalPaymentInstructionDto"][];
+            /** @description Last five payments (tenants only) */
+            recentPayments: components["schemas"]["PortalPaymentDto"][];
+            /** @description Parties' names and roles (PT-2: never their contact details) */
+            parties: components["schemas"]["PortalPartyDto"][];
+            deposits: components["schemas"]["PortalDepositDto"][];
+            inspections: components["schemas"]["PortalInspectionDto"][];
+            moveInDate: string | null;
+            moveOutDate: string | null;
+            noticeGivenOn: string | null;
+            breakClauseDate: string | null;
+        };
+        PortalLedgerEntryDto: {
+            date: string;
+            /** @enum {string} */
+            kind: "charge" | "payment" | "reversal" | "adjustment";
+            /** @description Payers are not named (PT-3); adjustment reasons stay internal */
+            description: string;
+            charge: components["schemas"]["MoneyDto"] | null;
+            paid: components["schemas"]["MoneyDto"] | null;
+            adjustment: components["schemas"]["MoneyDto"] | null;
+            balance: components["schemas"]["MoneyDto"];
+            /** @description False for waived or cancelled charges: shown, not counted */
+            counted: boolean;
+            /** @description The payment, for its receipt */
+            paymentId: string | null;
+        };
+        PortalLedgerDto: {
+            leaseId: string;
+            reference: string;
+            currency: string;
+            /** @description Today in the property time zone */
+            asOf: string;
+            entries: components["schemas"]["PortalLedgerEntryDto"][];
+            balance: components["schemas"]["MoneyDto"];
+        };
+        PortalReceiptLineDto: {
+            description: string;
+            dueDate: string;
+            amount: components["schemas"]["MoneyDto"];
+        };
+        PortalReceiptDto: {
+            id: string;
+            reference: string;
+            companyName: string;
+            receivedOn: string;
+            amount: components["schemas"]["MoneyDto"];
+            method: string;
+            status: string;
+            leaseReference: string | null;
+            propertyName: string | null;
+            unitLabel: string | null;
+            /** @description Your name when you paid; otherwise not shown */
+            payerName: string | null;
+            allocations: components["schemas"]["PortalReceiptLineDto"][];
+            /** @description Received and not yet allocated */
+            unallocated: components["schemas"]["MoneyDto"];
+        };
+        PortalRentFigureDto: {
+            currency: string;
+            due: components["schemas"]["MoneyDto"];
+            received: components["schemas"]["MoneyDto"];
+            /** @description Outstanding on charges already past due */
+            arrears: components["schemas"]["MoneyDto"];
+        };
+        LandlordPropertySummaryDto: {
+            id: string;
+            name: string;
+            units: number;
+            let: number;
+            vacant: number;
+            /** @description Rent this month (the property time zone): due, received against it, and arrears */
+            rentThisMonth: components["schemas"]["PortalRentFigureDto"][];
+        };
+        LandlordHomeDto: {
+            properties: components["schemas"]["LandlordPropertySummaryDto"][];
+            sharedDocuments: number;
+            /** @description Readiness R6: statements come with Finance; always false in this release */
+            statementsAvailable: boolean;
+        };
+        LandlordLeaseDto: {
+            id: string;
+            reference: string;
+            status: string;
+            /** @description Tenants' names (PL-1: never their contact details) */
+            tenantNames: string[];
+            startDate: string;
+            endDate: string | null;
+            rent: components["schemas"]["MoneyDto"];
+            rentFrequency: string;
+            deposit: components["schemas"]["PortalDepositDto"] | null;
+        };
+        PortalMonthDto: {
+            /** @example 2026-12 */
+            month: string;
+            due: components["schemas"]["MoneyDto"];
+            received: components["schemas"]["MoneyDto"];
+        };
+        LandlordUnitDto: {
+            id: string;
+            label: string;
+            /** @description The running lease; none when vacant */
+            currentLease: components["schemas"]["LandlordLeaseDto"] | null;
+            /** @description Due and received per month, this month and the 11 before (months with charges) */
+            months: components["schemas"]["PortalMonthDto"][];
+        };
+        LandlordAgreementDto: {
+            id: string;
+            reference: string;
+            serviceLevel: string;
+            status: string;
+            startDate: string;
+            endDate: string | null;
+            /** @description The unit, when the agreement covers one unit */
+            unitLabel: string | null;
+        };
+        LandlordPropertyDto: {
+            id: string;
+            name: string;
+            units: components["schemas"]["LandlordUnitDto"][];
+            agreements: components["schemas"]["LandlordAgreementDto"][];
+        };
+        PortalDocumentDto: {
+            id: string;
+            title: string;
+            documentTypeCode: string;
+            fileName: string;
+            mimeType: string;
+            sizeBytes: number;
+            /** @enum {string} */
+            permission: "view" | "download";
+            sharedAt: string;
+            expiresAt: string | null;
+        };
+        PortalDocumentListDto: {
+            data: components["schemas"]["PortalDocumentDto"][];
+        };
+        AcceptInvitationBody: {
+            /** @description The token from the invitation link */
+            token: string;
+        };
+        AcceptedInvitationDto: {
+            companyId: string;
+            companyName: string;
+            membershipId: string;
+            /** @enum {string} */
+            portal: "tenant" | "landlord";
+            /** @description Landlords sign in with a second factor from now on (P7-D12) */
+            mfaRequired: boolean;
+        };
+        PortalMembershipDto: {
+            id: string;
+            status: string;
+            /** @enum {string} */
+            portal: "tenant" | "landlord";
+            mfaRequired: boolean;
+            joinedAt: string | null;
+            endedAt: string | null;
+        };
+        PortalInvitationDto: {
+            id: string;
+            /** @enum {string} */
+            portal: "tenant" | "landlord";
+            email: string;
+            /** @enum {string} */
+            state: "open" | "expired" | "accepted" | "revoked";
+            createdAt: string;
+            expiresAt: string;
+            /** @description When the invitation was last delivered (a token issued) */
+            issuedAt: string | null;
+            acceptedAt: string | null;
+            revokedAt: string | null;
+        };
+        PortalVisibleLeaseDto: {
+            id: string;
+            reference: string;
+            /** @enum {string} */
+            capacity: "tenant" | "guarantor" | "landlord";
+        };
+        PortalVisiblePropertyDto: {
+            id: string;
+            name: string;
+        };
+        PortalAccessDto: {
+            contactId: string;
+            membership: components["schemas"]["PortalMembershipDto"] | null;
+            /** @description The latest invitation */
+            invitation: components["schemas"]["PortalInvitationDto"] | null;
+            /** @description What the portal shows this contact now */
+            leases: components["schemas"]["PortalVisibleLeaseDto"][];
+            /** @description Properties shown in the landlord portal */
+            landlordProperties: components["schemas"]["PortalVisiblePropertyDto"][];
+            /**
+             * @description The portal an invitation would open; null when there is nothing to show
+             * @enum {string|null}
+             */
+            invitablePortal: "tenant" | "landlord" | null;
+        };
+        PortalInviteBody: {
+            /** @description Defaults to the contact's primary email */
+            email?: string;
+        };
+        DocumentShareDto: {
+            id: string;
+            documentId: string;
+            contactId: string;
+            contactName: string;
+            /** @enum {string} */
+            permission: "view" | "download";
+            sharedAt: string;
+            expiresAt: string | null;
+            revokedAt: string | null;
+        };
+        DocumentShareListDto: {
+            data: components["schemas"]["DocumentShareDto"][];
+        };
+        DocumentShareBody: {
+            contactId: string;
+            /** @enum {string} */
+            permission: "view" | "download";
+            /** @description When the share lapses (ISO date-time, in the future) */
+            expiresAt?: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -7548,6 +10740,152 @@ export type LandlordDealDto = components['schemas']['LandlordDealDto'];
 export type LandlordViewingDto = components['schemas']['LandlordViewingDto'];
 export type LandlordListingViewDto = components['schemas']['LandlordListingViewDto'];
 export type LandlordPreviewDto = components['schemas']['LandlordPreviewDto'];
+export type CreateDocumentUploadBody = components['schemas']['CreateDocumentUploadBody'];
+export type DocumentUploadTicketDto = components['schemas']['DocumentUploadTicketDto'];
+export type DocumentLinkDto = components['schemas']['DocumentLinkDto'];
+export type DocumentDto = components['schemas']['DocumentDto'];
+export type DocumentDownloadDto = components['schemas']['DocumentDownloadDto'];
+export type DocumentListDto = components['schemas']['DocumentListDto'];
+export type FeeDto = components['schemas']['FeeDto'];
+export type AgreementDto = components['schemas']['AgreementDto'];
+export type AgreementPageDto = components['schemas']['AgreementPageDto'];
+export type CreateAgreementBody = components['schemas']['CreateAgreementBody'];
+export type UpdateAgreementBody = components['schemas']['UpdateAgreementBody'];
+export type ActivateAgreementBody = components['schemas']['ActivateAgreementBody'];
+export type EndAgreementBody = components['schemas']['EndAgreementBody'];
+export type LeaseSummaryDto = components['schemas']['LeaseSummaryDto'];
+export type LeasePageDto = components['schemas']['LeasePageDto'];
+export type LeasePartyInput = components['schemas']['LeasePartyInput'];
+export type CreateLeaseBody = components['schemas']['CreateLeaseBody'];
+export type LeasePartyDto = components['schemas']['LeasePartyDto'];
+export type LeaseDto = components['schemas']['LeaseDto'];
+export type LeaseFromDealBody = components['schemas']['LeaseFromDealBody'];
+export type UpdateLeaseBody = components['schemas']['UpdateLeaseBody'];
+export type UpdateLeasePartyBody = components['schemas']['UpdateLeasePartyBody'];
+export type ActivateLeaseBody = components['schemas']['ActivateLeaseBody'];
+export type CancelLeaseBody = components['schemas']['CancelLeaseBody'];
+export type NoticeBody = components['schemas']['NoticeBody'];
+export type ChargeAfterEndDto = components['schemas']['ChargeAfterEndDto'];
+export type NoticeResultDto = components['schemas']['NoticeResultDto'];
+export type EndLeaseBody = components['schemas']['EndLeaseBody'];
+export type CloseConditionDto = components['schemas']['CloseConditionDto'];
+export type CloseCheckDto = components['schemas']['CloseCheckDto'];
+export type RenewalDecisionBody = components['schemas']['RenewalDecisionBody'];
+export type RenewalLeaseBody = components['schemas']['RenewalLeaseBody'];
+export type ChargeBalanceDto = components['schemas']['ChargeBalanceDto'];
+export type RentChargeDto = components['schemas']['RentChargeDto'];
+export type CurrencyTotalDto = components['schemas']['CurrencyTotalDto'];
+export type DueDateWindowDto = components['schemas']['DueDateWindowDto'];
+export type RentChargePageDto = components['schemas']['RentChargePageDto'];
+export type CreateChargeBody = components['schemas']['CreateChargeBody'];
+export type AdjustmentBody = components['schemas']['AdjustmentBody'];
+export type AdjustmentPreviewDto = components['schemas']['AdjustmentPreviewDto'];
+export type AdjustmentDto = components['schemas']['AdjustmentDto'];
+export type AdjustmentResultDto = components['schemas']['AdjustmentResultDto'];
+export type LedgerEntryDto = components['schemas']['LedgerEntryDto'];
+export type AgeingDto = components['schemas']['AgeingDto'];
+export type LedgerDto = components['schemas']['LedgerDto'];
+export type RentScheduleBody = components['schemas']['RentScheduleBody'];
+export type ArrearsStepDto = components['schemas']['ArrearsStepDto'];
+export type PaymentInstructionDto = components['schemas']['PaymentInstructionDto'];
+export type LettingsSettingsDto = components['schemas']['LettingsSettingsDto'];
+export type ArrearsStepInput = components['schemas']['ArrearsStepInput'];
+export type PaymentInstructionInput = components['schemas']['PaymentInstructionInput'];
+export type LettingsSettingsBody = components['schemas']['LettingsSettingsBody'];
+export type RentReviewDto = components['schemas']['RentReviewDto'];
+export type RentReviewListDto = components['schemas']['RentReviewListDto'];
+export type ScheduleReviewBody = components['schemas']['ScheduleReviewBody'];
+export type UpdateReviewBody = components['schemas']['UpdateReviewBody'];
+export type CheckImportBody = components['schemas']['CheckImportBody'];
+export type ImportSummaryDto = components['schemas']['ImportSummaryDto'];
+export type ImportLineDto = components['schemas']['ImportLineDto'];
+export type PaymentImportDto = components['schemas']['PaymentImportDto'];
+export type ImportChoiceInput = components['schemas']['ImportChoiceInput'];
+export type CommitImportBody = components['schemas']['CommitImportBody'];
+export type ImportLinePageDto = components['schemas']['ImportLinePageDto'];
+export type MatchLineBody = components['schemas']['MatchLineBody'];
+export type PaymentDto = components['schemas']['PaymentDto'];
+export type PaymentPageDto = components['schemas']['PaymentPageDto'];
+export type RecordPaymentBody = components['schemas']['RecordPaymentBody'];
+export type ClearPaymentBody = components['schemas']['ClearPaymentBody'];
+export type UnwindPaymentBody = components['schemas']['UnwindPaymentBody'];
+export type UnwindResultDto = components['schemas']['UnwindResultDto'];
+export type AllocationDto = components['schemas']['AllocationDto'];
+export type SuggestedLineDto = components['schemas']['SuggestedLineDto'];
+export type AllocationViewDto = components['schemas']['AllocationViewDto'];
+export type AllocationLineInput = components['schemas']['AllocationLineInput'];
+export type AllocateBody = components['schemas']['AllocateBody'];
+export type ReverseAllocationBody = components['schemas']['ReverseAllocationBody'];
+export type ArrearsRowDto = components['schemas']['ArrearsRowDto'];
+export type ArrearsTotalDto = components['schemas']['ArrearsTotalDto'];
+export type ArrearsPageDto = components['schemas']['ArrearsPageDto'];
+export type ArrearsActionDto = components['schemas']['ArrearsActionDto'];
+export type InstalmentDto = components['schemas']['InstalmentDto'];
+export type PaymentPlanDto = components['schemas']['PaymentPlanDto'];
+export type LeaseArrearsDto = components['schemas']['LeaseArrearsDto'];
+export type ArrearsActionBody = components['schemas']['ArrearsActionBody'];
+export type InstalmentInput = components['schemas']['InstalmentInput'];
+export type PaymentPlanBody = components['schemas']['PaymentPlanBody'];
+export type ClosePlanBody = components['schemas']['ClosePlanBody'];
+export type DeductionDto = components['schemas']['DeductionDto'];
+export type DepositDto = components['schemas']['DepositDto'];
+export type ProtectionRuleDto = components['schemas']['ProtectionRuleDto'];
+export type LeaseDepositDto = components['schemas']['LeaseDepositDto'];
+export type DepositBody = components['schemas']['DepositBody'];
+export type ProtectionBody = components['schemas']['ProtectionBody'];
+export type DeductionBody = components['schemas']['DeductionBody'];
+export type DeductionDecisionBody = components['schemas']['DeductionDecisionBody'];
+export type ReturnDepositBody = components['schemas']['ReturnDepositBody'];
+export type InspectionSummaryDto = components['schemas']['InspectionSummaryDto'];
+export type InspectionPageDto = components['schemas']['InspectionPageDto'];
+export type ScheduleInspectionBody = components['schemas']['ScheduleInspectionBody'];
+export type InspectionPhotoDto = components['schemas']['InspectionPhotoDto'];
+export type InspectionItemDto = components['schemas']['InspectionItemDto'];
+export type InspectionDto = components['schemas']['InspectionDto'];
+export type UpdateInspectionBody = components['schemas']['UpdateInspectionBody'];
+export type InspectionItemInput = components['schemas']['InspectionItemInput'];
+export type InspectionItemsBody = components['schemas']['InspectionItemsBody'];
+export type InspectionPhotoBody = components['schemas']['InspectionPhotoBody'];
+export type CompleteInspectionBody = components['schemas']['CompleteInspectionBody'];
+export type TenantAcknowledgementBody = components['schemas']['TenantAcknowledgementBody'];
+export type CancelInspectionBody = components['schemas']['CancelInspectionBody'];
+export type PortalCompanyDto = components['schemas']['PortalCompanyDto'];
+export type PortalContactDto = components['schemas']['PortalContactDto'];
+export type PortalMeDto = components['schemas']['PortalMeDto'];
+export type PortalDueDto = components['schemas']['PortalDueDto'];
+export type PortalPaymentInstructionDto = components['schemas']['PortalPaymentInstructionDto'];
+export type PortalPaymentDto = components['schemas']['PortalPaymentDto'];
+export type PortalLeaseCardDto = components['schemas']['PortalLeaseCardDto'];
+export type TenantHomeDto = components['schemas']['TenantHomeDto'];
+export type PortalPartyDto = components['schemas']['PortalPartyDto'];
+export type PortalDepositDto = components['schemas']['PortalDepositDto'];
+export type PortalInspectionDto = components['schemas']['PortalInspectionDto'];
+export type TenantLeaseDto = components['schemas']['TenantLeaseDto'];
+export type PortalLedgerEntryDto = components['schemas']['PortalLedgerEntryDto'];
+export type PortalLedgerDto = components['schemas']['PortalLedgerDto'];
+export type PortalReceiptLineDto = components['schemas']['PortalReceiptLineDto'];
+export type PortalReceiptDto = components['schemas']['PortalReceiptDto'];
+export type PortalRentFigureDto = components['schemas']['PortalRentFigureDto'];
+export type LandlordPropertySummaryDto = components['schemas']['LandlordPropertySummaryDto'];
+export type LandlordHomeDto = components['schemas']['LandlordHomeDto'];
+export type LandlordLeaseDto = components['schemas']['LandlordLeaseDto'];
+export type PortalMonthDto = components['schemas']['PortalMonthDto'];
+export type LandlordUnitDto = components['schemas']['LandlordUnitDto'];
+export type LandlordAgreementDto = components['schemas']['LandlordAgreementDto'];
+export type LandlordPropertyDto = components['schemas']['LandlordPropertyDto'];
+export type PortalDocumentDto = components['schemas']['PortalDocumentDto'];
+export type PortalDocumentListDto = components['schemas']['PortalDocumentListDto'];
+export type AcceptInvitationBody = components['schemas']['AcceptInvitationBody'];
+export type AcceptedInvitationDto = components['schemas']['AcceptedInvitationDto'];
+export type PortalMembershipDto = components['schemas']['PortalMembershipDto'];
+export type PortalInvitationDto = components['schemas']['PortalInvitationDto'];
+export type PortalVisibleLeaseDto = components['schemas']['PortalVisibleLeaseDto'];
+export type PortalVisiblePropertyDto = components['schemas']['PortalVisiblePropertyDto'];
+export type PortalAccessDto = components['schemas']['PortalAccessDto'];
+export type PortalInviteBody = components['schemas']['PortalInviteBody'];
+export type DocumentShareDto = components['schemas']['DocumentShareDto'];
+export type DocumentShareListDto = components['schemas']['DocumentShareListDto'];
+export type DocumentShareBody = components['schemas']['DocumentShareBody'];
 export type $defs = Record<string, never>;
 export interface operations {
     Health_health: {
@@ -13244,6 +16582,2655 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LandlordPreviewDto"];
+                };
+            };
+        };
+    };
+    Documents_createUpload: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateDocumentUploadBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentUploadTicketDto"];
+                };
+            };
+        };
+    };
+    Documents_confirmUpload: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                uploadId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentDto"];
+                };
+            };
+        };
+    };
+    Documents_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                documentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentDto"];
+                };
+            };
+        };
+    };
+    Documents_download: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                documentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentDownloadDto"];
+                };
+            };
+        };
+    };
+    Documents_forLease: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                leaseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentListDto"];
+                };
+            };
+        };
+    };
+    Documents_forAgreement: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                agreementId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentListDto"];
+                };
+            };
+        };
+    };
+    Documents_forInspection: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                inspectionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentListDto"];
+                };
+            };
+        };
+    };
+    Agreements_list: {
+        parameters: {
+            query?: {
+                "filter[landlordContactId]"?: unknown;
+                "filter[propertyId]"?: unknown;
+                "filter[serviceLevel]"?: unknown;
+                "filter[status]"?: unknown;
+                /** @description Reference prefix, landlord or property name */
+                q?: unknown;
+                sort?: "createdAt" | "-createdAt" | "startDate" | "-startDate";
+                cursor?: unknown;
+                limit?: unknown;
+            };
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgreementPageDto"];
+                };
+            };
+        };
+    };
+    Agreements_create: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAgreementBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgreementDto"];
+                };
+            };
+        };
+    };
+    Agreements_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                agreementId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgreementDto"];
+                };
+            };
+        };
+    };
+    Agreements_update: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                agreementId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateAgreementBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgreementDto"];
+                };
+            };
+        };
+    };
+    Agreements_activate: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                agreementId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActivateAgreementBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgreementDto"];
+                };
+            };
+        };
+    };
+    Agreements_suspend: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                agreementId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgreementDto"];
+                };
+            };
+        };
+    };
+    Agreements_end: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                agreementId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EndAgreementBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgreementDto"];
+                };
+            };
+        };
+    };
+    Leases_list: {
+        parameters: {
+            query?: {
+                /** @description Leases ending by this day */
+                "filter[endDate][lte]"?: unknown;
+                "filter[endDate][gte]"?: unknown;
+                /** @description Any party */
+                "filter[contactId]"?: unknown;
+                "filter[managementAgreementId]"?: unknown;
+                "filter[officeId]"?: unknown;
+                "filter[propertyId]"?: unknown;
+                "filter[unitId]"?: unknown;
+                /** @description Renewals list (LS-7): pending_decision, sorted by endDate */
+                "filter[renewalStatus]"?: unknown;
+                "filter[leaseType]"?: unknown;
+                "filter[status]"?: unknown;
+                /** @description Reference prefix, unit, property or tenant name */
+                q?: unknown;
+                sort?: "updatedAt" | "-updatedAt" | "startDate" | "-startDate" | "endDate" | "-endDate";
+                cursor?: unknown;
+                limit?: unknown;
+            };
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeasePageDto"];
+                };
+            };
+        };
+    };
+    Leases_create: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateLeaseBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaseDto"];
+                };
+            };
+        };
+    };
+    Leases_fromDeal: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                /** @description Version of the deal */
+                "If-Match": string;
+            };
+            path: {
+                dealId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeaseFromDealBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaseDto"];
+                };
+            };
+        };
+    };
+    Leases_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                leaseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaseDto"];
+                };
+            };
+        };
+    };
+    Leases_update: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                leaseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateLeaseBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaseDto"];
+                };
+            };
+        };
+    };
+    Leases_addParty: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                leaseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeasePartyInput"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaseDto"];
+                };
+            };
+        };
+    };
+    Leases_removeParty: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                leaseId: string;
+                contactId: string;
+                partyRole: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaseDto"];
+                };
+            };
+        };
+    };
+    Leases_updateParty: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                leaseId: string;
+                contactId: string;
+                partyRole: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateLeasePartyBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaseDto"];
+                };
+            };
+        };
+    };
+    Leases_sendForSignature: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                leaseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaseDto"];
+                };
+            };
+        };
+    };
+    Leases_returnToDraft: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                leaseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaseDto"];
+                };
+            };
+        };
+    };
+    Leases_activate: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                leaseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActivateLeaseBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaseDto"];
+                };
+            };
+        };
+    };
+    Leases_cancel: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                leaseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelLeaseBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaseDto"];
+                };
+            };
+        };
+    };
+    LeaseEnding_notice: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                leaseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoticeBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoticeResultDto"];
+                };
+            };
+        };
+    };
+    LeaseEnding_end: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                leaseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EndLeaseBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaseDto"];
+                };
+            };
+        };
+    };
+    LeaseEnding_closeCheck: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                leaseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CloseCheckDto"];
+                };
+            };
+        };
+    };
+    LeaseEnding_close: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                leaseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaseDto"];
+                };
+            };
+        };
+    };
+    LeaseEnding_renewalDecision: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                leaseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenewalDecisionBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaseDto"];
+                };
+            };
+        };
+    };
+    LeaseEnding_renewal: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                /** @description Version of the lease being renewed */
+                "If-Match": string;
+            };
+            path: {
+                leaseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenewalLeaseBody"];
+            };
+        };
+        responses: {
+            /** @description The renewal lease (draft) */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaseDto"];
+                };
+            };
+        };
+    };
+    Rent_list: {
+        parameters: {
+            query?: {
+                "filter[dueDate][lte]"?: unknown;
+                "filter[dueDate][gte]"?: unknown;
+                "filter[officeId]"?: unknown;
+                "filter[propertyId]"?: unknown;
+                "filter[leaseId]"?: unknown;
+                "filter[currency]"?: unknown;
+                "filter[chargeType]"?: unknown;
+                "filter[status]"?: unknown;
+                sort?: "dueDate" | "-dueDate";
+                cursor?: unknown;
+                limit?: unknown;
+            };
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RentChargePageDto"];
+                };
+            };
+        };
+    };
+    Rent_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                chargeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RentChargeDto"];
+                };
+            };
+        };
+    };
+    Rent_create: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                leaseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateChargeBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RentChargeDto"];
+                };
+            };
+        };
+    };
+    Rent_waive: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                chargeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RentChargeDto"];
+                };
+            };
+        };
+    };
+    Rent_cancel: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                chargeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RentChargeDto"];
+                };
+            };
+        };
+    };
+    Rent_preview: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                chargeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdjustmentBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdjustmentPreviewDto"];
+                };
+            };
+        };
+    };
+    Rent_adjust: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                chargeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdjustmentBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdjustmentResultDto"];
+                };
+            };
+        };
+    };
+    Rent_ledger: {
+        parameters: {
+            query?: {
+                /** @description Default: today in the property's time zone */
+                asOf?: unknown;
+            };
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                leaseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerDto"];
+                };
+            };
+        };
+    };
+    Rent_startSchedule: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                /** @description Version of the lease */
+                "If-Match": string;
+            };
+            path: {
+                leaseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RentScheduleBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        posted?: number;
+                    };
+                };
+            };
+        };
+    };
+    Rent_getSettings: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LettingsSettingsDto"];
+                };
+            };
+        };
+    };
+    Rent_saveSettings: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LettingsSettingsBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LettingsSettingsDto"];
+                };
+            };
+        };
+    };
+    RentReviews_list: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                leaseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RentReviewListDto"];
+                };
+            };
+        };
+    };
+    RentReviews_schedule: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                leaseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScheduleReviewBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RentReviewDto"];
+                };
+            };
+        };
+    };
+    RentReviews_update: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                /** @description Version of the review */
+                "If-Match": string;
+            };
+            path: {
+                leaseId: string;
+                reviewId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateReviewBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RentReviewDto"];
+                };
+            };
+        };
+    };
+    RentReviews_apply: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                /** @description Version of the review */
+                "If-Match": string;
+            };
+            path: {
+                leaseId: string;
+                reviewId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RentReviewDto"];
+                };
+            };
+        };
+    };
+    Receipts_checkImport: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckImportBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentImportDto"];
+                };
+            };
+        };
+    };
+    Receipts_getImport: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                importId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentImportDto"];
+                };
+            };
+        };
+    };
+    Receipts_commitImport: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                importId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommitImportBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentImportDto"];
+                };
+            };
+        };
+    };
+    Receipts_cancelImport: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                importId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentImportDto"];
+                };
+            };
+        };
+    };
+    Receipts_queue: {
+        parameters: {
+            query?: {
+                cursor?: unknown;
+                limit?: unknown;
+            };
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportLinePageDto"];
+                };
+            };
+        };
+    };
+    Receipts_match: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                lineId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MatchLineBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportLineDto"];
+                };
+            };
+        };
+    };
+    Receipts_list: {
+        parameters: {
+            query?: {
+                /** @description Post-dated cheques due by this day (RP-6) */
+                "filter[instrumentDate][lte]"?: unknown;
+                "filter[instrumentDate][gte]"?: unknown;
+                "filter[receivedOn][lte]"?: unknown;
+                "filter[receivedOn][gte]"?: unknown;
+                /** @description Cleared receipts with money not yet allocated (RP-5) */
+                "filter[unallocated]"?: unknown;
+                "filter[currency]"?: unknown;
+                "filter[bankAccountId]"?: unknown;
+                "filter[payerContactId]"?: unknown;
+                "filter[leaseId]"?: unknown;
+                "filter[methodCode]"?: unknown;
+                "filter[status]"?: unknown;
+                sort?: "receivedOn" | "-receivedOn" | "instrumentDate" | "-instrumentDate";
+                cursor?: unknown;
+                limit?: unknown;
+            };
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentPageDto"];
+                };
+            };
+        };
+    };
+    Receipts_record: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordPaymentBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentDto"];
+                };
+            };
+        };
+    };
+    Receipts_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                paymentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentDto"];
+                };
+            };
+        };
+    };
+    Receipts_clear: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                paymentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClearPaymentBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentDto"];
+                };
+            };
+        };
+    };
+    Receipts_bounce: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                paymentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnwindPaymentBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnwindResultDto"];
+                };
+            };
+        };
+    };
+    Receipts_refund: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                paymentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnwindPaymentBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnwindResultDto"];
+                };
+            };
+        };
+    };
+    Receipts_void: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                paymentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnwindPaymentBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnwindResultDto"];
+                };
+            };
+        };
+    };
+    Receipts_allocations: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                paymentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AllocationViewDto"];
+                };
+            };
+        };
+    };
+    Receipts_allocate: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                paymentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AllocateBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AllocationViewDto"];
+                };
+            };
+        };
+    };
+    Receipts_reverse: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                paymentId: string;
+                allocationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReverseAllocationBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AllocationViewDto"];
+                };
+            };
+        };
+    };
+    Arrears_list: {
+        parameters: {
+            query?: {
+                "filter[nextActionDue]"?: unknown;
+                /** @description The age of the oldest unpaid charge: 1-30, 31-60, 61-90, 90+ */
+                "filter[bucket]"?: unknown;
+                "filter[currency]"?: unknown;
+                "filter[leaseId]"?: unknown;
+                "filter[officeId]"?: unknown;
+                sort?: "oldestDueDate" | "-oldestDueDate";
+                cursor?: unknown;
+                limit?: unknown;
+                /** @description Default: today (company time zone). A past date reproduces its figures */
+                asOf?: unknown;
+            };
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArrearsPageDto"];
+                };
+            };
+        };
+    };
+    Arrears_forLease: {
+        parameters: {
+            query?: {
+                asOf?: unknown;
+            };
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                leaseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaseArrearsDto"];
+                };
+            };
+        };
+    };
+    Arrears_recordAction: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                leaseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArrearsActionBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaseArrearsDto"];
+                };
+            };
+        };
+    };
+    Arrears_createPlan: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                leaseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentPlanBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaseArrearsDto"];
+                };
+            };
+        };
+    };
+    Arrears_closePlan: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                /** @description Version of the plan */
+                "If-Match": string;
+            };
+            path: {
+                leaseId: string;
+                planId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClosePlanBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaseArrearsDto"];
+                };
+            };
+        };
+    };
+    Deposits_forLease: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                leaseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaseDepositDto"];
+                };
+            };
+        };
+    };
+    Deposits_save: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                /** @description The deposit's version, required once it exists */
+                "If-Match"?: string;
+            };
+            path: {
+                leaseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DepositBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaseDepositDto"];
+                };
+            };
+        };
+    };
+    Deposits_protect: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                depositId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProtectionBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DepositDto"];
+                };
+            };
+        };
+    };
+    Deposits_addDeduction: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                /** @description The deposit's version */
+                "If-Match": string;
+            };
+            path: {
+                depositId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeductionBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DepositDto"];
+                };
+            };
+        };
+    };
+    Deposits_decide: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                /** @description The deduction's version */
+                "If-Match": string;
+            };
+            path: {
+                depositId: string;
+                deductionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeductionDecisionBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DepositDto"];
+                };
+            };
+        };
+    };
+    Deposits_returnDeposit: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                depositId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReturnDepositBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DepositDto"];
+                };
+            };
+        };
+    };
+    Inspections_list: {
+        parameters: {
+            query?: {
+                "filter[scheduledAt][lte]"?: unknown;
+                /** @description A date, in the property's time zone */
+                "filter[scheduledAt][gte]"?: unknown;
+                "filter[officeId]"?: unknown;
+                "filter[inspectorId]"?: unknown;
+                "filter[leaseId]"?: unknown;
+                "filter[unitId]"?: unknown;
+                "filter[propertyId]"?: unknown;
+                "filter[inspectionType]"?: unknown;
+                "filter[status]"?: unknown;
+                sort?: "scheduledAt" | "-scheduledAt" | "completedAt" | "-completedAt";
+                cursor?: unknown;
+                limit?: unknown;
+            };
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InspectionPageDto"];
+                };
+            };
+        };
+    };
+    Inspections_schedule: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScheduleInspectionBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InspectionDto"];
+                };
+            };
+        };
+    };
+    Inspections_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                inspectionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InspectionDto"];
+                };
+            };
+        };
+    };
+    Inspections_update: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                inspectionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateInspectionBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InspectionDto"];
+                };
+            };
+        };
+    };
+    Inspections_saveItems: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                inspectionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InspectionItemsBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InspectionDto"];
+                };
+            };
+        };
+    };
+    Inspections_addPhoto: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                inspectionId: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InspectionPhotoBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InspectionDto"];
+                };
+            };
+        };
+    };
+    Inspections_removePhoto: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                inspectionId: string;
+                itemId: string;
+                documentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InspectionDto"];
+                };
+            };
+        };
+    };
+    Inspections_complete: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                inspectionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompleteInspectionBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InspectionDto"];
+                };
+            };
+        };
+    };
+    Inspections_acknowledge: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                inspectionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TenantAcknowledgementBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InspectionDto"];
+                };
+            };
+        };
+    };
+    Inspections_cancel: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                inspectionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelInspectionBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InspectionDto"];
+                };
+            };
+        };
+    };
+    Portal_me: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalMeDto"];
+                };
+            };
+        };
+    };
+    Portal_tenantHome: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantHomeDto"];
+                };
+            };
+        };
+    };
+    Portal_tenantLease: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                leaseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantLeaseDto"];
+                };
+            };
+        };
+    };
+    Portal_tenantLedger: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                leaseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalLedgerDto"];
+                };
+            };
+        };
+    };
+    Portal_receipt: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                paymentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalReceiptDto"];
+                };
+            };
+        };
+    };
+    Portal_landlordHome: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LandlordHomeDto"];
+                };
+            };
+        };
+    };
+    Portal_landlordProperty: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                propertyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LandlordPropertyDto"];
+                };
+            };
+        };
+    };
+    Portal_documentList: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalDocumentListDto"];
+                };
+            };
+        };
+    };
+    Portal_download: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                documentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentDownloadDto"];
+                };
+            };
+        };
+    };
+    PortalInvitationAccept_accept: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptInvitationBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcceptedInvitationDto"];
+                };
+            };
+        };
+    };
+    PortalAccess_access: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                contactId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalAccessDto"];
+                };
+            };
+        };
+    };
+    PortalAccess_removeAccess: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                contactId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PortalAccess_invite: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                contactId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalInviteBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalAccessDto"];
+                };
+            };
+        };
+    };
+    PortalAccess_resend: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                contactId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalAccessDto"];
+                };
+            };
+        };
+    };
+    PortalAccess_shares: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                documentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentShareListDto"];
+                };
+            };
+        };
+    };
+    PortalAccess_share: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                documentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DocumentShareBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentShareDto"];
+                };
+            };
+        };
+    };
+    PortalAccess_revoke: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                documentId: string;
+                shareId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentShareDto"];
                 };
             };
         };
