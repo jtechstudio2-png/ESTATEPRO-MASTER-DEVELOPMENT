@@ -31,6 +31,11 @@ export function formatDate(iso: string, locale: string, timeZone: string, withTi
   }).format(date);
 }
 
+/** "December 2026" for a calendar month "2026-12" (no time zone: a month is a calendar value). */
+export function formatMonth(month: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale, { calendar: 'gregory', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${month}-15T12:00:00Z`));
+}
+
 /** "in 3 days", "2 hours ago" within 7 days; absolute otherwise (Phase 3 07 §3). */
 export function formatRelative(iso: string, locale: string, timeZone: string, now = Date.now()): { text: string; absolute: string } {
   const absolute = formatDate(iso, locale, timeZone, true);

@@ -33,7 +33,8 @@ async function proxy(request: Request, context: { params: Promise<{ path: string
   if (!READ.has(request.method) && !csrfValid(request, session)) {
     return problem(403, 'csrf-failed', 'Request not allowed', 'This request did not come from EstatePro. Reload the page and try again.');
   }
-  if (session.companyId === null && path[0] !== 'me') {
+  // Accepting a portal invitation comes before any company is chosen (PI-1).
+  if (session.companyId === null && path[0] !== 'me' && path[0] !== 'portal-invitations') {
     return problem(409, 'company-required', 'Choose a company', 'Choose the company you are working in first.');
   }
 

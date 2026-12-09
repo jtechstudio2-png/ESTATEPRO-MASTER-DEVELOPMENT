@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AnnouncerProvider } from '@/components/announcer';
 import { SessionProvider } from '@/components/session';
 import { useDocumentTitle } from '@/lib/hooks/document-title';
-import { useFormat } from '@/lib/hooks/format';
+import { FormatZoneContext, useFormat } from '@/lib/hooks/format';
 import { usePagedList } from '@/lib/hooks/paged-list';
 import { useCountries, useCurrencies, useLocales, useOffices, usePicklist, usePropertyTypes } from '@/lib/hooks/reference';
 import { useRefreshAll } from '@/lib/mutations';
@@ -160,7 +160,23 @@ describe('formatting, titles and refresh', () => {
     expect(client.getQueryState(['record', 'property', 'p1'])!.isInvalidated).toBe(true);
   });
 
-  it('requires the session provider', () => {
-    expect(() => renderHook(() => useFormat())).toThrow('useSession outside SessionProvider');
+  it('requires the session provider or, on portal pages, a locale and zone', () => {
+    expect(() => renderHook(() => useFormat())).toThrow('useFormat outside SessionProvider or FormatZoneContext');
+  });
+
+  it('formats portal pages in the person’s language and zone, without a staff session (PS-1)', () => {
+    const portal = ({ children }: { children: ReactNode }) => <FormatZoneContext.Provider value={{ locale: 'ar', timeZone: 'Asia/Qatar' }}>{children}</FormatZoneContext.Provider>;
+    const { result } = renderHook(() => useFormat(), { wrapper: portal });
+    expect(result.current.locale).toBe('ar');
+    expect(result.current.timeZone).toBe('Asia/Qatar');
+    // Calendar dates never move with the zone; instants do.
+    expect(result.current.date('2026-10-28')).toBe(new Intl.DateTimeFormat('ar', { calendar: 'gregory', dateStyle: 'medium', timeZone: 'UTC' }).format(new Date('2026-10-28T12:00:00Z')));
+    expect(result.current.month('2026-12')).toBe(new Intl.DateTimeFormat('ar', { calendar: 'gregory', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date('2026-12-15T12:00:00Z')));
+  });
+
+  it('names a calendar month in the member’s locale', () => {
+    const { result } = renderHook(() => useFormat(), { wrapper });
+    expect(result.current.month('2026-12')).toBe('December 2026');
+    expect(result.current.month('2027-01')).toBe('January 2027');
   });
 });

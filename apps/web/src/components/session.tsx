@@ -27,6 +27,11 @@ export function SessionProvider({ session, children }: { session: SessionContext
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 
+/** The staff session when there is one (portal pages have none, PS-1). */
+export function useOptionalSession(): SessionValue | null {
+  return useContext(Context);
+}
+
 export function useSession(): SessionValue {
   const value = useContext(Context);
   if (value === null) throw new Error('useSession outside SessionProvider');

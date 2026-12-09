@@ -12,6 +12,8 @@ import { pageContext } from '@/server/context';
 export default async function Home() {
   const context = await pageContext();
   if (!context.signedIn) redirect('/sign-in');
+  // Portal users have their own start page (PS-1).
+  if (context.portal !== null) redirect('/portal');
   // Choose the company first, then come back here for the role's start page.
   if (context.session === null) redirect('/select-company?returnTo=%2F');
   const grants = new Map(context.session.permissions.map((grant) => [grant.key, grant]));

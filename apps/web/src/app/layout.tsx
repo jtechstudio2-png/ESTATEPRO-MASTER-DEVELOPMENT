@@ -30,7 +30,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           timeZone={context.session?.timezone ?? 'UTC'}
           messages={messages}
           csrfToken={context.csrfToken}
-          companyId={context.session?.company.id ?? null}
+          companyId={context.companyId}
           mapConfig={{ tilesUrl: env().MAP_TILES_URL, glyphsUrl: env().MAP_GLYPHS_URL }}
         >
           {children}
