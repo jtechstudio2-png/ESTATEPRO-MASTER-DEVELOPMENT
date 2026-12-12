@@ -31,6 +31,9 @@ import { ViewingsModule } from './viewings/viewings.module.js';
 import { OffersModule } from './offers/offers.module.js';
 import { DealsModule } from './deals/deals.module.js';
 import { LandlordModule } from './landlord/landlord.module.js';
+import { DocumentsModule } from './documents/documents.module.js';
+import { LettingsModule } from './lettings/lettings.module.js';
+import { PortalModule } from './portal/portal.module.js';
 
 /** Log destination override (tests capture the real log output); null means standard output. */
 export const LOG_STREAM = Symbol('LOG_STREAM');
@@ -77,6 +80,9 @@ function withStream<T>(stream: DestinationStream | null, options: T): T | [T, De
     OffersModule,
     DealsModule,
     LandlordModule,
+    DocumentsModule,
+    LettingsModule,
+    PortalModule,
   ],
   controllers: [HealthController, MeController, CompanyController],
   providers: [{ provide: APP_FILTER, useClass: ProblemFilter }],

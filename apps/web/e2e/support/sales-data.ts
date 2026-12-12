@@ -28,7 +28,7 @@ const CLIENT_ID = 'estatepro-web-e2e';
 const REDIRECT_URI = 'http://127.0.0.1/e2e-callback';
 
 /** An access token from the test identity provider, through its ordinary authorisation-code flow (PKCE). */
-async function accessToken(idpUrl: string, email: string): Promise<string> {
+export async function accessToken(idpUrl: string, email: string): Promise<string> {
   const verifier = randomBytes(32).toString('base64url');
   const challenge = createHash('sha256').update(verifier).digest('base64url');
   const form = new URLSearchParams({ client_id: CLIENT_ID, redirect_uri: REDIRECT_URI, state: 's', nonce: 'n', code_challenge: challenge, email, mfa: '1' });

@@ -57,12 +57,16 @@ export function createKysely(connectionString: string, max: number, applicationN
 export interface TenantScope {
   companyId: string;
   userId: string;
+  /** Portal requests (P7-D13): the contact the contact-keyed row-level security keys on. */
+  membershipType?: 'staff' | 'portal';
+  contactId?: string | null;
 }
 
 /**
  * The only way request code obtains a database handle for company data.
- * Each call runs in its own transaction with the company and user set as
- * transaction-local settings, which the row-level security policies read.
+ * Each call runs in its own transaction with the company, user and (portal
+ * requests) contact set as transaction-local settings, which the row-level
+ * security policies read.
  * If the settings were missing, RLS would return no rows (fail closed).
  */
 @Injectable()
@@ -71,7 +75,10 @@ export class TenantDb {
 
   run<T>(scope: TenantScope, work: (tx: Tx) => Promise<T>): Promise<T> {
     return this.db.transaction().execute(async (tx) => {
-      await sql`select set_config('app.company_id', ${scope.companyId}, true), set_config('app.user_id', ${scope.userId}, true)`.execute(
+      // A portal member's request carries its contact (migration 0040); without
+      // it the database shows a portal member nothing (fail closed).
+      const contactId = scope.membershipType === 'portal' ? (scope.contactId ?? '') : '';
+      await sql`select set_config('app.company_id', ${scope.companyId}, true), set_config('app.user_id', ${scope.userId}, true), set_config('app.contact_id', ${contactId}, true)`.execute(
         tx,
       );
       return work(tx);

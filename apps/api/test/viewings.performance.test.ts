@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { createKysely } from '../src/database/database.module.js';
 import { createTestApp, type TestApp } from './support/app.js';
 import { Fixtures } from './support/fixtures.js';
+import { settleDatabase } from './support/settle.js';
 
 /**
  * Viewings at scale (readiness report §10: API p95 under 1,000 ms with
@@ -106,6 +107,8 @@ describe('viewings performance (200,000 viewings)', () => {
     });
     try {
       await sql`vacuum (analyze) properties, units, listings, contacts, viewings, viewing_attendees`.execute(admin);
+      // As the large lettings files (L4 report §3 finding 7): let disk work from earlier files finish before measuring.
+      await settleDatabase(admin);
     } finally {
       await admin.destroy();
     }

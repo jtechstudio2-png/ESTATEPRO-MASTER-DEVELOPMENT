@@ -69,7 +69,7 @@ export function DealRecord({ id }: { id: string }) {
   const announce = useAnnounce();
   const format = useFormat();
   const narrow = useNarrow();
-  const { readOnly } = useSession();
+  const { can, readOnly } = useSession();
   const search = useSearchParams();
   const pathname = usePathname();
   const deal = useDeal(id);
@@ -142,9 +142,16 @@ export function DealRecord({ id }: { id: string }) {
           {record.lostNotes ? <span dir="auto">{record.lostNotes}</span> : null}
         </Notice>
       ) : record.dealType === 'letting' && record.stage.stageClass === 'offer_accepted' ? (
-        <Notice tone="info" title={t('termsAgreed')}>
-          {t('leasesPhase7')}
-        </Notice>
+        <>
+          <Notice tone="info" title={t('termsAgreed')}>
+            {t('leaseNext')}
+          </Notice>
+          {can('lease.create') && !readOnly ? (
+            <LinkButton variant="primary" href={`/leases/new?dealId=${record.id}`}>
+              {t('createDraftLease')}
+            </LinkButton>
+          ) : null}
+        </>
       ) : record.stage.stageClass === 'offer_accepted' ? (
         <>
           {record.identity.required && record.identity.unverifiedBuyerIds.length > 0 ? (

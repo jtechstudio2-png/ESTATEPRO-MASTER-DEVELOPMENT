@@ -16,8 +16,8 @@ export const metadata: Metadata = { title: 'Choose a company' };
 const BLOCKED = new Set(['suspended', 'cancelled']);
 
 /**
- * S-1 company picker. Lists the user's memberships; with exactly one staff
- * membership in an open company it is chosen without asking.
+ * S-1 company picker. Lists the user's memberships, staff and portal (PS-1);
+ * with exactly one membership in an open company it is chosen without asking.
  */
 export default async function SelectCompanyPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const params = await searchParams;
@@ -30,20 +30,23 @@ export default async function SelectCompanyPage({ searchParams }: { searchParams
     companyName: membership.companyName,
     roleName: membership.roleName,
     status: membership.companyStatus,
-    openable: membership.membershipType === 'staff' && !BLOCKED.has(membership.companyStatus),
+    openable: !BLOCKED.has(membership.companyStatus),
     portal: membership.membershipType === 'portal',
   }));
   const openable = companies.filter((company) => company.openable);
-  if (openable.length === 1 && companies.length === 1 && context.session === null) {
+  if (openable.length === 1 && companies.length === 1 && context.session === null && context.portal === null) {
     const only = openable[0]!;
     const id = await sessionId();
+    let chosen = false;
     try {
-      await serverApi('/api/v1/me/context', { companyId: only.companyId });
+      await serverApi(only.portal ? '/api/v1/portal/me' : '/api/v1/me/context', { companyId: only.companyId });
       if (id !== null) await sessionStore().selectCompany(id, only.companyId);
+      chosen = id !== null;
     } catch (error) {
       if (!isApiError(error)) throw error;
     }
-    if (id !== null) redirect(returnTo);
+    // A portal user starts in the portal whatever page they asked for (PS-1).
+    if (chosen) redirect(only.portal ? '/portal' : returnTo);
   }
   const t = await getTranslations('auth');
   return (
@@ -56,7 +59,7 @@ export default async function SelectCompanyPage({ searchParams }: { searchParams
         ) : (
           <>
             <p>{t('chooseIntro')}</p>
-            <CompanyPicker companies={companies} currentCompanyId={context.session?.company.id ?? null} returnTo={returnTo} email={me.email} />
+            <CompanyPicker companies={companies} currentCompanyId={context.companyId} returnTo={returnTo} email={me.email} />
           </>
         )}
       </div>

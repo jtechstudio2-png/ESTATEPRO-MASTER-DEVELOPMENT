@@ -732,18 +732,24 @@ export interface DepositDeductions {
   companyId: string;
   createdAt: Generated<Timestamp>;
   createdBy: string | null;
+  decidedAt: Timestamp | null;
+  decidedBy: string | null;
   depositId: string;
   description: string;
   evidenceDocumentId: string | null;
   id: Generated<string>;
   reasonCode: string;
+  settledAmount: Numeric | null;
   status: Generated<string>;
+  updatedAt: Generated<Timestamp>;
+  version: Generated<number>;
 }
 
 export interface Deposits {
   amount: Numeric;
   companyId: string;
   createdAt: Generated<Timestamp>;
+  createdBy: string | null;
   currencyCode: string;
   holderType: string;
   holdingAccountId: string | null;
@@ -751,6 +757,14 @@ export interface Deposits {
   leaseId: string;
   protectedAt: Timestamp | null;
   protectionDeadline: string | null;
+  /**
+   * jurisdiction: computed from a reviewed value (P7-D11); entered: given by a person where no reviewed rule exists
+   */
+  protectionDeadlineSource: string | null;
+  /**
+   * The date the deposit was received: the receipt that paid its deposit charge in full, or entered when the agency does not collect
+   */
+  receivedOn: string | null;
   receivedPaymentId: string | null;
   returnDueBy: string | null;
   returnedAmount: Generated<Numeric>;
@@ -856,6 +870,27 @@ export interface DocumentTemplates {
   usage: string | null;
   version: Generated<number>;
   versionNo: Generated<number>;
+}
+
+export interface DocumentUploadSessions {
+  category: string;
+  companyId: string;
+  createdAt: Generated<Timestamp>;
+  createdBy: string;
+  declaredMime: string;
+  declaredSize: Int8;
+  documentId: string | null;
+  documentTypeCode: string;
+  entityId: string;
+  entityType: string;
+  expiresAt: Timestamp;
+  fileName: string;
+  id: Generated<string>;
+  isSigned: Generated<boolean>;
+  sha256: Buffer;
+  status: Generated<string>;
+  storageKey: string;
+  title: string;
 }
 
 export interface DocumentVersions {
@@ -1022,6 +1057,15 @@ export interface ImportJobs {
   status: Generated<string>;
 }
 
+export interface InspectionItemDocuments {
+  caption: string | null;
+  companyId: string;
+  createdAt: Generated<Timestamp>;
+  createdBy: string | null;
+  documentId: string;
+  inspectionItemId: string;
+}
+
 export interface InspectionItems {
   actionRequired: Generated<boolean>;
   area: string;
@@ -1036,9 +1080,11 @@ export interface InspectionItems {
 }
 
 export interface Inspections {
+  cancelledReason: string | null;
   companyId: string;
   completedAt: Timestamp | null;
   createdAt: Generated<Timestamp>;
+  createdBy: string | null;
   id: Generated<string>;
   inspectionType: string;
   inspectorMembershipId: string | null;
@@ -1048,6 +1094,7 @@ export interface Inspections {
   reference: string;
   reportDocumentId: string | null;
   scheduledAt: Timestamp | null;
+  startedAt: Timestamp | null;
   status: Generated<string>;
   summary: string | null;
   tenantSignedAt: Timestamp | null;
@@ -1065,10 +1112,20 @@ export interface Invitations {
   expiresAt: Timestamp;
   id: Generated<string>;
   invitedBy: string;
+  /**
+   * L5: when the current token was issued (at delivery); only its hash is kept
+   */
+  issuedAt: Timestamp | null;
+  membershipId: string | null;
   officeIds: Generated<string[]>;
+  /**
+   * L5: tenant or landlord for a portal invitation (contact_id set); NULL for a staff invitation
+   */
+  portal: string | null;
   revokedAt: Timestamp | null;
+  revokedBy: string | null;
   roleId: string;
-  tokenHash: Buffer;
+  tokenHash: Buffer | null;
 }
 
 export interface Jurisdictions {
@@ -1263,6 +1320,10 @@ export interface Leases {
   createdBy: string | null;
   currencyCode: string;
   customFields: Generated<Json>;
+  /**
+   * The letting deal the lease was drawn up from (P7-D4)
+   */
+  dealId: string | null;
   depositAmount: Numeric | null;
   documentId: string | null;
   endDate: string | null;
@@ -1282,10 +1343,18 @@ export interface Leases {
   previousLeaseId: string | null;
   prorateFirstPeriod: Generated<boolean>;
   reference: string;
+  /**
+   * Days before the end date of the last renewal reminder written by the renewal job (90, 60, 30)
+   */
+  renewalMark: number | null;
   renewalStatus: Generated<string>;
   rentAmount: Numeric;
   rentDueDay: number | null;
   rentFrequency: string;
+  /**
+   * First day rent periods are charged from (set at activation, or once for an imported lease); fixed once set.
+   */
+  rentScheduleFrom: string | null;
   rentTaxCodeId: string | null;
   signedAt: Timestamp | null;
   startDate: string;
@@ -1760,8 +1829,51 @@ export interface PaymentAllocations {
   reversalOfId: string | null;
 }
 
+export interface PaymentImportLines {
+  amount: Numeric | null;
+  companyId: string;
+  createdAt: Generated<Timestamp>;
+  currencyCode: string | null;
+  description: string | null;
+  errorCode: string | null;
+  errorMessage: string | null;
+  id: Generated<string>;
+  idempotencyKey: string;
+  importId: string;
+  leaseId: string | null;
+  lineNo: number;
+  payerContactId: string | null;
+  paymentId: string | null;
+  reference: string | null;
+  resolvedBy: string | null;
+  status: string;
+  transactionId: string | null;
+  txnDate: string | null;
+  updatedAt: Generated<Timestamp>;
+  version: Generated<number>;
+}
+
+export interface PaymentImports {
+  bankAccountId: string;
+  committedAt: Timestamp | null;
+  committedBy: string | null;
+  companyId: string;
+  createdAt: Generated<Timestamp>;
+  createdBy: string | null;
+  documentId: string;
+  format: Generated<string>;
+  id: Generated<string>;
+  lineCount: number;
+  status: Generated<string>;
+  updatedAt: Generated<Timestamp>;
+  version: Generated<number>;
+}
+
 export interface PaymentPlans {
   agreedOn: string;
+  closedBy: string | null;
+  closedOn: string | null;
+  closedReason: string | null;
   companyId: string;
   createdAt: Generated<Timestamp>;
   createdBy: string | null;
@@ -1771,9 +1883,15 @@ export interface PaymentPlans {
   leaseId: string;
   status: Generated<string>;
   totalAmount: Numeric;
+  updatedAt: Generated<Timestamp>;
+  version: Generated<number>;
 }
 
 export interface Payments {
+  /**
+   * Net allocated to charges; kept by app.maintain_allocation_balances
+   */
+  allocatedAmount: Generated<Numeric>;
   amount: Numeric;
   bankAccountId: string;
   companyId: string;
@@ -2085,7 +2203,22 @@ export interface PublicHolidays {
   name: string;
 }
 
+export interface RentChargeAdjustments {
+  adjustedOn: Generated<string>;
+  amount: Numeric;
+  approvedBy: string;
+  companyId: string;
+  createdAt: Generated<Timestamp>;
+  createdBy: string | null;
+  entryNo: Generated<Int8>;
+  id: Generated<string>;
+  reason: string;
+  rentChargeId: string;
+}
+
 export interface RentChargeBalances {
+  adjustedTotalAmount: Numeric | null;
+  adjustmentAmount: Numeric | null;
   chargeType: string | null;
   companyId: string | null;
   currencyCode: string | null;
@@ -2098,8 +2231,20 @@ export interface RentChargeBalances {
 }
 
 export interface RentCharges {
+  /**
+   * Sum of adjustments; kept by app.maintain_adjustment_balance
+   */
+  adjustedAmount: Generated<Numeric>;
+  /**
+   * Net allocated from receipts; kept by app.maintain_allocation_balances
+   */
+  allocatedAmount: Generated<Numeric>;
   amount: Numeric;
   chargeType: string;
+  /**
+   * The day (property time zone) a posted charge was waived or cancelled; null for a charge cancelled before it was posted. Set by the database, fixed once set (L7, L3-R1)
+   */
+  closedOn: string | null;
   companyId: string;
   createdAt: Generated<Timestamp>;
   createdBy: string | null;
@@ -2108,6 +2253,10 @@ export interface RentCharges {
   dueDate: string;
   id: Generated<string>;
   leaseId: string;
+  /**
+   * Generated: what the charge still owes now (amount + tax + adjustments - allocations); a charge is open while posted and this is not zero
+   */
+  owingAmount: Generated<Numeric | null>;
   periodEnd: string | null;
   periodStart: string | null;
   postedAt: Timestamp | null;
@@ -2125,6 +2274,10 @@ export interface RentReviews {
   agreedAmount: Numeric | null;
   companyId: string;
   createdAt: Generated<Timestamp>;
+  /**
+   * When the "review due" notice was written to the outbox (once).
+   */
+  dueNotifiedAt: Timestamp | null;
   effectiveFrom: string | null;
   id: Generated<string>;
   leaseId: string;
@@ -2316,6 +2469,10 @@ export interface Statements {
   periodStart: string;
   reference: string;
   status: Generated<string>;
+  /**
+   * The voided statement this one corrects (#13): same landlord, currency and period
+   */
+  supersedesStatementId: string | null;
   totalExpenses: Numeric;
   totalFees: Numeric;
   totalIncome: Numeric;
@@ -2700,6 +2857,7 @@ export interface DB {
   documents: Documents;
   documentShares: DocumentShares;
   documentTemplates: DocumentTemplates;
+  documentUploadSessions: DocumentUploadSessions;
   documentVersions: DocumentVersions;
   exportJobs: ExportJobs;
   externalIdentities: ExternalIdentities;
@@ -2709,6 +2867,7 @@ export interface DB {
   idempotencyKeys: IdempotencyKeys;
   identityDocuments: IdentityDocuments;
   importJobs: ImportJobs;
+  inspectionItemDocuments: InspectionItemDocuments;
   inspectionItems: InspectionItems;
   inspections: Inspections;
   invitations: Invitations;
@@ -2752,6 +2911,8 @@ export interface DB {
   offices: Offices;
   outboxEvents: OutboxEvents;
   paymentAllocations: PaymentAllocations;
+  paymentImportLines: PaymentImportLines;
+  paymentImports: PaymentImports;
   paymentPlans: PaymentPlans;
   payments: Payments;
   payouts: Payouts;
@@ -2772,6 +2933,7 @@ export interface DB {
   propertyTypes: PropertyTypes;
   propertyTypeTranslations: PropertyTypeTranslations;
   publicHolidays: PublicHolidays;
+  rentChargeAdjustments: RentChargeAdjustments;
   rentChargeBalances: RentChargeBalances;
   rentCharges: RentCharges;
   rentReviews: RentReviews;

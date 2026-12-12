@@ -18,7 +18,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   const params = await searchParams;
   const returnTo = safeReturnTo(params['returnTo']);
   const context = await pageContext();
-  if (context.signedIn) redirect(context.session === null ? `/select-company?returnTo=${encodeURIComponent(returnTo)}` : returnTo);
+  if (context.signedIn) redirect(context.session === null && context.portal === null ? `/select-company?returnTo=${encodeURIComponent(returnTo)}` : returnTo);
   const t = await getTranslations('auth');
   const error = params['error'] as keyof typeof ERRORS | undefined;
   return (

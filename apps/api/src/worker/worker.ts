@@ -7,6 +7,13 @@ import type { Db, TenantDb } from '../database/database.module.js';
 import { MATCH_REFRESH_BATCH, refreshRequirementMatchBatch, removeInactiveMatchStatus } from '../dashboards/dashboards.service.js';
 import { expireExports } from '../exports/exports.service.js';
 import type { ListingsService } from '../listings/listings.service.js';
+import type { DocumentScanner } from '../documents/document-scanner.js';
+import { DOCUMENT_SCAN_JOB } from '../documents/documents.service.js';
+import { ARREARS_BATCH, arrearsWorkflowBatch } from '../lettings/arrears-workflow.js';
+import { ARREARS_STEPS_KEY, arrearsSteps } from '../lettings/arrears.service.js';
+import { RENEWAL_BATCH, renewalReminderBatch } from '../lettings/renewal-workflow.js';
+import { ACCESS_END_BATCH, portalAccessEndBatch } from '../portal/portal-invitations.service.js';
+import { CHARGE_LEAD_DAYS_KEY, chargeLeadDays, notifyReviewsDue, postRentBatch, postScheduledDue, RENT_POSTING_BATCH } from '../lettings/rent-schedule.js';
 import type { MediaProcessor } from '../media/media-processor.js';
 import { expireOffers } from '../offers/offers.service.js';
 import { ARCHIVE_RETENTION_DAYS, MEDIA_PROCESS_JOB, purgeMedia } from '../media/media.service.js';
@@ -24,6 +31,12 @@ export const JOBS = {
   requirementMatchRefresh: 'requirement.match_refresh',
   keyRotate: 'key.rotate',
   offerExpire: 'offer.expire',
+  documentScan: DOCUMENT_SCAN_JOB,
+  rentSchedule: 'rent.schedule',
+  rentPostDue: 'rent.post_due',
+  arrearsWorkflow: 'arrears.workflow',
+  leaseRenewals: 'lease.renewals',
+  portalAccess: 'portal.access',
 } as const;
 
 /** Batches (of 200 rows) one key-rotation job handles before handing over to a follow-up job. */
@@ -45,6 +58,7 @@ export interface WorkerDeps {
   queue: JobQueue;
   storage: StoragePort;
   processor: MediaProcessor;
+  documentScanner: DocumentScanner;
   listings: ListingsService;
   audit: AuditService;
   rotation: KeyRotationService;
@@ -127,6 +141,20 @@ export class Worker {
       return count;
     };
 
+    // Daily lettings jobs run once per local day of each time zone the company's properties are in
+    // (L7: L2-R1, L3-R3, L4-R5, L5-R4): the first pass after local midnight. Each job compares with
+    // each property's own local date and is idempotent, so a run for another zone repeats no work.
+    const discoverLocal = async (jobType: string, companies: ReturnType<typeof sql<{ companyId: string }>>) => {
+      const { rows } = await sql<{ companyId: string; timezone: string; localDate: string }>`
+        select distinct x."companyId", p.timezone, (${now}::timestamptz at time zone p.timezone)::date::text as "localDate"
+          from (${companies}) x join properties p on p.company_id = x."companyId"`.execute(db);
+      let count = 0;
+      for (const { companyId, timezone, localDate } of rows) {
+        if (await this.deps.queue.enqueue(companyId, jobType, `${jobType}:${timezone}:${localDate}`)) count += 1;
+      }
+      return count;
+    };
+
     let enqueued = 0;
     // Coarse UTC filter; the job compares with each property's local date.
     enqueued += await discover(
@@ -139,7 +167,8 @@ export class Worker {
     enqueued += await discover(
       JOBS.uploadCleanup,
       quarter,
-      sql<{ companyId: string }>`select distinct company_id as "companyId" from upload_sessions where status = 'pending' and expires_at < ${now}::timestamptz`,
+      sql<{ companyId: string }>`select company_id as "companyId" from upload_sessions where status = 'pending' and expires_at < ${now}::timestamptz
+        union select company_id from document_upload_sessions where status = 'pending' and expires_at < ${now}::timestamptz`,
     );
     enqueued += await discover(
       JOBS.mediaTimeout,
@@ -172,6 +201,46 @@ export class Worker {
       JOBS.offerExpire,
       quarter,
       sql<{ companyId: string }>`select distinct company_id as "companyId" from offers where status = 'submitted' and expires_at <= ${now}::timestamptz`,
+    );
+
+    // The rent schedule (P7-D6): daily (local), for companies with a lead time and scheduled leases.
+    enqueued += await discoverLocal(
+      JOBS.rentSchedule,
+      sql<{ companyId: string }>`select s.company_id as "companyId" from company_settings s
+        where s.key = ${CHARGE_LEAD_DAYS_KEY} and s.office_id is null
+          and exists (select 1 from leases l where l.company_id = s.company_id and l.rent_schedule_from is not null
+                        and l.status in ('active', 'periodic', 'notice_given'))`,
+    );
+    // Scheduled charges due and rent reviews whose date has come, hourly (each property's local date decides).
+    enqueued += await discover(
+      JOBS.rentPostDue,
+      hour,
+      sql<{ companyId: string }>`select company_id as "companyId" from rent_charges
+          where status = 'scheduled' and due_date <= (${now}::timestamptz at time zone 'UTC')::date + 1
+        union select company_id from rent_reviews
+          where status in ('scheduled', 'proposed') and due_notified_at is null and review_date <= (${now}::timestamptz at time zone 'UTC')::date + 1`,
+    );
+
+    // The arrears workflow (P7-D10): daily (local), for companies with arrears steps set.
+    enqueued += await discoverLocal(
+      JOBS.arrearsWorkflow,
+      sql<{ companyId: string }>`select company_id as "companyId" from company_settings where key = ${ARREARS_STEPS_KEY} and office_id is null`,
+    );
+
+    // Renewal reminders (readiness §5.6): daily (local), for companies with fixed-term leases ending within 90 days and no decision.
+    enqueued += await discoverLocal(
+      JOBS.leaseRenewals,
+      sql<{ companyId: string }>`select distinct company_id as "companyId" from leases
+        where status = 'active' and lease_type = 'fixed_term' and end_date is not null
+          and renewal_status in ('not_due', 'pending_decision')
+          and end_date <= (${now}::timestamptz at time zone 'UTC')::date + 91`,
+    );
+
+    // Portal access (P7-D13): daily (local), for companies with portal memberships still open.
+    enqueued += await discoverLocal(
+      JOBS.portalAccess,
+      sql<{ companyId: string }>`select distinct company_id as "companyId" from company_memberships
+        where membership_type = 'portal' and status <> 'ended'`,
     );
 
     // Field-key rotation (ADR-007 §10): yearly per company, then every quarter
@@ -211,6 +280,128 @@ export class Worker {
     return total;
   }
 
+  /**
+   * The daily rent schedule of one company (P7-D6): leases in batches of
+   * RENT_SCHEDULE_BATCH, one short tenant transaction each, renewing the job's
+   * lock after every batch (#42). Idle while the company has no lead time
+   * (W7-D7). Returns the leases looked at and the charges posted.
+   */
+  async runRentSchedule(companyId: string, requestId = `rent-schedule:${companyId}`, job?: ClaimedJob): Promise<{ leases: number; posted: number }> {
+    const scope = { companyId, userId: '' };
+    const ctx = systemContext(companyId, requestId);
+    const lead = await this.deps.tenantDb.run(scope, (tx) => chargeLeadDays(tx));
+    if (lead === null) return { leases: 0, posted: 0 };
+    const now = this.now();
+    let afterId: string | null = null;
+    let leases = 0;
+    let posted = 0;
+    for (;;) {
+      const batch = await this.deps.tenantDb.run(scope, (tx) => postRentBatch(tx, ctx, this.deps.audit, { afterId, leadDays: lead, now }));
+      leases += batch.leases;
+      posted += batch.posted;
+      if (job && !(await this.deps.queue.renewLock(job))) throw new LockLostError(job.id);
+      if (batch.lastId === null) break;
+      afterId = batch.lastId;
+    }
+    if (posted > 0) this.deps.logger.info('rent charges posted', { companyId, leases, posted });
+    return { leases, posted };
+  }
+
+  /** Posts scheduled charges whose due date has come and writes the rent-review-due notices, in batches. */
+  async runRentPostDue(companyId: string, requestId = `rent-post-due:${companyId}`, job?: ClaimedJob): Promise<{ charges: number; reviews: number }> {
+    const scope = { companyId, userId: '' };
+    const ctx = systemContext(companyId, requestId);
+    const now = this.now();
+    let charges = 0;
+    let reviews = 0;
+    for (;;) {
+      const count = await this.deps.tenantDb.run(scope, (tx) => postScheduledDue(tx, ctx, this.deps.audit, now));
+      charges += count;
+      if (job && !(await this.deps.queue.renewLock(job))) throw new LockLostError(job.id);
+      if (count < RENT_POSTING_BATCH) break;
+    }
+    for (;;) {
+      const count = await this.deps.tenantDb.run(scope, (tx) => notifyReviewsDue(tx, ctx, this.deps.audit, now));
+      reviews += count;
+      if (job && !(await this.deps.queue.renewLock(job))) throw new LockLostError(job.id);
+      if (count < RENT_POSTING_BATCH) break;
+    }
+    if (charges + reviews > 0) this.deps.logger.info('scheduled charges posted and reviews notified', { companyId, charges, reviews });
+    return { charges, reviews };
+  }
+
+  /**
+   * The daily arrears workflow of one company (P7-D10): leases owing money in
+   * batches of ARREARS_BATCH, one tenant transaction each, renewing the job's
+   * lock after every batch (#42). Idle while the company has no steps (W7-D7).
+   */
+  async runArrearsWorkflow(companyId: string, requestId = `arrears-workflow:${companyId}`, job?: ClaimedJob): Promise<{ leases: number; recorded: number }> {
+    const scope = { companyId, userId: '' };
+    const ctx = systemContext(companyId, requestId);
+    const steps = await this.deps.tenantDb.run(scope, (tx) => arrearsSteps(tx));
+    if (steps.length === 0) return { leases: 0, recorded: 0 };
+    const now = this.now();
+    let afterId: string | null = null;
+    let leases = 0;
+    let recorded = 0;
+    for (;;) {
+      const batch = await this.deps.tenantDb.run(scope, (tx) => arrearsWorkflowBatch(tx, ctx, this.deps.audit, { afterId, now, steps }));
+      leases += batch.leases;
+      recorded += batch.recorded;
+      if (job && !(await this.deps.queue.renewLock(job))) throw new LockLostError(job.id);
+      if (batch.lastId === null || batch.leases < ARREARS_BATCH) break;
+      afterId = batch.lastId;
+    }
+    if (recorded > 0) this.deps.logger.info('arrears steps recorded', { companyId, leases, recorded });
+    return { leases, recorded };
+  }
+
+  /**
+   * The daily renewal reminders of one company (readiness §5.6): leases ending
+   * within 90 days without a decision, in batches of RENEWAL_BATCH, one
+   * tenant transaction each, renewing the job's lock after every batch (#42).
+   */
+  async runLeaseRenewals(companyId: string, requestId = `lease-renewals:${companyId}`, job?: ClaimedJob): Promise<{ leases: number; reminded: number; escalated: number }> {
+    const scope = { companyId, userId: '' };
+    const ctx = systemContext(companyId, requestId);
+    const now = this.now();
+    let afterId: string | null = null;
+    let leases = 0;
+    let reminded = 0;
+    let escalated = 0;
+    for (;;) {
+      const batch = await this.deps.tenantDb.run(scope, (tx) => renewalReminderBatch(tx, ctx, this.deps.audit, { afterId, now }));
+      leases += batch.leases;
+      reminded += batch.reminded;
+      escalated += batch.escalated;
+      if (job && !(await this.deps.queue.renewLock(job))) throw new LockLostError(job.id);
+      if (batch.lastId === null || batch.leases < RENEWAL_BATCH) break;
+      afterId = batch.lastId;
+    }
+    if (reminded > 0) this.deps.logger.info('renewal reminders written', { companyId, leases, reminded, escalated });
+    return { leases, reminded, escalated };
+  }
+
+  /**
+   * The daily portal-access job of one company (P7-D13): portal memberships
+   * whose contact has nothing left to see are ended, in batches of
+   * ACCESS_END_BATCH, one tenant transaction each, renewing the job's lock
+   * after every batch (#42).
+   */
+  async runPortalAccess(companyId: string, requestId = `portal-access:${companyId}`, job?: ClaimedJob): Promise<{ ended: number }> {
+    const scope = { companyId, userId: '' };
+    const ctx = systemContext(companyId, requestId);
+    let ended = 0;
+    for (;;) {
+      const count = await this.deps.tenantDb.run(scope, (tx) => portalAccessEndBatch(tx, ctx, this.deps.audit));
+      ended += count;
+      if (job && !(await this.deps.queue.renewLock(job))) throw new LockLostError(job.id);
+      if (count < ACCESS_END_BATCH) break;
+    }
+    if (ended > 0) this.deps.logger.info('portal access ended', { companyId, ended });
+    return { ended };
+  }
+
   private async execute(job: ClaimedJob): Promise<boolean> {
     const requestId = `job:${job.id}`;
     try {
@@ -225,6 +416,11 @@ export class Worker {
       }
       const outcome = await this.deps.queue.retryOrFail(job, errorMessage(error));
       this.deps.logger.warn('job failed', { jobId: job.id, jobType: job.jobType, companyId: job.companyId, attempt: job.attempts, outcome, error: errorMessage(error) });
+      if (outcome === 'failed' && job.jobType === JOBS.documentScan) {
+        await this.deps.documentScanner
+          .fail(job.companyId, String(job.payload['versionId']), requestId)
+          .catch((failure: unknown) => this.deps.logger.error('could not mark document as failed', { jobId: job.id, error: errorMessage(failure) }));
+      }
       if (outcome === 'failed' && job.jobType === JOBS.mediaProcess) {
         // One bad job must never stop the pass: a failure here is logged and left to the timeout sweep.
         await this.deps.processor
@@ -242,6 +438,10 @@ export class Worker {
     switch (job.jobType) {
       case JOBS.mediaProcess:
         await processor.process(job.companyId, String(job.payload['mediaId']), requestId);
+        return;
+
+      case JOBS.documentScan:
+        await this.deps.documentScanner.scan(job.companyId, String(job.payload['versionId']), requestId);
         return;
 
       case JOBS.listingExpire:
@@ -268,7 +468,23 @@ export class Worker {
               .where('companyId', '=', job.companyId)
               .execute();
           }
-          return expired.map((row) => row.quarantineKey);
+          // Document uploads never confirmed (W7-A1) release their reservation the same way.
+          const documents = await tx
+            .updateTable('documentUploadSessions')
+            .set({ status: 'expired' })
+            .where('status', '=', 'pending')
+            .where('expiresAt', '<', this.now())
+            .returning(['storageKey', 'declaredSize'])
+            .execute();
+          const documentBytes = documents.reduce((sum, row) => sum + Number(row.declaredSize), 0);
+          if (documentBytes > 0) {
+            await tx
+              .updateTable('storageUsage')
+              .set({ bytesReserved: sql`greatest(bytes_reserved - ${documentBytes}, 0)`, updatedAt: sql`now()` })
+              .where('companyId', '=', job.companyId)
+              .execute();
+          }
+          return [...expired.map((row) => row.quarantineKey), ...documents.map((row) => row.storageKey)];
         });
         // Anything uploaded but never confirmed (the storage lifecycle rule is the backstop).
         await storage.remove(keys);
@@ -350,6 +566,26 @@ export class Worker {
 
       case JOBS.requirementMatchRefresh:
         await this.refreshRequirementMatches(job.companyId, requestId, job);
+        return;
+
+      case JOBS.rentSchedule:
+        await this.runRentSchedule(job.companyId, requestId, job);
+        return;
+
+      case JOBS.rentPostDue:
+        await this.runRentPostDue(job.companyId, requestId, job);
+        return;
+
+      case JOBS.arrearsWorkflow:
+        await this.runArrearsWorkflow(job.companyId, requestId, job);
+        return;
+
+      case JOBS.leaseRenewals:
+        await this.runLeaseRenewals(job.companyId, requestId, job);
+        return;
+
+      case JOBS.portalAccess:
+        await this.runPortalAccess(job.companyId, requestId, job);
         return;
 
       case JOBS.offerExpire:

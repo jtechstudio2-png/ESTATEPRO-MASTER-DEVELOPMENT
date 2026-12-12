@@ -34,15 +34,24 @@ function leadScope(can: Can): Grant['scope'] | undefined {
   return can('lead.view')?.scope;
 }
 
+/** Staff who see rent (not portal users, whose scope is `linked`): the rent dashboard is theirs (RD-1). */
+function hasRentDashboard(can: Can): boolean {
+  const scope = can('rent.view')?.scope;
+  return scope !== undefined && scope !== 'linked';
+}
+
 /**
  * The start page for a member (SH-1): agents land on My day, owners and
- * administrators on the admin dashboard, sales and property managers on the
- * CRM dashboard, everyone else on the property dashboard.
+ * administrators on the admin dashboard, property managers and accountants
+ * on the rent dashboard (Phase 3 02 §3; the accountant's finance dashboard
+ * is not built yet), sales managers on the CRM dashboard, everyone else on
+ * the property dashboard.
  */
 export function landingPath(can: Can): string {
   const leads = leadScope(can);
   if (leads === 'own') return '/my-day';
   if (can('user.manage')) return '/dashboards/admin';
+  if (hasRentDashboard(can)) return '/dashboards/rent';
   if (leads !== undefined) return '/dashboards/crm';
   return '/dashboard';
 }
@@ -58,6 +67,7 @@ export function buildNavigation(can: Can): NavSection[] {
   const leads = leadScope(can);
   if (leads === 'own') home.push({ id: 'my-day', href: '/my-day', label: 'myDay', match: ['/my-day'] });
   if (can('user.manage')) home.push({ id: 'admin-dashboard', href: '/dashboards/admin', label: 'adminDashboard', match: ['/dashboards/admin'] });
+  if (hasRentDashboard(can)) home.push({ id: 'rent-dashboard', href: '/dashboards/rent', label: 'rentDashboard', match: ['/dashboards/rent'] });
   if (leads !== undefined) home.push({ id: 'crm-dashboard', href: '/dashboards/crm', label: 'crmDashboard', match: ['/dashboards/crm'] });
   // D-1 for those who run the book (listing.approve_price: Own, Adm, SM, PM); D-2 for key holders.
   if (can('listing.approve_price') || can('key.view')) home.push({ id: 'dashboard', href: '/dashboard', label: 'dashboard', match: ['/dashboard'] });
@@ -99,6 +109,27 @@ export function buildNavigation(can: Can): NavSection[] {
   if (can('deal.view')) sales.push({ id: 'forecast', href: '/forecast', label: 'forecast', match: ['/forecast'] });
   if (sales.length > 0) sections.push({ id: 'sales', label: 'salesSection', items: sales });
 
+  // Lettings and Rent (SH-3, Phase 3 02). Maintenance staff see the inspections assigned to them.
+  const lettings: NavItem[] = [];
+  if (can('management_agreement.view')) lettings.push({ id: 'agreements', href: '/agreements', label: 'agreements', match: ['/agreements'] });
+  if (can('lease.view')) {
+    lettings.push({ id: 'leases', href: '/leases', label: 'leases', match: ['/leases'] });
+    lettings.push({ id: 'renewals', href: '/renewals', label: 'renewals', match: ['/renewals'] });
+  }
+  if (can('inspection.view')) lettings.push({ id: 'inspections', href: '/inspections', label: 'inspections', match: ['/inspections'] });
+  if (lettings.length > 0) sections.push({ id: 'lettings', label: 'lettingsSection', items: lettings });
+
+  if (can('rent.view')) {
+    const rent: NavItem[] = [
+      { id: 'charges', href: '/rent/charges', label: 'charges', match: ['/rent/charges'] },
+      { id: 'receipts', href: '/rent/receipts', label: 'receipts', match: ['/rent/receipts', '/rent/imports'] },
+    ];
+    if (can('payment.allocate')) rent.push({ id: 'to-allocate', href: '/rent/to-allocate', label: 'toAllocate', match: ['/rent/to-allocate'] });
+    rent.push({ id: 'arrears', href: '/rent/arrears', label: 'arrears', match: ['/rent/arrears'] });
+    if (can('payment.record')) rent.push({ id: 'cheques', href: '/rent/cheques', label: 'cheques', match: ['/rent/cheques'] });
+    sections.push({ id: 'rent', label: 'rentSection', items: rent });
+  }
+
   const properties: NavItem[] = [];
   if (can('property.view')) properties.push({ id: 'properties', href: '/properties', label: 'properties', match: ['/properties'] });
   if (can('listing.view')) properties.push({ id: 'listings', href: '/listings', label: 'listings', match: ['/listings'] });
@@ -112,6 +143,7 @@ export function buildNavigation(can: Can): NavSection[] {
   if (can('property.view')) settings.push({ id: 'property-types', href: '/settings/property-types', label: 'propertyTypes', match: ['/settings/property-types'] });
   if (can('listing.view')) settings.push({ id: 'listing-rules', href: '/settings/listings', label: 'listingRules', match: ['/settings/listings'] });
   if (leads !== undefined && can('settings.manage')) settings.push({ id: 'crm-settings', href: '/settings/crm', label: 'crmSettings', match: ['/settings/crm'] });
+  if (can('settings.manage') && can('lease.view')) settings.push({ id: 'lettings-settings', href: '/settings/lettings', label: 'lettingsSettings', match: ['/settings/lettings'] });
   if (can('property.view')) settings.push({ id: 'storage', href: '/settings/storage', label: 'storage', match: ['/settings/storage'] });
   if (settings.length > 0) sections.push({ id: 'settings', label: 'settings', items: settings });
   return sections;
@@ -131,6 +163,8 @@ export function buildQuickCreate(can: Can): QuickCreateItem[] {
   if (hasCrm(can)) items.push({ id: 'follow-up', href: '/follow-ups?compose=1', label: 'createFollowUp' });
   if (can('deal.create')) items.push({ id: 'deal', href: '/deals?compose=1', label: 'createDeal' });
   if (can('viewing.manage')) items.push({ id: 'viewing', href: '/calendar?book=1', label: 'createViewing' });
+  if (can('lease.create')) items.push({ id: 'lease', href: '/leases/new', label: 'createLease' });
+  if (can('payment.record')) items.push({ id: 'receipt', href: '/rent/receipts?compose=1', label: 'createReceipt' });
   if (can('property.create')) items.push({ id: 'property', href: '/properties/new', label: 'createProperty' });
   if (can('listing.create')) items.push({ id: 'listing', href: '/listings/new', label: 'createListing' });
   if (can('key.manage')) items.push({ id: 'key-set', href: '/keys/new', label: 'createKeySet' });

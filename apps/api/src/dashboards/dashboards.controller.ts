@@ -6,11 +6,12 @@ import { type FieldError, Problems } from '../common/problem.js';
 import type { TenantContext } from '../common/request-context.js';
 import { TenantDb } from '../database/database.module.js';
 import { type DashboardQuery, DashboardsService } from './dashboards.service.js';
-import { AdminDashboardDto, CrmDashboardDto, MyDayDto } from './dto.js';
+import { AdminDashboardDto, CrmDashboardDto, MyDayDto, RentDashboardDto } from './dto.js';
+import { RentDashboardService } from './rent-dashboard.service.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Dashboards (Phase 5 milestone C4; wireframes D-A, D-C, D-M). Every figure is computed in your scope. */
+/** Dashboards (Phase 5 milestone C4; wireframes D-A, D-C, D-M; Phase 7 L7, RD-1). Every figure is computed in your scope. */
 @ApiTags('Dashboards')
 @ApiBearerAuth()
 @ApiHeader({ name: 'X-Company-Id', required: true })
@@ -19,6 +20,7 @@ export class DashboardsController {
   constructor(
     private readonly tenantDb: TenantDb,
     private readonly dashboards: DashboardsService,
+    private readonly rentDashboard: RentDashboardService,
   ) {}
 
   @Get('crm')
@@ -51,6 +53,25 @@ export class DashboardsController {
   async myDay(@Tenant() ctx: TenantContext, @Query() query: Record<string, unknown>): Promise<MyDayDto> {
     const parsed = parseQuery(query, 1, ['timezone']);
     return this.tenantDb.run(ctx, (tx) => this.dashboards.myDay(tx, ctx, parsed));
+  }
+
+  @Get('rent')
+  @RequirePermission('rent.view')
+  @ApiOperation({ summary: 'Rent dashboard (RD-1): arrears ageing as of a date, rent due, leases ending, cheques, deposits, receipts to allocate, reviews, arrears actions' })
+  @ApiQuery({ name: 'officeId', required: false })
+  @ApiQuery({ name: 'asOf', required: false, description: 'Default: today (the office\'s, else the company\'s time zone). A past date reproduces its arrears' })
+  @ApiOkResponse({ type: RentDashboardDto })
+  async rent(@Tenant() ctx: TenantContext, @Query() query: Record<string, unknown>): Promise<RentDashboardDto> {
+    const errors: FieldError[] = [];
+    for (const key of Object.keys(query)) {
+      if (key !== 'officeId' && key !== 'asOf') errors.push({ field: key, code: 'unknown-parameter', message: 'This parameter is not supported here.' });
+    }
+    const { officeId, asOf } = query;
+    if (officeId !== undefined && (typeof officeId !== 'string' || !UUID.test(officeId))) errors.push({ field: 'officeId', code: 'invalid', message: 'Use an office id.' });
+    if (asOf !== undefined && (typeof asOf !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(asOf))) errors.push({ field: 'asOf', code: 'invalid', message: 'Use a real date such as 2026-11-30.' });
+    if (errors.length > 0) throw Problems.validation(errors);
+    const parsed = { officeId: (officeId as string | undefined)?.toLowerCase() ?? null, asOf: (asOf as string | undefined) ?? null };
+    return this.tenantDb.run(ctx, (tx) => this.rentDashboard.rent(tx, ctx, parsed));
   }
 }
 

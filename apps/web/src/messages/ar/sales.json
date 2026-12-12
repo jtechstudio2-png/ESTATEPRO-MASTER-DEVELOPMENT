@@ -191,7 +191,6 @@
   "landlordViewTitle": "ما يمكن لهذا المالك رؤيته: إعلان واحد",
   "lead": "العميل المحتمل",
   "leadConverted": "تم تحويل {reference} إلى صفقة",
-  "leasesPhase7": "تأتي عقود الإيجار في المرحلة السابعة.",
   "limitedToYourAccess": "يُعرض فقط ما يحق لك رؤيته؛ وقد يرى المالك أكثر.",
   "listView": "عرض القائمة",
   "listing": "الإعلان",
@@ -534,5 +533,7 @@
   "listingClosedOnly": "الإعلان مغلق",
   "quarterForecast": "التوقعات المرجحة لهذا الربع:",
   "quarterForecastNone": "لا صفقات مفتوحة متوقع إغلاقها هذا الربع.",
-  "howCalculated": "كيف يُحسب هذا؟"
+  "howCalculated": "كيف يُحسب هذا؟",
+  "leaseNext": "أنشئ مسودة عقد الإيجار من الشروط المتفق عليها. لكل صفقة عقد إيجار واحد.",
+  "createDraftLease": "إنشاء مسودة عقد إيجار"
 }

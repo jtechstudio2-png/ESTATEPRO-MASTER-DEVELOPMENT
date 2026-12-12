@@ -11,6 +11,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const context = await pageContext();
   const path = (await headers()).get('x-pathname') ?? '/';
   if (!context.signedIn) redirect(`/sign-in?returnTo=${encodeURIComponent(path)}`);
+  // Staff pages are closed to portal users (the API refuses them too); their portal is at /portal.
+  if (context.portal !== null) redirect('/portal');
   if (context.session === null) redirect(`/select-company?returnTo=${encodeURIComponent(path)}`);
   return (
     <SessionProvider session={context.session}>

@@ -12,15 +12,18 @@ import { buttonClass } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import fieldStyles from '@/components/ui/field.module.css';
 import { bff, bffRequest } from '@/lib/bff';
+import { chequesQuery, renewalsQuery, unallocatedQuery } from '@/lib/lettings';
+import { todayIn } from '@/lib/time';
 
 import styles from './app-shell.module.css';
-import { buildNavigation, buildQuickCreate, hasCrm, isCurrent, type NavItem } from './navigation';
+import { buildNavigation, buildQuickCreate, hasCrm, isCurrent, landingPath, type NavItem } from './navigation';
 import { GlobalSearch } from './search';
 
 const ICONS: Record<string, string> = {
   'my-day': '☀',
   'admin-dashboard': '▤',
   'crm-dashboard': '▥',
+  'rent-dashboard': '▧',
   dashboard: '▦',
   contacts: '☺',
   'contacts-buyer': '›',
@@ -41,7 +44,27 @@ const ICONS: Record<string, string> = {
   'listing-rules': '⚙',
   'crm-settings': '⚙',
   storage: '◔',
+  agreements: '✎',
+  leases: '⌸',
+  renewals: '↻',
+  inspections: '⌕',
+  charges: '≡',
+  receipts: '⊕',
+  'to-allocate': '⇄',
+  arrears: '⚠',
+  cheques: '✉',
+  'lettings-settings': '⚙',
 };
+
+/** One queue count for a badge (SH-3): the first hundred rows in the member's scope. */
+function useQueue(key: string[], path: string, params: URLSearchParams, enabled: boolean) {
+  return useQuery({
+    queryKey: ['shell', ...key],
+    queryFn: () => bff<{ data: unknown[]; page: { nextCursor: string | null } }>(`${path}?${params.toString()}&limit=100`),
+    enabled,
+    staleTime: 60_000,
+  });
+}
 
 /** Badge text for a queue count: hidden at zero, capped so a long queue does not widen the menu. */
 function badgeText(count: number, capped: boolean): string {
@@ -101,7 +124,20 @@ export function AppShell({ children }: { children: ReactNode }) {
     enabled: grant('viewing.view') !== undefined,
     staleTime: 60_000,
   });
+  // Lettings and Rent queues (SH-3): counted by the API within the member's scope; hidden at zero.
+  const today = todayIn(session.timezone);
+  const renewals = useQueue(['renewals', session.membershipId, today], 'leases', renewalsQuery(today), grant('lease.view') !== undefined);
+  const toAllocate = useQueue(['to-allocate', session.membershipId], 'payments', unallocatedQuery(), grant('payment.allocate') !== undefined && grant('rent.view') !== undefined);
+  const cheques = useQueue(['cheques', session.membershipId, today], 'payments', chequesQuery(today), grant('payment.record') !== undefined && grant('rent.view') !== undefined);
+  const counted = (result: typeof renewals, label: string) => {
+    const rows = result.data?.data.length ?? 0;
+    return rows > 0 ? { text: badgeText(rows, result.data!.page.nextCursor !== null), label: t(label, { count: rows }) } : null;
+  };
+
   const badges: Record<string, { text: string; label: string } | null> = {
+    renewals: counted(renewals, 'renewalsDue'),
+    'to-allocate': counted(toAllocate, 'receiptsToAllocate'),
+    cheques: counted(cheques, 'chequesDue'),
     'viewings-follow-up':
       viewingsToFollow.data && viewingsToFollow.data.data.length > 0
         ? { text: badgeText(viewingsToFollow.data.data.length, viewingsToFollow.data.data.length >= 100), label: t('viewingsToFollowUp', { count: viewingsToFollow.data.data.length }) }
@@ -217,7 +253,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {children}
       </main>
       <nav className={styles.bottomBar} aria-label={t('mobile')}>
-        {bottomItems(sections.flatMap((section) => section.items)).map((item) => (
+        {bottomItems(sections.flatMap((section) => section.items), landingPath(grant)).map((item) => (
             <NextLink key={item.id} href={item.href} aria-current={isCurrent(item, pathname, search) ? 'page' : undefined}>
               <span aria-hidden="true">{ICONS[item.id]}</span>
               {t(item.label)}
@@ -239,10 +275,13 @@ export function AppShell({ children }: { children: ReactNode }) {
 /**
  * Mobile bottom bar (wireframes §8): CRM staff get My day or the CRM
  * dashboard, Leads and Contacts; everyone else keeps the property items.
+ * Where the member's home is the rent dashboard (property managers, RD-1),
+ * it takes the CRM dashboard's place.
  */
-function bottomItems(items: NavItem[]): NavItem[] {
+export function bottomItems(items: NavItem[], home: string): NavItem[] {
   const crm = ['my-day', 'crm-dashboard', 'leads', 'contacts', 'follow-ups'];
-  const chosen = items.filter((item) => crm.includes(item.id));
+  const rentHome = home === '/dashboards/rent' ? items.find((item) => item.id === 'rent-dashboard') : undefined;
+  const chosen = items.filter((item) => crm.includes(item.id)).map((item) => (rentHome && item.id === 'crm-dashboard' ? rentHome : item));
   // My day replaces the CRM dashboard for agents; managers keep the dashboard.
   const withoutDuplicateHome = chosen.some((item) => item.id === 'my-day') ? chosen.filter((item) => item.id !== 'crm-dashboard') : chosen;
   if (withoutDuplicateHome.length >= 3) return withoutDuplicateHome.slice(0, 4);

@@ -208,7 +208,7 @@ export class ExportsService {
   async storeFile(
     tx: Tx,
     ctx: TenantContext,
-    file: { exportType: 'contacts' | 'leads' | 'subject_access'; format: 'csv' | 'json'; contentType: string; body: Buffer; rowCount: number; parameters: Record<string, unknown> },
+    file: { exportType: 'contacts' | 'leads' | 'subject_access' | 'lease_ledger'; format: 'csv' | 'json'; contentType: string; body: Buffer; rowCount: number; parameters: Record<string, unknown> },
   ): Promise<ExportJobDto> {
     const job = await tx
       .insertInto('exportJobs')
@@ -298,7 +298,7 @@ export async function expireExports(tx: Tx, ctx: TenantContext, storage: Storage
 
 /** Exports are for members who may export, those who oversee users (admin dashboard), and access reports' makers. */
 function assertExportAccess(ctx: TenantContext): void {
-  if (!['contact.export', 'lead.export', 'user.manage', 'privacy.fulfil'].some((permission) => scopeFor(ctx, permission) !== null)) {
+  if (!['contact.export', 'lead.export', 'lease.export', 'user.manage', 'privacy.fulfil'].some((permission) => scopeFor(ctx, permission) !== null)) {
     throw Problems.forbidden('Your role does not include exports.');
   }
 }

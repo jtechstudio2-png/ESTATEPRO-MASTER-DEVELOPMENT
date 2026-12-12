@@ -42,6 +42,7 @@ jobs:
         ports: ['5432:5432']
         options: >-
           --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+          --shm-size=1g
     env:
       TEST_DATABASE_ADMIN_URL: postgres://postgres:postgres@localhost:5432/postgres
     steps:
@@ -57,6 +58,8 @@ jobs:
       - name: Start test services
         run: bash .github/scripts/start-test-services.sh
       - name: Performance tests
+        # bash with pipefail, so a failing suite fails the step through the tee.
+        shell: bash
         run: pnpm --filter @estatepro/api test:performance 2>&1 | tee "$RUNNER_TEMP/api-performance.log"
       - name: Diagnostics and measured values
         if: always()
@@ -93,6 +96,7 @@ jobs:
         ports: ['5432:5432']
         options: >-
           --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+          --shm-size=1g
     env:
       E2E_DATABASE_ADMIN_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
       PLAYWRIGHT_JSON_OUTPUT_NAME: test-results/playwright-performance.json

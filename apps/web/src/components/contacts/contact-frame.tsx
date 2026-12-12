@@ -113,6 +113,7 @@ export function ContactFrame({ id, children }: { id: string; children: ReactNode
     { href: `${base}/requirements`, label: t('tabs.requirements'), current: pathname.startsWith(`${base}/requirements`) },
     ...(can('property.view') ? [{ href: `${base}/properties`, label: t('tabs.properties'), current: pathname.startsWith(`${base}/properties`) }] : []),
     ...(can('deal.view') || can('offer.view') || can('viewing.view') ? [{ href: `${base}/sales`, label: t('tabs.sales'), current: pathname.startsWith(`${base}/sales`) }] : []),
+    ...(can('lease.view') || can('portal.invite') ? [{ href: `${base}/lettings`, label: t('tabs.lettings'), current: pathname.startsWith(`${base}/lettings`) }] : []),
     ...(can('kyc.view') ? [{ href: `${base}/identity`, label: t('tabs.identity'), current: pathname.startsWith(`${base}/identity`) }] : []),
     { href: `${base}/consent`, label: t('tabs.consent'), current: pathname.startsWith(`${base}/consent`) },
   ];

@@ -50,10 +50,21 @@ describe('BFF proxy', () => {
     fetchMock.mockResolvedValueOnce(new Response('{}', { status: 200 }));
     expect((await bff.GET(new Request('https://app.estatepro.test/bff/me'), params('me'))).status).toBe(200);
     expect(fetchMock.mock.calls[0]![1]!.headers).not.toHaveProperty('x-company-id');
+    // Accepting a portal invitation comes before any company is chosen (PI-1); other portal paths do not.
+    sessionState.current = { ...signedIn, companyId: null };
+    expect((await bff.GET(new Request('https://app.estatepro.test/bff/portal/me'), params('portal', 'me'))).status).toBe(409);
+    fetchMock.mockResolvedValueOnce(new Response('{}', { status: 200 }));
+    const accepted = await bff.POST(
+      new Request('https://app.estatepro.test/bff/portal-invitations/accept', { method: 'POST', headers: { origin: 'https://app.estatepro.test', 'x-csrf-token': 'tok' }, body: '{"token":"t"}' }),
+      params('portal-invitations', 'accept'),
+    );
+    expect(accepted.status).toBe(200);
+    expect(fetchMock.mock.calls[1]![0]).toBe('https://api.estatepro.test/api/v1/portal-invitations/accept');
+    expect(fetchMock.mock.calls[1]![1]!.headers).not.toHaveProperty('x-company-id');
     sessionState.current = { ...signedIn };
     const forged = await bff.POST(new Request('https://app.estatepro.test/bff/properties', { method: 'POST', headers: { origin: 'https://evil.test', 'x-csrf-token': 'tok' }, body: '{}' }), params('properties'));
     expect(forged.status).toBe(403);
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it('forwards writes with their body, limits the size and maps Location', async () => {

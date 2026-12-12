@@ -368,6 +368,7 @@ export class DealsService {
         nextStages,
         canReassign: open && managesDeal(ctx, access),
         canExchange: open && row.dealType === 'sale' && stageClass === 'offer_accepted' && canOnDeal(ctx, 'deal.update', access),
+        // The sale completion screen only; letting deals complete through the same action once their lease is active (L1), with their screen in L6.
         canComplete: open && row.dealType === 'sale' && stageClass === 'contract' && canOnDeal(ctx, 'deal.close', access),
         canLose: open && canOnDeal(ctx, 'deal.close', access),
       },

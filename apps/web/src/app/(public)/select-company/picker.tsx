@@ -37,9 +37,9 @@ export function CompanyPicker({ companies, currentCompanyId, returnTo, email }: 
     setBusy(company.companyId);
     setError(null);
     try {
-      await bffRequest('../auth/company', { method: 'POST', body: { companyId: company.companyId } });
-      // A full load: nothing cached for the previous company survives (S-1).
-      window.location.assign(returnTo);
+      await bffRequest('../auth/company', { method: 'POST', body: { companyId: company.companyId, portal: company.portal } });
+      // A full load: nothing cached for the previous company survives (S-1). Portal users start in the portal (PS-1).
+      window.location.assign(company.portal ? '/portal' : returnTo);
     } catch (caught) {
       setError(caught);
       setBusy(null);
@@ -63,17 +63,15 @@ export function CompanyPicker({ companies, currentCompanyId, returnTo, email }: 
               <span className={styles.role}>{company.roleName}</span>
             </span>
             <StatusLabel tone={STATUS_TONE[company.status] ?? 'neutral'}>{t.has(`companyStatus.${company.status}`) ? t(`companyStatus.${company.status}`) : company.status}</StatusLabel>
-            {company.portal ? (
-              <span className={styles.role}>{t('portalSoon')}</span>
-            ) : company.openable ? (
+            {company.openable ? (
               <Button
                 variant={company.companyId === currentCompanyId ? 'secondary' : 'primary'}
                 onPress={() => void choose(company)}
                 busy={busy === company.companyId}
                 isDisabled={busy !== null && busy !== company.companyId}
-                aria-label={t('open', { company: company.companyName })}
+                aria-label={t(company.portal ? 'openPortal' : 'open', { company: company.companyName })}
               >
-                {t('openShort')}
+                {t(company.portal ? 'openPortalShort' : 'openShort')}
               </Button>
             ) : (
               <span className={styles.role}>{t('inactive', { status: t.has(`companyStatus.${company.status}`) ? t(`companyStatus.${company.status}`) : company.status })}</span>
