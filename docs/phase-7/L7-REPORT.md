@@ -7,7 +7,7 @@
 | Approvals | L6 approved with L6-D1 to L6-D18 and risks L6-R1 to L6-R7 (9 December 2026). Earlier: L5, L4, L3, L2, L1, P7-0, ADR-009, P7-W (W7-D1 to W7-D8) and their decisions |
 | Scope | Readiness report §11, L7: the rent dashboard (Phase 3 design 06 §6, wireframe RD-1), performance at scale, close-out. The risks earlier milestones assigned to L7: L2-R1, L2-R3, L3-R1, L3-R2, L3-R3, L4-R5, L4-R6, L5-R4, L6-R3 |
 | Not in scope | Finance dashboard for accountants, landlord statements and payouts (Phase 9). Repair requests and work orders (Phase 8). Delivery of notices and invitations (Phase 12). Exposure to real external users (#6, #21, #28; W7-R5) |
-| Result | **L7 complete, for approval.** Every risk assigned to L7 is closed (§10). Decisions in §9 |
+| Result | **L7 approved (12 December 2026).** Every risk assigned to L7 is closed (§10). Decisions in §9 |
 
 ## 1. Deliverables
 
@@ -164,7 +164,7 @@ Before the L7 fix (§3 finding 1), the same two-company run measured the dashboa
 
 The other screens stayed within budget, unchanged from L6.
 
-## 9. Decisions taken in L7 (for approval)
+## 9. Decisions taken in L7 (approved)
 
 | ID | Decision | Reason |
 |---|---|---|
@@ -206,6 +206,6 @@ The other screens stayed within budget, unchanged from L6.
 
 | Item | Decision | Date |
 |---|---|---|
-| L7 | Pending | |
-| L7-D1 to L7-D13 | Pending | |
-| L7-R1 to L7-R5 | Pending | |
+| L7 | **Approved** | 12 December 2026 |
+| L7-D1 to L7-D13 | **Approved** | 12 December 2026 |
+| L7-R1 to L7-R5 | **Reviewed and accepted** | 12 December 2026 |

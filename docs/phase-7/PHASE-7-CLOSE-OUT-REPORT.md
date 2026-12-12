@@ -5,7 +5,7 @@
 | Date | 9 December 2026 |
 | Branch | `phase-7/readiness`, from `main` at `7e5e9ab` (PR #49). Not merged: one reviewed pull request `phase-7/readiness` → `main` after this close-out is approved (§6) |
 | Scope | The approved Phase 7 roadmap (readiness report §11): P7-0, P7-W, L1 to L7. Specification LET-01 to LET-11; readiness decisions P7-D1 to P7-D16 |
-| Result | **All Phase 7 milestones delivered; L1 to L6 approved; L7 and this close-out submitted for approval.** Items to close in §2, risks carried in §3 |
+| Result | **All Phase 7 milestones delivered and approved; Phase 7 close-out approved (12 December 2026).** Items to close in §2, risks carried in §3 |
 
 ## 1. Milestones
 
@@ -19,7 +19,7 @@
 | L4 | Deposits, inspections with item photos (W7-S1), notice, ending, closing, renewal | `L4-REPORT.md` | **Approved** 8 December 2026 (L4-D1 to L4-D15; L4-R1 to L4-R6 accepted) |
 | L5 | Tenant and landlord portals: resolver, contact-keyed row-level security, invitations, portal API, payment instructions (W7-A2) (#12) | `L5-REPORT.md` | **Approved** 9 December 2026 (L5-D1 to L5-D17; L5-R1 to L5-R8 accepted) |
 | L6 | Screens to the approved wireframes, portal screens, printable reports and receipts | `L6-REPORT.md` | **Approved** 9 December 2026 (L6-D1 to L6-D18; L6-R1 to L6-R7 accepted) |
-| L7 | Rent dashboard (RD-1), lettings close-out, performance at scale | `L7-REPORT.md` | **For approval** (L7-D1 to L7-D13; L7-R1 to L7-R5) |
+| L7 | Rent dashboard (RD-1), lettings close-out, performance at scale | `L7-REPORT.md` | **Approved** 12 December 2026 (L7-D1 to L7-D13; L7-R1 to L7-R5 accepted) |
 
 ## 2. Items Phase 7 was to close
 
@@ -39,7 +39,7 @@
 | Phase 6 S4-R3 (landlords not invited or onboarded) | Built: portal invitations and acceptance (L5, L6); delivery of the emails is Phase 12 (L5-R1) |
 | Risks assigned to L7 | All closed: L2-R1, L2-R3, L3-R1, L3-R2, L3-R3, L4-R5, L4-R6, L5-R4, L6-R3 (L7 report §10). Earlier: P7-0 R1, W7-R1, L1-R4 (L3), L1-R1 (L2), L1-R2, L1-R3 (L4), L5-R6 (L6), W7-R3 (L7, §3 finding 5) |
 
-I will not close any GitHub issue until you approve.
+#1, #2, #3, #9, #12, #13 and #22 closed on approval, 12 December 2026.
 
 ## 3. Open risks carried beyond Phase 7
 
@@ -87,7 +87,7 @@ Migrations 0035 to 0041; SQL suites 17 to 24; API end-to-end tests for every Pha
 
 | Check | State |
 |---|---|
-| All milestones approved | L1 to L6 yes; **L7 pending** |
+| All milestones approved | Yes (12 December 2026) |
 | CI green on the final commit | CI run 253 on `6ef5b0e` (code of `187bee4`): success, all six jobs — https://github.com/jtechstudio2-png/ESTATEPRO-MASTER-DEVELOPMENT/actions/runs/48335512166; this report commit re-runs CI |
 | Performance green on the final commit | Performance run 42 on `187bee4` (final code): success, 22 of 22 API tests, all screens within budget |
 | Open High issues introduced by Phase 7 | None |
@@ -97,7 +97,8 @@ Migrations 0035 to 0041; SQL suites 17 to 24; API end-to-end tests for every Pha
 
 | Item | Decision | Date |
 |---|---|---|
-| L7 | Pending | |
-| Phase 7 close-out | Pending | |
-| Closing #1, #2, #3, #9, #12, #13, #22 | Pending | |
-| One reviewed pull request `phase-7/readiness` → `main` | Pending | |
+| L7 | **Approved** (L7-D1 to L7-D13; L7-R1 to L7-R5 reviewed and accepted) | 12 December 2026 |
+| Phase 7 close-out | **Approved** | 12 December 2026 |
+| Closing #1, #2, #3, #9, #12, #13, #22 | **Approved**; closed | 12 December 2026 |
+| One reviewed pull request `phase-7/readiness` → `main` | **Approved**; opened for review | 12 December 2026 |
+| Phase 8 | Not started until the Phase 7 pull request is merged, `main` is green, and the Phase 8 readiness report is approved. After the merge: the standard readiness process, with the Phase 8 readiness report for review | 12 December 2026 |
