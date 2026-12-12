@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Date | 9 December 2026 |
-| Branch | `phase-7/readiness`, **merged into `main`** through PR #52: merge commit `1afe6ebb8d7063412fab30629e08b0ab3d022cfc` (12 December 2026); tag `phase-7-complete` on that commit (pending: to be pushed by the repository owner) |
+| Branch | `phase-7/readiness`, **merged into `main`** through PR #52: merge commit `1afe6ebb8d7063412fab30629e08b0ab3d022cfc` (12 December 2026); tag `phase-7-complete` on that commit (created by the repository owner, 12 December 2026) |
 | Scope | The approved Phase 7 roadmap (readiness report §11): P7-0, P7-W, L1 to L7. Specification LET-01 to LET-11; readiness decisions P7-D1 to P7-D16 |
 | Result | **All Phase 7 milestones delivered and approved; Phase 7 close-out approved (12 December 2026).** Items to close in §2, risks carried in §3 |
 
@@ -101,5 +101,5 @@ Migrations 0035 to 0041; SQL suites 17 to 24; API end-to-end tests for every Pha
 | Phase 7 close-out | **Approved** | 12 December 2026 |
 | Closing #1, #2, #3, #9, #12, #13, #22 | **Approved**; closed | 12 December 2026 |
 | One reviewed pull request `phase-7/readiness` → `main` | **Approved**; opened as #52 | 12 December 2026 |
-| Merge of PR #52 into `main` | **Merged** (`1afe6eb`); `main` green after the merge (CI run 259, all six jobs, https://github.com/jtechstudio2-png/ESTATEPRO-MASTER-DEVELOPMENT/actions/runs/49014641199); tag `phase-7-complete` pending: the push was refused from this session (HTTP 403), as for `phase-6-complete`; to be pushed by the repository owner | 12 December 2026 |
+| Merge of PR #52 into `main` | **Merged** (`1afe6eb`); `main` green after the merge (CI run 259, all six jobs, https://github.com/jtechstudio2-png/ESTATEPRO-MASTER-DEVELOPMENT/actions/runs/49014641199); tag `phase-7-complete` created on `1afe6eb` by the repository owner (the push from this session was refused, HTTP 403) | 12 December 2026 |
 | Phase 8 | Not started until the Phase 7 pull request is merged, `main` is green, and the Phase 8 readiness report is approved. After the merge: the standard readiness process, with the Phase 8 readiness report for review | 12 December 2026 |

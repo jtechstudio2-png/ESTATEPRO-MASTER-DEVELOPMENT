@@ -35,7 +35,7 @@
 | G6 | Technician job list wireframe (#10) | ❌ Not yet | Proposed as P8-W after this report is approved (§11) |
 | G7 | Reference data: public holidays and business hours (#23) | ❌ Not met | No reviewed public holidays; no working-hours setting. Phase 8 can proceed under P8-D6 (§7); SLA reports for business-hours priorities stay approximate until #23 |
 | G8 | Launch-track items keep their accepted status for local development | ✅ Met | #6, #21, #28 unchanged; tenant and landlord portal features stay local (W7-R5) |
-| G9 | `phase-7-complete` tag | Pending | The tag could not be pushed from this session (403, as `phase-6-complete`); to be pushed by the repository owner on `1afe6eb`. Does not block Phase 8 |
+| G9 | `phase-7-complete` tag | ✅ Met | Created on `1afe6eb` by the repository owner (12 December 2026) |
 | G10 | Dependency-scan exceptions | ⚠ Due | The two `minimatch` exceptions (L5-R8) expire on 31 December 2026, during Phase 8: upgrade or a reviewed extension before then (P8-D18) |
 
 ## 2. Phase 8 scope
