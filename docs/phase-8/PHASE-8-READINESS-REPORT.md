@@ -6,7 +6,7 @@
 | Branch | `phase-8/readiness`, from `main` at `1afe6eb` (PR #52, Phase 7) |
 | Scope | Readiness for Phase 8: maintenance requests (work orders), triage and SLAs, assignment to staff and suppliers, quotes and landlord approval, completion evidence and cost, planned maintenance, tenant repair requests and landlord approvals in the portals, the technician job list and the maintenance dashboard (specification MNT-01 to MNT-08, §7.3, §12.4; Phase 3 designs 02, 03 D, 06 §7 and §10, 07 §2.6) |
 | **Recommendation** | **GO for Phase 8 once the decisions in §9 (P8-D1 to P8-D18) are approved**, starting with P8-0 (database controls and data protection for maintenance records). No work-order feature is built before P8-0 is approved. No screen is built before the P8-W wireframes are approved |
-| **Approval** | **Pending** |
+| **Approval** | **Approved** by the product owner on 13 December 2026, with P8-D1 to P8-D18 and risks R1 to R9 (see Approval at the end) |
 | Code | None. This report changes no code; Phase 8 implementation has not started |
 
 ## Contents
@@ -276,5 +276,7 @@ Each milestone ends with its report in the standard format and your approval bef
 
 | Item | Decision | Date |
 |---|---|---|
-| Phase 8 readiness report | Pending | |
-| P8-D1 to P8-D18 | Pending | |
+| Phase 8 readiness report | **Approved** | 13 December 2026 |
+| P8-D1 to P8-D18 | **Approved** | 13 December 2026 |
+| Risks R1 to R9 | **Reviewed and accepted** | 13 December 2026 |
+| Next | P8-0 (maintenance database controls, status transitions, portal isolation, ADR-009 maintenance extension, data protection), then P8-W (wireframes and verification), then M1 to M7 in the approved order; P8-0 and P8-W reported for approval before M1 | 13 December 2026 |
