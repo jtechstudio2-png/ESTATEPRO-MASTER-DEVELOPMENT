@@ -1558,6 +1558,10 @@ export interface MaintenanceRequests {
   approvedAt: Timestamp | null;
   approvedByContactId: string | null;
   approvedByMembershipId: string | null;
+  /**
+   * Why the request was cancelled (staff text); kept in the status history note (M1)
+   */
+  cancelledReason: string | null;
   categoryCode: string;
   closedAt: Timestamp | null;
   companyId: string;
@@ -1577,15 +1581,15 @@ export interface MaintenanceRequests {
   onHoldReason: string | null;
   permissionToEnter: boolean | null;
   plannedMaintenanceId: string | null;
-  priorityCode: string;
+  priorityCode: string | null;
   propertyId: string;
   reference: string;
   reportedAt: Generated<Timestamp>;
   reportedByContactId: string | null;
   reportedByMembershipId: string | null;
-  resolutionDueAt: Timestamp;
-  responseDueAt: Timestamp;
-  slaPolicyId: string;
+  resolutionDueAt: Timestamp | null;
+  responseDueAt: Timestamp | null;
+  slaPolicyId: string | null;
   source: string;
   status: Generated<string>;
   /**
@@ -1594,6 +1598,11 @@ export interface MaintenanceRequests {
   tenantAvailability: string | null;
   tenantConfirmedAt: Timestamp | null;
   title: string;
+  /**
+   * When the request was first triaged (priority set, SLA clock started, §7.3 step 2); a later change of priority keeps this start (M1)
+   */
+  triagedAt: Timestamp | null;
+  triagedBy: string | null;
   unitId: string | null;
   updatedAt: Generated<Timestamp>;
   version: Generated<number>;
@@ -2659,6 +2668,10 @@ export interface Units {
   archivedAt: Timestamp | null;
   availability: Generated<string>;
   availabilityNote: string | null;
+  /**
+   * The work order a unit is "Under maintenance" for (W8-S4, P8-D14): an open request on this unit when linked; set and cleared by a person
+   */
+  availabilityRequestId: string | null;
   availabilityUntil: string | null;
   bathrooms: Numeric | null;
   bedrooms: number | null;

@@ -368,7 +368,7 @@ describe('data-subject request register (gap G3)', () => {
         expect.objectContaining({ code: 'erasure-blocked:open_maintenance', message: expect.stringContaining('maintenance request that is still open') }),
       ]);
 
-      await fx.db.updateTable('maintenanceRequests').set({ status: 'cancelled' }).where('id', '=', job.id).execute();
+      await fx.db.updateTable('maintenanceRequests').set({ status: 'cancelled', cancelledReason: 'Fixed by the caller' }).where('id', '=', job.id).execute();
       const ready = (await as('owner').get(`/api/v1/privacy-requests/${created.id}`).expect(200)).body as { version: number; erasureBlockers: string[] };
       expect(ready.erasureBlockers).toEqual([]);
       await as('owner').action(`/api/v1/privacy-requests/${created.id}/erase`, ready.version, { confirm: 'ERASE' }).expect(200);

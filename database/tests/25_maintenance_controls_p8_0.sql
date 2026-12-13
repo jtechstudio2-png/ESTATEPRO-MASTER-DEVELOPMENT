@@ -185,7 +185,7 @@ INSERT INTO maintenance_requests (id, company_id, reference, property_id, source
                                   sla_policy_id, priority_code, response_due_at, resolution_due_at, duplicate_of_id)
 VALUES ('ed000000-0000-0000-0000-000000000006', 'a0000000-0000-0000-0000-000000000001', 'WO-P8-6', 'a7000000-0000-0000-0000-000000000001', 'staff',
         'a4000000-0000-0000-0000-000000000001', 'electrical', 'Stairwell light again', 'Out again', (SELECT id FROM p8_sla), 'routine', now(), now(), NULL);
-UPDATE maintenance_requests SET status = 'cancelled' WHERE id = 'ed000000-0000-0000-0000-000000000006';
+UPDATE maintenance_requests SET status = 'cancelled', cancelled_reason = 'Duplicate of WO-P8-4' WHERE id = 'ed000000-0000-0000-0000-000000000006';
 SELECT test_expect_error($$UPDATE maintenance_requests SET status = 'reported' WHERE id = 'ed000000-0000-0000-0000-000000000006'$$,
   '23514', 'cancelled is final');
 SELECT test_assert(app.maintenance_transition_allowed('closed', 'closed') AND NOT app.maintenance_transition_allowed('cancelled', 'assigned')
@@ -351,7 +351,7 @@ SELECT test_assert('live_lease' = ANY (app.contact_erasure_blockers('a5000000-00
   'the maintenance blocker is added to the ADR-009 blockers, which still apply');
 SELECT test_expect_error($$SELECT app.erase_contact('e5000000-0000-0000-0000-000000000004')$$,
   '23514', 'the erasure refuses while the request is open');
-UPDATE maintenance_requests SET status = 'cancelled' WHERE id = 'ed000000-0000-0000-0000-000000000005';
+UPDATE maintenance_requests SET status = 'cancelled', cancelled_reason = 'Fixed by the caretaker' WHERE id = 'ed000000-0000-0000-0000-000000000005';
 SELECT test_expect_error($$UPDATE maintenance_requests SET description = '[Erased]' WHERE id = 'ed000000-0000-0000-0000-000000000005'$$,
   '42501', 'outside an erasure a cancelled request does not change');
 SELECT test_expect_error($$SELECT app.erase_contact_maintenance('a0000000-0000-0000-0000-000000000001', ARRAY['e5000000-0000-0000-0000-000000000004']::uuid[])$$,

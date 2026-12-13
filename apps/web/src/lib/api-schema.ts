@@ -4228,6 +4228,161 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/work-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Work orders in your scope; the running SLA clock first (untriaged by report time) */
+        get: operations["WorkOrders_list"];
+        put?: never;
+        /** Report a problem (staff): Reported, without a priority until triage */
+        post: operations["WorkOrders_report"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-orders/{workOrderId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["WorkOrders_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-orders/{workOrderId}/triage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Set the priority and start the SLA clock (P8-D5), or cancel as a duplicate; optionally mark the unit "Under maintenance" */
+        post: operations["WorkOrders_triage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-orders/{workOrderId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel with a reason, or as a duplicate of another work order (final) */
+        post: operations["WorkOrders_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-orders/{workOrderId}/updates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Updates, oldest first, with their audience */
+        get: operations["WorkOrders_updates"];
+        put?: never;
+        /** Post an update to an audience; the first update tenants see is the first response (P8-D5) */
+        post: operations["WorkOrders_postUpdate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-orders/{workOrderId}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Status history, oldest first (written by the database, P8-0) */
+        get: operations["WorkOrders_history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settings/maintenance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Priorities and SLA targets, working hours per office, emergency categories and guidance, photo-required categories */
+        get: operations["MaintenanceSettings_get"];
+        /** Save the settings given (others unchanged); applies to work orders triaged afterwards */
+        put: operations["MaintenanceSettings_save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sla-policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The SLA policies in force: the company's own targets, else the platform defaults */
+        get: operations["MaintenanceSettings_policies"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sla-policies/{priorityCode}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set the company's targets for a priority; triaged work orders keep their due times */
+        put: operations["MaintenanceSettings_savePolicy"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/portal/me": {
         parameters: {
             query?: never;
@@ -4919,6 +5074,11 @@ export interface components {
             availabilityNote: string | null;
             /** Format: date */
             availabilityUntil: string | null;
+            /**
+             * Format: uuid
+             * @description The work order the unit is "Under maintenance" for (Phase 8 W8-S4)
+             */
+            availabilityWorkOrderId: string | null;
             featureCodes: string[];
             /** Format: date-time */
             archivedAt: string | null;
@@ -5074,6 +5234,11 @@ export interface components {
              * @description Expected end of the restriction
              */
             until?: string | null;
+            /**
+             * Format: uuid
+             * @description With under_maintenance: the open work order on this unit it is for (P8-D14, W8-S4); left out keeps the current link; null removes it. Cleared when the unit leaves under_maintenance
+             */
+            workOrderId?: string | null;
         };
         GeocodeSuggestionDto: {
             label: string;
@@ -10307,6 +10472,289 @@ export interface components {
             /** @description One line per currency; amounts in different currencies are never added together (ADR-003) */
             balances: components["schemas"]["ContactRentBalanceDto"][];
         };
+        WorkOrderPriorityDto: {
+            /** @example urgent */
+            code: string;
+            /** @example Urgent */
+            name: string;
+            /** @description 1 is the most urgent */
+            rank: number;
+        };
+        WorkOrderDueDto: {
+            /**
+             * @description The response clock runs until the first response, then the resolution clock
+             * @enum {string}
+             */
+            kind: "response" | "resolution";
+            /** Format: date-time */
+            at: string;
+            /** @description Past due and still open */
+            breached: boolean;
+        };
+        WorkOrderSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example WO-2026-000044 */
+            reference: string;
+            /** @enum {string} */
+            status: "reported" | "assigned" | "awaiting_approval" | "in_progress" | "on_hold" | "completed" | "closed" | "cancelled";
+            /** @description Null until triaged (§7.3 step 2) */
+            priority: components["schemas"]["WorkOrderPriorityDto"] | null;
+            /**
+             * @description Picklist maintenance_category
+             * @example plumbing
+             */
+            categoryCode: string;
+            title: string;
+            property: components["schemas"]["RefLabelDto"];
+            /** @description Null for common areas */
+            unit: components["schemas"]["RefLabelDto"] | null;
+            lease: components["schemas"]["RefLabelDto"] | null;
+            /** Format: uuid */
+            officeId: string;
+            /** @example phone */
+            source: string;
+            /** Format: date-time */
+            reportedAt: string;
+            /** @description The running SLA clock; null until triaged and once completed, closed or cancelled */
+            due: components["schemas"]["WorkOrderDueDto"] | null;
+            /** @description The active assignee (member or supplier) */
+            assignee: string | null;
+        };
+        WorkOrderPageDto: {
+            data: components["schemas"]["WorkOrderSummaryDto"][];
+            page: components["schemas"]["PageDto"];
+        };
+        ReportedByInput: {
+            /**
+             * @description tenant: the primary tenant of the lease; contact: someone else
+             * @enum {string}
+             */
+            kind: "me" | "tenant" | "contact";
+            /**
+             * Format: uuid
+             * @description With kind contact
+             */
+            contactId?: string;
+        };
+        ReportWorkOrderBody: {
+            /** Format: uuid */
+            propertyId: string;
+            /**
+             * Format: uuid
+             * @description Left out: the common areas
+             */
+            unitId?: string;
+            /**
+             * Format: uuid
+             * @description Left out: the unit's live lease, when it has one
+             */
+            leaseId?: string;
+            reportedBy: components["schemas"]["ReportedByInput"];
+            /**
+             * @description The channel (portal reports come with M5)
+             * @enum {string}
+             */
+            source: "staff" | "phone" | "email" | "inspection";
+            /** @example plumbing */
+            categoryCode: string;
+            title: string;
+            /** @description Only what the job needs: no identity, bank or medical details (#35). Erased with the reporter (ADR-009 §7) */
+            description: string;
+            /** @description Only what the job needs: no identity, bank or medical details (#35). Erased with the reporter (ADR-009 §7) */
+            accessInstructions?: string | null;
+            tenantAvailability?: string | null;
+            permissionToEnter?: boolean | null;
+        };
+        WorkOrderReporterDto: {
+            /** @enum {string} */
+            kind: "contact" | "member";
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        WorkOrderUnitStateDto: {
+            /** @enum {string} */
+            availability: "available" | "under_maintenance" | "owner_occupied" | "unavailable";
+            /** @description The work order the unit is "Under maintenance" for (W8-S4) */
+            forWorkOrder: components["schemas"]["RefLabelDto"] | null;
+            version: number;
+        };
+        WorkOrderDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example WO-2026-000044 */
+            reference: string;
+            /** @enum {string} */
+            status: "reported" | "assigned" | "awaiting_approval" | "in_progress" | "on_hold" | "completed" | "closed" | "cancelled";
+            /** @description Null until triaged (§7.3 step 2) */
+            priority: components["schemas"]["WorkOrderPriorityDto"] | null;
+            /**
+             * @description Picklist maintenance_category
+             * @example plumbing
+             */
+            categoryCode: string;
+            title: string;
+            property: components["schemas"]["RefLabelDto"];
+            /** @description Null for common areas */
+            unit: components["schemas"]["RefLabelDto"] | null;
+            lease: components["schemas"]["RefLabelDto"] | null;
+            /** Format: uuid */
+            officeId: string;
+            /** @example phone */
+            source: string;
+            /** Format: date-time */
+            reportedAt: string;
+            /** @description The running SLA clock; null until triaged and once completed, closed or cancelled */
+            due: components["schemas"]["WorkOrderDueDto"] | null;
+            /** @description The active assignee (member or supplier) */
+            assignee: string | null;
+            description: string;
+            /** @description Shown to staff and the active assignee only (P8-D10) */
+            accessInstructions: string | null;
+            tenantAvailability: string | null;
+            permissionToEnter: boolean | null;
+            reportedBy: components["schemas"]["WorkOrderReporterDto"] | null;
+            /**
+             * Format: date-time
+             * @description First triage: the SLA clock started
+             */
+            triagedAt: string | null;
+            triagedBy: components["schemas"]["RefLabelDto"] | null;
+            /** Format: date-time */
+            responseDueAt: string | null;
+            /** Format: date-time */
+            resolutionDueAt: string | null;
+            /** Format: date-time */
+            firstRespondedAt: string | null;
+            /** @description The priority runs on the clock, or within the office working hours (P8-D6) */
+            businessHoursOnly: boolean;
+            onHoldReason: string | null;
+            cancelledReason: string | null;
+            duplicateOf: components["schemas"]["RefLabelDto"] | null;
+            /** Format: date-time */
+            completedAt: string | null;
+            /** Format: date-time */
+            closedAt: string | null;
+            /** @enum {string} */
+            approvalStatus: "not_required" | "pending" | "approved" | "rejected";
+            /** @description A company emergency category (P8-D15) */
+            emergencyCategory: boolean;
+            /** @description Open work orders on the same unit (or common areas) and category */
+            possibleDuplicates: components["schemas"]["RefLabelDto"][];
+            unitState: components["schemas"]["WorkOrderUnitStateDto"] | null;
+            canTriage: boolean;
+            canCancel: boolean;
+            canUpdate: boolean;
+            version: number;
+        };
+        TriageWorkOrderBody: {
+            /**
+             * @description Sets the SLA (P8-D5); required unless duplicateOfId is given
+             * @example urgent
+             */
+            priorityCode?: string;
+            /**
+             * Format: uuid
+             * @description Cancels this request as a duplicate of that one
+             */
+            duplicateOfId?: string;
+            /** @description Mark the unit "Under maintenance" for this work order (P8-D14; needs property.update) */
+            unitUnderMaintenance?: boolean;
+        };
+        CancelWorkOrderBody: {
+            /** @description Kept on the request and in its history */
+            reason: string;
+            /** Format: uuid */
+            duplicateOfId?: string;
+        };
+        WorkOrderUpdateDto: {
+            /** Format: uuid */
+            id: string;
+            body: string;
+            /** @enum {string} */
+            visibility: "internal" | "tenant" | "landlord" | "all_parties";
+            author: components["schemas"]["WorkOrderReporterDto"];
+            /** Format: date-time */
+            createdAt: string;
+        };
+        PostWorkOrderUpdateBody: {
+            /** @description Only what the job needs: no identity, bank or medical details (#35). Erased with the reporter (ADR-009 §7) */
+            body: string;
+            /**
+             * @description Who sees it; internal is staff only (P8-D10)
+             * @enum {string}
+             */
+            visibility: "internal" | "tenant" | "landlord" | "all_parties";
+        };
+        WorkOrderHistoryDto: {
+            fromStatus: string | null;
+            toStatus: string;
+            /** Format: date-time */
+            changedAt: string;
+            changedBy: components["schemas"]["RefLabelDto"] | null;
+            /** @description Hold or cancellation reason */
+            note: string | null;
+        };
+        SlaPolicyDto: {
+            /** @example urgent */
+            priorityCode: string;
+            name: string;
+            rank: number;
+            responseMinutes: number;
+            resolutionMinutes: number;
+            businessHoursOnly: boolean;
+            /** @description The company changed the platform default */
+            companyOverride: boolean;
+        };
+        DayHoursDto: {
+            /** @example 08:00 */
+            start: string;
+            /** @example 17:00 */
+            end: string;
+        };
+        WeekHoursDto: {
+            mon?: components["schemas"]["DayHoursDto"] | null;
+            tue?: components["schemas"]["DayHoursDto"] | null;
+            wed?: components["schemas"]["DayHoursDto"] | null;
+            thu?: components["schemas"]["DayHoursDto"] | null;
+            fri?: components["schemas"]["DayHoursDto"] | null;
+            sat?: components["schemas"]["DayHoursDto"] | null;
+            sun?: components["schemas"]["DayHoursDto"] | null;
+        };
+        OfficeHoursDto: {
+            office: components["schemas"]["RefLabelDto"];
+            /** @description Null: not set; business-hours priorities run on the clock (P8-D6) */
+            hours: components["schemas"]["WeekHoursDto"] | null;
+        };
+        MaintenanceSettingsDto: {
+            priorities: components["schemas"]["SlaPolicyDto"][];
+            workingHours: components["schemas"]["OfficeHoursDto"][];
+            /** @description Always false until reviewed public holidays exist (#23, P8-D6); company closures are applied */
+            publicHolidaysApplied: boolean;
+            /** @description Categories reported as emergencies (P8-D15) */
+            emergencyCategories: string[];
+            /** @description The company's guidance shown with an emergency category; none until set */
+            emergencyGuidance: string | null;
+            /** @description Categories that need a photo at completion (P8-D16) */
+            photoRequiredCategories: string[];
+        };
+        OfficeHoursInput: {
+            /** Format: uuid */
+            officeId: string;
+            hours: components["schemas"]["WeekHoursDto"] | null;
+        };
+        MaintenanceSettingsBody: {
+            workingHours?: components["schemas"]["OfficeHoursInput"][];
+            emergencyCategories?: string[];
+            emergencyGuidance?: string | null;
+            photoRequiredCategories?: string[];
+        };
+        SlaPolicyBody: {
+            responseMinutes: number;
+            resolutionMinutes: number;
+            businessHoursOnly: boolean;
+        };
         PortalCompanyDto: {
             id: string;
             name: string;
@@ -11134,6 +11582,28 @@ export type BankAccountListDto = components['schemas']['BankAccountListDto'];
 export type LedgerExportBody = components['schemas']['LedgerExportBody'];
 export type ContactRentBalanceDto = components['schemas']['ContactRentBalanceDto'];
 export type ContactRentBalancesDto = components['schemas']['ContactRentBalancesDto'];
+export type WorkOrderPriorityDto = components['schemas']['WorkOrderPriorityDto'];
+export type WorkOrderDueDto = components['schemas']['WorkOrderDueDto'];
+export type WorkOrderSummaryDto = components['schemas']['WorkOrderSummaryDto'];
+export type WorkOrderPageDto = components['schemas']['WorkOrderPageDto'];
+export type ReportedByInput = components['schemas']['ReportedByInput'];
+export type ReportWorkOrderBody = components['schemas']['ReportWorkOrderBody'];
+export type WorkOrderReporterDto = components['schemas']['WorkOrderReporterDto'];
+export type WorkOrderUnitStateDto = components['schemas']['WorkOrderUnitStateDto'];
+export type WorkOrderDto = components['schemas']['WorkOrderDto'];
+export type TriageWorkOrderBody = components['schemas']['TriageWorkOrderBody'];
+export type CancelWorkOrderBody = components['schemas']['CancelWorkOrderBody'];
+export type WorkOrderUpdateDto = components['schemas']['WorkOrderUpdateDto'];
+export type PostWorkOrderUpdateBody = components['schemas']['PostWorkOrderUpdateBody'];
+export type WorkOrderHistoryDto = components['schemas']['WorkOrderHistoryDto'];
+export type SlaPolicyDto = components['schemas']['SlaPolicyDto'];
+export type DayHoursDto = components['schemas']['DayHoursDto'];
+export type WeekHoursDto = components['schemas']['WeekHoursDto'];
+export type OfficeHoursDto = components['schemas']['OfficeHoursDto'];
+export type MaintenanceSettingsDto = components['schemas']['MaintenanceSettingsDto'];
+export type OfficeHoursInput = components['schemas']['OfficeHoursInput'];
+export type MaintenanceSettingsBody = components['schemas']['MaintenanceSettingsBody'];
+export type SlaPolicyBody = components['schemas']['SlaPolicyBody'];
 export type PortalCompanyDto = components['schemas']['PortalCompanyDto'];
 export type PortalContactDto = components['schemas']['PortalContactDto'];
 export type PortalMeDto = components['schemas']['PortalMeDto'];
@@ -19288,6 +19758,315 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HistoryPageDto"];
+                };
+            };
+        };
+    };
+    WorkOrders_list: {
+        parameters: {
+            query?: {
+                /** @description true: not closed or cancelled; false: closed or cancelled */
+                "filter[open]"?: unknown;
+                "filter[officeId]"?: unknown;
+                "filter[leaseId]"?: unknown;
+                "filter[unitId]"?: unknown;
+                "filter[propertyId]"?: unknown;
+                "filter[categoryCode]"?: unknown;
+                "filter[priority]"?: unknown;
+                /** @description Any of untriaged, unassigned, breaching, awaiting_approval, on_hold, to_close */
+                "filter[queue]"?: unknown;
+                "filter[status]"?: unknown;
+                sort?: "due" | "-due" | "reportedAt" | "-reportedAt";
+                /** @description Reference or title */
+                q?: unknown;
+                cursor?: unknown;
+                limit?: unknown;
+            };
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderPageDto"];
+                };
+            };
+        };
+    };
+    WorkOrders_report: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportWorkOrderBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderDto"];
+                };
+            };
+        };
+    };
+    WorkOrders_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderDto"];
+                };
+            };
+        };
+    };
+    WorkOrders_triage: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TriageWorkOrderBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderDto"];
+                };
+            };
+        };
+    };
+    WorkOrders_cancel: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelWorkOrderBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderDto"];
+                };
+            };
+        };
+    };
+    WorkOrders_updates: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderUpdateDto"][];
+                };
+            };
+        };
+    };
+    WorkOrders_postUpdate: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PostWorkOrderUpdateBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderUpdateDto"][];
+                };
+            };
+        };
+    };
+    WorkOrders_history: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderHistoryDto"][];
+                };
+            };
+        };
+    };
+    MaintenanceSettings_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenanceSettingsDto"];
+                };
+            };
+        };
+    };
+    MaintenanceSettings_save: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MaintenanceSettingsBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenanceSettingsDto"];
+                };
+            };
+        };
+    };
+    MaintenanceSettings_policies: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SlaPolicyDto"][];
+                };
+            };
+        };
+    };
+    MaintenanceSettings_savePolicy: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                priorityCode: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SlaPolicyBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SlaPolicyDto"];
                 };
             };
         };

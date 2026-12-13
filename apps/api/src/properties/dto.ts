@@ -229,6 +229,7 @@ export class UnitDto {
   @ApiProperty({ enum: ['available', 'under_maintenance', 'owner_occupied', 'unavailable'] }) availability!: string;
   @ApiProperty({ type: String, nullable: true }) availabilityNote!: string | null;
   @ApiProperty({ type: String, nullable: true, format: 'date' }) availabilityUntil!: string | null;
+  @ApiProperty({ type: String, nullable: true, format: 'uuid', description: 'The work order the unit is "Under maintenance" for (Phase 8 W8-S4)' }) availabilityWorkOrderId!: string | null;
   @ApiProperty({ type: [String] }) featureCodes!: string[];
   @ApiProperty({ type: String, nullable: true, format: 'date-time' }) archivedAt!: string | null;
   @ApiProperty({ format: 'date-time' }) createdAt!: string;
@@ -245,6 +246,15 @@ export class UnitAvailabilityBody {
 
   @ApiPropertyOptional({ type: String, nullable: true, maxLength: 500 }) @ValidateIf(provided) @Transform(trim) @IsString() @MinLength(1) @MaxLength(500) note?: string | null;
   @ApiPropertyOptional({ type: String, nullable: true, format: 'date', description: 'Expected end of the restriction' }) @ValidateIf(provided) @Matches(DATE) until?: string | null;
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    format: 'uuid',
+    description: 'With under_maintenance: the open work order on this unit it is for (P8-D14, W8-S4); left out keeps the current link; null removes it. Cleared when the unit leaves under_maintenance',
+  })
+  @ValidateIf(provided)
+  @IsUUID()
+  workOrderId?: string | null;
 }
 
 export class UnitPageDto {
