@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Date | 13 December 2026 |
-| Branch | `phase-8/readiness` (from `main` at `1afe6eb`, after PR #52), commits `ded0af6` (readiness approval recorded), `d2624fe` (migration 0042, SQL suite 25, ADR-009 extended, blocker explanations, API test), `34ccf83` (test fixture, §3 finding 6), `1563558` and this report. {{CI_LINE}} |
+| Branch | `phase-8/readiness` (from `main` at `1afe6eb`, after PR #52), commits `ded0af6` (readiness approval recorded), `d2624fe` (migration 0042, SQL suite 25, ADR-009 extended, blocker explanations, API test), `34ccf83` (test fixture, §3 finding 6), `1563558` and this report. CI run 268 (`dadc13a`, all 6 jobs green) and performance run 49 (`1563558`, same code as `d2624fe` plus documents) green |
 | Approvals | Phase 8 Readiness Report approved 13 December 2026, with P8-D1 to P8-D18 and risks R1 to R9 |
 | Scope | Readiness report §4: P8-0.1 (audit trail), P8-0.2 (lifecycle), P8-0.3 (closing), P8-0.4 (approval integrity), P8-0.5 (portal isolation), P8-0.6 (data protection, ADR-009 extended, P8-D13) |
 | Not in scope | Work-order features and screens (M1 to M7). No maintenance endpoint is added. P8-W (wireframes) is reported separately |
@@ -67,13 +67,13 @@ The migration and tests were re-read adversarially before this report. Findings 
 | Suite | Result |
 |---|---|
 | SQL, `verify.sh` | **42 migrations, 26 files passed** (local and CI). New: `25_maintenance_controls_p8_0.sql`, 81 assertions |
-| API (`test:ci`) | {{API_TESTS}}. New: privacy request blocked by `open_maintenance`, then erased, job kept (`privacy-requests.e2e.test.ts`) |
-| API performance | {{PERF_LINE}} |
+| API (`test:ci`) | **61 files, 693 tests passed** (CI run 268); coverage 96.32 % statements, 90.4 % branches. New: privacy request blocked by `open_maintenance`, then erased, job kept (`privacy-requests.e2e.test.ts`) |
+| API performance | **18 files, 22 tests passed** (performance run 49) |
 | Web unit, messages | 22 files, 130 tests passed; **4,407 keys** in English and Arabic (2 new) |
-| Browser | {{BROWSER_TESTS}} (no screen changed) |
+| Browser | **119 tests passed, none flaky** (CI run 268) (no screen changed) |
 | Lint and typecheck | API and web clean (9 existing web warnings, none new) |
 
-Local runs of three earlier API files (data protection, portal shares, privacy access report) fail only where they read back object storage or call the virus scanner, which the local stubs do not provide; the erasure steps themselves pass. CI runs them against real services ({{CI_REF_SHORT}}).
+Local runs of three earlier API files (data protection, portal shares, privacy access report) fail only where they read back object storage or call the virus scanner, which the local stubs do not provide; the erasure steps themselves pass. CI runs them against real services (CI run 268: 693 of 693).
 
 ## 5. Security impact
 
@@ -93,7 +93,7 @@ Local runs of three earlier API files (data protection, portal shares, privacy a
 
 ## 8. Performance impact
 
-The controls act on the maintenance tables, which hold no rows outside tests. The portal policies of L5 are unchanged; the maintenance policies are evaluated only for queries on maintenance tables. {{PERF_DETAIL}}
+The controls act on the maintenance tables, which hold no rows outside tests. The portal policies of L5 are unchanged; the maintenance policies are evaluated only for queries on maintenance tables. Performance run 49: all API files within budget (portals p95 91 ms, access job 1.4 s), all 39 screens within budget. Performance run 48 on `d2624fe` failed one screen by 1 ms: the contact register's server response took 3.7 s once (ready 4,001 ms against 4,000 ms) while the other 38 screens took 204 to 956 ms; the screen does not touch the maintenance tables, and in run 49 it took 689 ms (earlier runs 385 to 581 ms). One re-run, recorded here
 
 ## 9. Decisions taken in P8-0 (for approval)
 
@@ -127,8 +127,8 @@ Readiness risks R1 and R2 are partly met by P8-0 (portal isolation in the databa
 
 | Item | Reference |
 |---|---|
-| CI | {{CI_REF}} |
-| Performance | {{PERF_REF}} |
+| CI | Run 268 (`dadc13a`): success, all six jobs (SQL 42 migrations, 26 files; API 61 files, 693 tests, 96.32 % / 90.4 %; web 22 files, 130 tests; browser 119 passed; gitleaks; OSV) — https://github.com/jtechstudio2-png/ESTATEPRO-MASTER-DEVELOPMENT/actions/runs/49143468027. Run 266 (`1563558`): failed, the test fixture of §3 finding 6. Runs 264, 265 and 267: cancelled by later pushes |
+| Performance | Run 49 (`1563558`): success, both jobs — https://github.com/jtechstudio2-png/ESTATEPRO-MASTER-DEVELOPMENT/actions/runs/49142708881. Run 48 (`d2624fe`): API success; web failed one screen by 1 ms (§8) |
 
 ## Approval
 
