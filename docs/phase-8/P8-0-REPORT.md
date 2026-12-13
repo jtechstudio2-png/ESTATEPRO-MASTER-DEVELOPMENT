@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Date | 13 December 2026 |
-| Branch | `phase-8/readiness` (from `main` at `1afe6eb`, after PR #52), commits `ded0af6` (readiness approval recorded), `d2624fe` (migration 0042, SQL suite 25, ADR-009 extended, blocker explanations, API test), then this report. {{CI_LINE}} |
+| Branch | `phase-8/readiness` (from `main` at `1afe6eb`, after PR #52), commits `ded0af6` (readiness approval recorded), `d2624fe` (migration 0042, SQL suite 25, ADR-009 extended, blocker explanations, API test), `34ccf83` (test fixture, §3 finding 6), `1563558` and this report. {{CI_LINE}} |
 | Approvals | Phase 8 Readiness Report approved 13 December 2026, with P8-D1 to P8-D18 and risks R1 to R9 |
 | Scope | Readiness report §4: P8-0.1 (audit trail), P8-0.2 (lifecycle), P8-0.3 (closing), P8-0.4 (approval integrity), P8-0.5 (portal isolation), P8-0.6 (data protection, ADR-009 extended, P8-D13) |
 | Not in scope | Work-order features and screens (M1 to M7). No maintenance endpoint is added. P8-W (wireframes) is reported separately |
@@ -60,6 +60,7 @@ The migration and tests were re-read adversarially before this report. Findings 
 | 3 | "Write" policies on assignments and quotes were `FOR ALL`, which would also have hidden those rows from portal reads | Split into INSERT, UPDATE and DELETE policies |
 | 4 | An erasure on a closed or cancelled request was allowed to change any column | The erasure may change only the description, access instructions and availability |
 | 5 | The L5 `portal_access` blocker had no explanation of its own on the privacy screen | Explanation added in English and Arabic |
+| 6 | CI run 266: three earlier API files failed (property access, properties, workspace). Their shared fixture for the Phase 4 `assigned` scope inserted a work order directly as Assigned, which the new lifecycle refuses | The fixture reports the work order, then assigns it (`34ccf83`); the rule is unchanged, and the three files pass |
 
 ## 4. Tests
 
