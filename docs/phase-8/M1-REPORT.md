@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Date | 13 December 2026 |
-| Branch | `phase-8/readiness`. Commits: `58f2255` (P8-0 and P8-W approvals recorded), `c5121ca` (migration 0043, SQL suite 26, work-order API, settings, unit link, tests), `418b94a` (performance test), and this report. {{CI_LINE}} |
+| Branch | `phase-8/readiness`. Commits: `58f2255` (P8-0 and P8-W approvals recorded), `c5121ca` (migration 0043, SQL suite 26, work-order API, settings, unit link, tests), `418b94a` (performance test), and this report. CI run 273 (`7092b3d`, all six jobs green) and performance run 50 (`418b94a`, both jobs green) |
 | Approvals | P8-0 approved with P80-D1 to P80-D12 and risks P80-R1 to P80-R4; P8-W approved with W8-D1 to W8-D8, gaps W8-S1 to W8-S6 and risks W8-R1 to W8-R5 (13 December 2026). Earlier: the Phase 8 readiness report with P8-D1 to P8-D18 |
 | Scope | Readiness report §11, M1: requests (report, triage, priorities and SLA, duplicates), settings (categories, emergencies, working hours), unit "Under maintenance" (P8-D14, gap W8-S4). Verification report §3.1 row M1. Wireframes MR-1 to MR-4, MR-8, ST-3, X-U2 (API only; the screens are M6) |
 | Not in scope | Assignment, quotes and approval (M2); work, completion, close and cost (M3); planned maintenance (M4); portal reports, landlord approvals and the technician API (M5); screens (M6); dashboard (M7) |
@@ -75,10 +75,10 @@ The migration, the service and the tests were re-read adversarially before this 
 | Suite | Result |
 |---|---|
 | SQL, `verify.sh` | **43 migrations, 27 files passed**. New: suite 26 (29 assertions) |
-| API (`test:ci`) | {{API_TESTS}}. New: `m1-work-orders.e2e.test.ts` (10) |
-| API performance | {{PERF_LINE}}. New: `maintenance.performance.test.ts` |
+| API (`test:ci`) | **62 files, 703 tests passed** (CI run 273); coverage 96.19 % statements, 90.1 % branches (thresholds 95 % and 90 %). New: `m1-work-orders.e2e.test.ts` (10) |
+| API performance | **19 files, 23 tests passed** (performance run 50). New: `maintenance.performance.test.ts` |
 | Web unit, messages | 22 files, 130 tests; 4,407 keys (no change: M1 adds no screen) |
-| Browser | {{BROWSER}} (no screen changed) |
+| Browser | **119 tests passed, none flaky** (CI run 273) (no screen changed) |
 | Lint and typecheck | API and web clean (9 existing web warnings) |
 
 ### 4.1 What the new tests cover
@@ -111,7 +111,21 @@ New audited actions: `maintenance.reported`, `maintenance.triaged`, `maintenance
 
 ## 8. Performance impact
 
-{{PERF_DETAIL}}
+Performance run 50, two companies each with 100,000 work orders (20,000 open), 300,000 history rows and 200,000 updates, budget p95 1,000 ms:
+
+| Request | Slowest (ms) |
+|---|---|
+| Open work orders, owner (all scope), first and next page | 111, 46 |
+| All work orders, owner | 135 |
+| Closed work orders by report time | 117 |
+| Property manager (office) open list; queues untriaged, unassigned, breaching, awaiting approval | 111; 23, 39, 56, 24 |
+| Search by reference | 113 |
+| Unit's work orders; technician's jobs (assigned) | 13; 8 |
+| Record, updates, history, settings | 18, 15, 14, 21 |
+| Report, triage (business hours), update, cancel | 26, 27, 16, 21 |
+| **All 63 requests** | **median 21, p95 117** (local run: p95 150) |
+
+The earlier files stayed within budget in the same run (rent p95 478 ms, receipts and arrears 465 ms with the rent dashboard at most 759 ms, portals 118 ms, tenancy end 101 ms, lettings 123 ms); web screens all within budget.
 
 ## 9. Decisions taken in M1 (for approval)
 
@@ -141,8 +155,8 @@ New audited actions: `maintenance.reported`, `maintenance.triaged`, `maintenance
 
 | Item | Reference |
 |---|---|
-| CI | {{CI_REF}} |
-| Performance | {{PERF_REF}} |
+| CI | Run 273 (`7092b3d`, the report draft over the M1 code): success, all six jobs (SQL 43 migrations, 27 files; API 62 files, 703 tests, 96.19 % / 90.1 %; web 22 files, 130 tests; browser 119 passed; gitleaks; OSV) — https://github.com/jtechstudio2-png/ESTATEPRO-MASTER-DEVELOPMENT/actions/runs/49152742028. Runs 271 and 272 cancelled by later pushes |
+| Performance | Run 50 (`418b94a`): success, both jobs, 19 files and 23 tests — https://github.com/jtechstudio2-png/ESTATEPRO-MASTER-DEVELOPMENT/actions/runs/49152544861 |
 
 ## Approval
 
