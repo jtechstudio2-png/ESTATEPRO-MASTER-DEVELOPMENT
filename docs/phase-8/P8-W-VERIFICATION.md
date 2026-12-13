@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **For approval**, together with the [wireframes](./P8-W-WIREFRAMES.md) |
+| Status | **Approved** (product owner, 13 December 2026), together with the [wireframes](./P8-W-WIREFRAMES.md) |
 | Scope | Checks the Phase 8 wireframes against the approved readiness report (§2.1, §5 to §7, §9, §10), the seeded permission model (migration 0014), the schema (migrations 0004, 0006, 0008, 0009, 0011, 0042) and the P8-0 controls. Lists the endpoints M1 to M5 must provide, the schema gaps, and the decisions needed before M1 |
 | Result | **Ready for approval**, subject to eight decisions (§5). Every in-scope requirement has a screen, including the technician job list (#10). Six small schema gaps, each placed in the milestone that first needs it (§4). No business or legal rule is re-decided |
 | Order | The readiness report puts P8-W after the readiness approval, alongside P8-0, and before M1 (§11). The wireframes come before the API, so each screen names the endpoint its milestone builds |
@@ -120,7 +120,7 @@ Then M1 starts, after approval of the P8-0 report.
 
 | Item | Decision | Date |
 |---|---|---|
-| P8-W wireframes and this verification report | Pending | |
-| W8-D1 to W8-D8 | Pending | |
-| W8-S1 to W8-S6 | Pending | |
-| W8-R1 to W8-R5 | Pending | |
+| P8-W wireframes and this verification report | **Approved** | 13 December 2026 |
+| W8-D1 to W8-D8 | **Approved** | 13 December 2026 |
+| W8-S1 to W8-S6 | **Approved**: W8-S4 in M1; W8-S2, W8-S6 in M2; W8-S1, W8-S3 in M3; W8-S5 in M4 | 13 December 2026 |
+| W8-R1 to W8-R5 | **Reviewed and accepted** | 13 December 2026 |

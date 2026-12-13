@@ -7,7 +7,7 @@
 | Approvals | Phase 8 Readiness Report approved 13 December 2026, with P8-D1 to P8-D18 and risks R1 to R9 |
 | Scope | Readiness report §4: P8-0.1 (audit trail), P8-0.2 (lifecycle), P8-0.3 (closing), P8-0.4 (approval integrity), P8-0.5 (portal isolation), P8-0.6 (data protection, ADR-009 extended, P8-D13) |
 | Not in scope | Work-order features and screens (M1 to M7). No maintenance endpoint is added. P8-W (wireframes) is reported separately |
-| Result | **P8-0 complete, for approval.** All six items are delivered as database controls with tests. Where the readiness wording left a detail open, the choice is listed for approval in §9 (P80-D1 to P80-D12) |
+| Result | **P8-0 approved (13 December 2026).** All six items are delivered as database controls with tests. Where the readiness wording left a detail open, the choice is listed for approval in §9 (P80-D1 to P80-D12) |
 
 ## 1. Deliverables
 
@@ -95,7 +95,7 @@ Local runs of three earlier API files (data protection, portal shares, privacy a
 
 The controls act on the maintenance tables, which hold no rows outside tests. The portal policies of L5 are unchanged; the maintenance policies are evaluated only for queries on maintenance tables. Performance run 49: all API files within budget (portals p95 91 ms, access job 1.4 s), all 39 screens within budget. Performance run 48 on `d2624fe` failed one screen by 1 ms: the contact register's server response took 3.7 s once (ready 4,001 ms against 4,000 ms) while the other 38 screens took 204 to 956 ms; the screen does not touch the maintenance tables, and in run 49 it took 689 ms (earlier runs 385 to 581 ms). One re-run, recorded here
 
-## 9. Decisions taken in P8-0 (for approval)
+## 9. Decisions taken in P8-0 (approved)
 
 | ID | Decision | Reason |
 |---|---|---|
@@ -134,6 +134,6 @@ Readiness risks R1 and R2 are partly met by P8-0 (portal isolation in the databa
 
 | Item | Decision | Date |
 |---|---|---|
-| P8-0 | Pending | |
-| P80-D1 to P80-D12 | Pending | |
-| P80-R1 to P80-R4 | Pending | |
+| P8-0 | **Approved** | 13 December 2026 |
+| P80-D1 to P80-D12 | **Approved** | 13 December 2026 |
+| P80-R1 to P80-R4 | **Reviewed and accepted** | 13 December 2026 |

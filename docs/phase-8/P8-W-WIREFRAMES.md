@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **For approval** (with the [verification report](./P8-W-VERIFICATION.md) and decisions W8-D1 to W8-D8) |
+| Status | **Approved** (product owner, 13 December 2026), with W8-D1 to W8-D8. M1 to M5 build their endpoints; M6 builds these screens |
 | Builds on | Phase 3 design set (`docs/phase-3-ui-ux/`): shell, tokens (work-order status colours, 01), record page pattern (07 §1), tables, forms, filters, empty and error states; information architecture (02: Maintenance section, My jobs); maintenance dashboard (06 §7); My jobs (06 §10); technician job (07 §2.6); landlord quote approval (07 §2.7); portal homes (06 §11); flow D (03). Phase 7 wireframe conventions (`docs/phase-7/P7-W-WIREFRAMES.md`). Those rules apply here and are not repeated |
 | Backed by | The schema (migrations 0009, 0011, 0042) and the approved Phase 8 readiness report (workflows §5, portals §6, rules §7, decisions P8-D1 to P8-D18). The maintenance API does not exist yet: each screen names the endpoint M1 to M5 must provide (verification report §3) |
 
