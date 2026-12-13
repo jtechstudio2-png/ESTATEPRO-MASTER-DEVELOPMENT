@@ -167,7 +167,9 @@
     "openBalance": "Money is still owed on a lease of this person, or a payment from them is not fully allocated.",
     "depositHeld": "A deposit on a lease of this person has not been returned or forfeited.",
     "managementAgreement": "This person is the landlord on a management agreement that has not ended.",
-    "tenancyRecord": "This person is a party to tenancy records (rent, receipts, deposits, agreements) within the period they must be kept."
+    "tenancyRecord": "This person is a party to tenancy records (rent, receipts, deposits, agreements) within the period they must be kept.",
+    "portalAccess": "This person still has tenant or landlord portal access. End their portal access first.",
+    "openMaintenance": "This person reported a maintenance request that is still open, or has active maintenance work assigned to them. Close, cancel or reassign it first."
   },
   "contactPanelTitle": "Privacy requests",
   "contactNone": "No privacy requests.",

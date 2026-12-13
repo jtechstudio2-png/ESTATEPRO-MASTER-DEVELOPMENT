@@ -480,6 +480,9 @@ const BLOCKER_MESSAGES: Record<string, string> = {
   deposit_held: 'A deposit on a lease of this person has not been returned or forfeited.',
   management_agreement: 'This person is the landlord on a management agreement that has not ended.',
   tenancy_record: 'This person is a party to tenancy records (rent, receipts, deposits, agreements) within the period they must be kept.',
+  portal_access: 'This person still has tenant or landlord portal access. End their portal access first.',
+  // ADR-009 extended to maintenance (P8-D13).
+  open_maintenance: 'This person reported a maintenance request that is still open, or has active maintenance work assigned to them. Close, cancel or reassign it first.',
 };
 
 /** One error per blocker code (organisation, open_deal, sale_record, live_lease, tenancy_record, …) so screens can explain each. */

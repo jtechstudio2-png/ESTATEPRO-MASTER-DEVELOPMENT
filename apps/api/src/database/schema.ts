@@ -1543,9 +1543,18 @@ export interface MaintenanceQuotes {
 }
 
 export interface MaintenanceRequests {
+  /**
+   * How to get in (key holder, codes); shown only to the active assignee and staff (P8-D10). Erased with the reporter (P8-D13)
+   */
   accessInstructions: string | null;
+  /**
+   * What the work cost, in currency_code; required to close (0 is an explicit nil, §7.3 step 7, P8-0)
+   */
   actualCost: Numeric | null;
   approvalStatus: Generated<string>;
+  /**
+   * When the landlord's decision (approved or rejected) was recorded, with approved_by_*; cleared when a new approval round starts (P8-0)
+   */
   approvedAt: Timestamp | null;
   approvedByContactId: string | null;
   approvedByMembershipId: string | null;
@@ -1556,6 +1565,9 @@ export interface MaintenanceRequests {
   costResponsibility: string | null;
   createdAt: Generated<Timestamp>;
   currencyCode: string | null;
+  /**
+   * What is wrong, as reported; no personal details beyond what the job needs (#35). Erased with the reporter (ADR-009, P8-D13)
+   */
   description: string;
   duplicateOfId: string | null;
   estimatedCost: Numeric | null;
@@ -1576,6 +1588,9 @@ export interface MaintenanceRequests {
   slaPolicyId: string;
   source: string;
   status: Generated<string>;
+  /**
+   * When the occupant is available; erased with the reporter (P8-D13)
+   */
   tenantAvailability: string | null;
   tenantConfirmedAt: Timestamp | null;
   title: string;
@@ -1598,6 +1613,9 @@ export interface MaintenanceStatusHistory {
 export interface MaintenanceUpdates {
   authorContactId: string | null;
   authorMembershipId: string | null;
+  /**
+   * Comment or progress note for its audience (visibility); erased when written by a contact who is erased (P8-D13)
+   */
   body: string;
   companyId: string;
   createdAt: Generated<Timestamp>;
