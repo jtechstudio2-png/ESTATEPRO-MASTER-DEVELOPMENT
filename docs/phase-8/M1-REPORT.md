@@ -7,7 +7,7 @@
 | Approvals | P8-0 approved with P80-D1 to P80-D12 and risks P80-R1 to P80-R4; P8-W approved with W8-D1 to W8-D8, gaps W8-S1 to W8-S6 and risks W8-R1 to W8-R5 (13 December 2026). Earlier: the Phase 8 readiness report with P8-D1 to P8-D18 |
 | Scope | Readiness report §11, M1: requests (report, triage, priorities and SLA, duplicates), settings (categories, emergencies, working hours), unit "Under maintenance" (P8-D14, gap W8-S4). Verification report §3.1 row M1. Wireframes MR-1 to MR-4, MR-8, ST-3, X-U2 (API only; the screens are M6) |
 | Not in scope | Assignment, quotes and approval (M2); work, completion, close and cost (M3); planned maintenance (M4); portal reports, landlord approvals and the technician API (M5); screens (M6); dashboard (M7) |
-| Result | **M1 complete, for approval.** Decisions in §9, risks in §10 |
+| Result | **M1 approved (14 December 2026).** Decisions in §9, risks in §10 |
 
 ## 1. Deliverables
 
@@ -127,7 +127,7 @@ Performance run 50, two companies each with 100,000 work orders (20,000 open), 3
 
 The earlier files stayed within budget in the same run (rent p95 478 ms, receipts and arrears 465 ms with the rent dashboard at most 759 ms, portals 118 ms, tenancy end 101 ms, lettings 123 ms); web screens all within budget.
 
-## 9. Decisions taken in M1 (for approval)
+## 9. Decisions taken in M1 (approved)
 
 | ID | Decision | Reason |
 |---|---|---|
@@ -162,6 +162,6 @@ The earlier files stayed within budget in the same run (rent p95 478 ms, receipt
 
 | Item | Decision | Date |
 |---|---|---|
-| M1 | Pending | |
-| M1-D1 to M1-D10 | Pending | |
-| M1-R1 to M1-R4 | Pending | |
+| M1 | **Approved** | 14 December 2026 |
+| M1-D1 to M1-D10 | **Approved**, each individually | 14 December 2026 |
+| M1-R1 to M1-R4 | **Reviewed and accepted** | 14 December 2026 |
