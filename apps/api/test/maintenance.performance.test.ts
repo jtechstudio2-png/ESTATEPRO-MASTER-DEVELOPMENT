@@ -17,12 +17,20 @@ import { settleDatabase } from './support/settle.js';
  * (office) and technician (assigned), its queues, search, a record with its
  * updates and history, the settings, and the writes (report, triage, post an
  * update, cancel).
+ * M2 adds per company: 500 suppliers (400 with insurance on file, valid,
+ * expiring or lapsed), one active supplier job in ten, 20,000 ended supplier
+ * assignments on closed jobs, two quotes per open job (40,000), and a
+ * management agreement with an approval limit on half the properties.
+ * Measured (M2): the supplier list and its insurance filter, a job's quotes
+ * and assignments, and the writes (assign, reassign to a supplier, add and
+ * accept a quote, ask the landlord, record the written decision).
  */
 const PROPERTIES = 2_000;
 const UNITS_PER_PROPERTY = 10;
 const ORDERS = 100_000;
 const OPEN = 20_000;
 const TARGET_P95_MS = 1_000;
+const SUPPLIERS = 500;
 
 async function seed(admin: Db, companyId: string, officeId: string, ownerMembership: string, techMembership: string, prefix: string): Promise<void> {
   const type = await admin.selectFrom('propertyTypes').select('id').where('code', '=', 'apartment_building').where('companyId', 'is', null).executeTakeFirstOrThrow();
@@ -93,7 +101,62 @@ async function seed(admin: Db, companyId: string, officeId: string, ownerMembers
       insert into maintenance_assignments (company_id, request_id, assignee_membership_id, status, assigned_by)
       select r.company_id, r.id, case when substr(r.reference, length(${prefix}) + 4)::int % 10 = 0 then ${techMembership}::uuid else ${ownerMembership}::uuid end, 'active', ${ownerMembership}::uuid
         from maintenance_requests r
-       where r.company_id = ${companyId}::uuid and r.reference like ${prefix + 'WO-%'} and r.status in ('assigned', 'in_progress', 'on_hold', 'awaiting_approval')`.execute(tx);
+       where r.company_id = ${companyId}::uuid and r.reference like ${prefix + 'WO-%'} and r.status in ('assigned', 'in_progress', 'on_hold', 'awaiting_approval')
+         and substr(r.reference, length(${prefix}) + 4)::int % 10 <> 5`.execute(tx);
+
+    // M2: suppliers, their insurance, supplier jobs, quotes and management agreements.
+    await sql`
+      insert into contacts (company_id, contact_type, display_name)
+      select ${companyId}::uuid, 'person', ${prefix} || ' Supplier ' || lpad(g::text, 4, '0') from generate_series(1, ${SUPPLIERS}) g`.execute(tx);
+    await sql`
+      insert into contact_relationships (company_id, contact_id, relationship_type, status)
+      select company_id, id, 'supplier', 'active' from contacts where company_id = ${companyId}::uuid and display_name like ${prefix + ' Supplier %'}`.execute(tx);
+    // Supplier k (1..500): k % 5 = 0 has none on file; else expiry by k % 4: lapsed, expiring, valid, valid.
+    await sql`
+      with s as (select id, substr(display_name, length(${prefix}) + 11)::int as k from contacts where company_id = ${companyId}::uuid and display_name like ${prefix + ' Supplier %'}),
+      d as (
+        insert into documents (company_id, title, document_type_code, category, expires_on)
+        select ${companyId}::uuid, 'Insurance ' || s.k, 'insurance', 'compliance',
+               current_date + (case s.k % 4 when 0 then -30 when 1 then 10 else 300 end)
+          from s where s.k % 5 <> 0
+        returning id, title),
+      v as (
+        insert into document_versions (company_id, document_id, version_no, file_name, mime_type, size_bytes, checksum_sha256, storage_key, scan_status, scanned_at)
+        select ${companyId}::uuid, d.id, 1, 'policy.pdf', 'application/pdf', 1000, sha256(d.id::text::bytea), 'perf/' || d.id, 'clean', now() from d
+        returning id, document_id)
+      update documents x set current_version_id = v.id from v where x.id = v.document_id`.execute(tx);
+    await sql`
+      insert into document_links (company_id, document_id, entity_type, entity_id)
+      select ${companyId}::uuid, d.id, 'contact', s.id
+        from documents d join contacts s on s.company_id = d.company_id and s.display_name = ${prefix} || ' Supplier ' || lpad(substr(d.title, 11), 4, '0')
+       where d.company_id = ${companyId}::uuid and d.document_type_code = 'insurance'`.execute(tx);
+    await sql`
+      with s as (select id, row_number() over (order by display_name) - 1 as k from contacts where company_id = ${companyId}::uuid and display_name like ${prefix + ' Supplier %'})
+      insert into maintenance_assignments (company_id, request_id, supplier_contact_id, status, assigned_by, ended_at, assigned_at)
+      select r.company_id, r.id, s.id, case when r.status = 'closed' then 'completed' else 'active' end, ${ownerMembership}::uuid,
+             case when r.status = 'closed' then r.reported_at + interval '2 days' end, r.reported_at + interval '1 hour'
+        from maintenance_requests r
+        join s on s.k = substr(r.reference, length(${prefix}) + 4)::int % ${SUPPLIERS}
+       where r.company_id = ${companyId}::uuid and r.reference like ${prefix + 'WO-%'}
+         and ((r.status in ('assigned', 'in_progress', 'on_hold', 'awaiting_approval') and substr(r.reference, length(${prefix}) + 4)::int % 10 = 5)
+           or (r.status = 'closed' and substr(r.reference, length(${prefix}) + 4)::int % 4 = 0))`.execute(tx);
+    await sql`
+      with s as (select id, row_number() over (order by display_name) - 1 as k from contacts where company_id = ${companyId}::uuid and display_name like ${prefix + ' Supplier %'})
+      insert into maintenance_quotes (company_id, request_id, supplier_contact_id, currency_code, amount, tax_amount, status)
+      select r.company_id, r.id, s.id, 'GHS', 400 + q * 150, 0, case when r.status = 'awaiting_approval' and q = 1 then 'accepted' else 'submitted' end
+        from maintenance_requests r
+       cross join generate_series(1, 2) q
+        join s on s.k = (substr(r.reference, length(${prefix}) + 4)::int + q) % ${SUPPLIERS}
+       where r.company_id = ${companyId}::uuid and r.reference like ${prefix + 'WO-%'} and r.status not in ('closed', 'cancelled')`.execute(tx);
+    await sql`
+      insert into contacts (company_id, contact_type, display_name)
+      select ${companyId}::uuid, 'person', ${prefix} || ' Landlord ' || g from generate_series(1, ${PROPERTIES / 2}) g`.execute(tx);
+    await sql`
+      with p as (select id, substr(reference, length(${prefix}) + 3)::int as n from properties where company_id = ${companyId}::uuid and reference like ${prefix + 'P-%'}),
+      l as (select id, substr(display_name, length(${prefix}) + 11)::int as n from contacts where company_id = ${companyId}::uuid and display_name like ${prefix + ' Landlord %'})
+      insert into management_agreements (company_id, reference, landlord_contact_id, property_id, service_level, status, currency_code, fee_basis, fee_fixed_amount, start_date, expense_approval_limit)
+      select ${companyId}::uuid, ${prefix} || 'MA-' || p.n, l.id, p.id, 'fully_managed', 'active', 'GHS', 'one_off', 100, date '2024-01-01', 1000
+        from p join l on l.n * 2 = p.n`.execute(tx);
   });
 }
 
@@ -126,7 +189,8 @@ describe('maintenance performance (100,000 work orders)', () => {
     try {
       await seed(admin, company.companyId, company.officeId, company.ownerMembershipId, tech.membershipId, 'M1A');
       await seed(admin, second.companyId, second.officeId, second.ownerMembershipId, tech2.membershipId, 'M1B');
-      await sql`vacuum (analyze) properties, units, maintenance_requests, maintenance_status_history, maintenance_updates, maintenance_assignments`.execute(admin);
+      await sql`vacuum (analyze) properties, units, maintenance_requests, maintenance_status_history, maintenance_updates, maintenance_assignments,
+                maintenance_quotes, contacts, contact_relationships, documents, document_versions, document_links, management_agreements`.execute(admin);
       await settleDatabase(admin);
     } finally {
       await admin.destroy();
@@ -208,6 +272,15 @@ describe('maintenance performance (100,000 work orders)', () => {
       await time('history pm', () => http('pm').get(`/api/v1/work-orders/${row.id}/history`));
       await time('settings pm', () => http('pm').get('/api/v1/settings/maintenance'));
       await time('list second', () => http('second').get('/api/v1/work-orders?limit=50&filter[open]=true'));
+      // M2 reads
+      const suppliers = await time('suppliers pm', () => http('pm').get('/api/v1/suppliers?limit=50'));
+      expect(suppliers.body.data).toHaveLength(50);
+      await time('suppliers-next pm', () => http('pm').get(`/api/v1/suppliers?limit=50&cursor=${suppliers.body.page.nextCursor}`));
+      await time('insurance pm', () => http('pm').get('/api/v1/suppliers?limit=50&filter[insurance]=expired,expiring'));
+      await time('supplier-search pm', () => http('pm').get(`/api/v1/suppliers?limit=50&q=${encodeURIComponent('Supplier 04')}`));
+      const quotes = await time('quotes pm', () => http('pm').get(`/api/v1/work-orders/${row.id}/quotes`));
+      expect(quotes.body).toHaveLength(2);
+      await time('assignments pm', () => http('pm').get(`/api/v1/work-orders/${row.id}/assignments`));
     }
     // Writes: report, triage (business hours with working hours set), post an update, cancel.
     await t.http
@@ -229,11 +302,43 @@ describe('maintenance performance (100,000 work orders)', () => {
       await time('cancel pm', () => http('pm').post(`/api/v1/work-orders/${reported.body.id}/cancel`, { reason: 'Measured and cancelled' }, 200, current.body.version as number));
     }
 
+    // M2 writes on a property under a management agreement (limit 1,000): assign, reassign to an insured supplier, quote, accept, ask, decide.
+    const managed = await sql<{ propertyId: string; unitId: string }>`
+      select p.id as "propertyId", u.id as "unitId" from management_agreements m join properties p on p.id = m.property_id join units u on u.property_id = p.id
+       where m.company_id = ${company.companyId}::uuid order by m.reference, u.reference limit 3`.execute(fx.db);
+    const insured = await sql<{ id: string }>`
+      select c.id from contacts c join document_links k on k.entity_type = 'contact' and k.entity_id = c.id join documents d on d.id = k.document_id
+       where c.company_id = ${company.companyId}::uuid and d.document_type_code = 'insurance' and d.expires_on > current_date + 60 order by c.display_name limit 2`.execute(fx.db);
+    const techId = (await fx.db.selectFrom('companyMemberships as m').innerJoin('roles as r', 'r.id', 'm.roleId').select('m.id').where('m.companyId', '=', company.companyId).where('r.key', '=', 'maintenance_staff').executeTakeFirstOrThrow()).id;
+    for (let run = 0; run < 3; run += 1) {
+      const place = managed.rows[run]!;
+      const reported = await http('pm').post('/api/v1/work-orders', { propertyId: place.propertyId, unitId: place.unitId, reportedBy: { kind: 'me' }, source: 'phone', categoryCode: 'plumbing', title: 'Burst pipe', description: 'Water in the hall' }, 201);
+      const triaged = await http('pm').post(`/api/v1/work-orders/${reported.body.id}/triage`, { priorityCode: 'urgent' }, 200, reported.body.version as number);
+      const assigned = await time('assign pm', () => http('pm').post(`/api/v1/work-orders/${reported.body.id}/assignments`, { membershipId: techId }, 200, triaged.body.version as number));
+      const reassigned = await time('reassign pm', () => http('pm').post(`/api/v1/work-orders/${reported.body.id}/assignments`, { supplierContactId: insured.rows[0]!.id }, 200, assigned.body.version as number));
+      expect(reassigned.body.activeAssignment.kind).toBe('supplier');
+      const quoted = await time('quote pm', () => http('pm').post(`/api/v1/work-orders/${reported.body.id}/quotes`, { supplierContactId: insured.rows[1]!.id, amount: { amount: '1800.00', currency: 'GHS' } }, 201));
+      await time('accept pm', () => http('pm').post(`/api/v1/work-orders/${reported.body.id}/quotes/${quoted.body[0].id}/accept`, {}, 200));
+      const before = await http('pm').get(`/api/v1/work-orders/${reported.body.id}`);
+      expect(before.body.approval).toMatchObject({ required: true, reason: 'above-limit' });
+      const asked = await time('ask pm', () => http('pm').post(`/api/v1/work-orders/${reported.body.id}/approval-requests`, {}, 200, before.body.version as number));
+      const evidence = await fx.db.insertInto('documents').values({ companyId: company.companyId, title: 'Landlord email', documentTypeCode: 'approval_evidence', category: 'correspondence' }).returning('id').executeTakeFirstOrThrow();
+      const version = await fx.db
+        .insertInto('documentVersions')
+        .values({ companyId: company.companyId, documentId: evidence.id, versionNo: 1, fileName: 'email.pdf', mimeType: 'application/pdf', sizeBytes: '10', checksumSha256: Buffer.alloc(32, run), storageKey: `perf/${evidence.id}`, scanStatus: 'clean', scannedAt: new Date() })
+        .returning('id')
+        .executeTakeFirstOrThrow();
+      await fx.db.updateTable('documents').set({ currentVersionId: version.id }).where('id', '=', evidence.id).execute();
+      await fx.db.insertInto('documentLinks').values({ companyId: company.companyId, documentId: evidence.id, entityType: 'maintenance_request', entityId: reported.body.id }).execute();
+      const decided = await time('decide pm', () => http('pm').post(`/api/v1/work-orders/${reported.body.id}/approval`, { decision: 'approved', documentId: evidence.id }, 200, asked.body.version as number));
+      expect(decided.body.approval).toMatchObject({ status: 'approved', cleared: true });
+    }
+
     const sorted = [...samples].sort((a, b) => a - b);
     const p95 = sorted[Math.ceil(sorted.length * 0.95) - 1]!;
     const kinds = [...byKind.entries()].map(([kind, values]) => `${kind} ${Math.max(...values).toFixed(0)}`).join(', ');
     console.info(
-      `maintenance: ${ORDERS} work orders (${OPEN} open), ${ORDERS * 3} history rows, ${ORDERS * 2} updates per company, two companies; ${samples.length} requests, ` +
+      `maintenance: ${ORDERS} work orders (${OPEN} open), ${ORDERS * 3} history rows, ${ORDERS * 2} updates, ${SUPPLIERS} suppliers, ${OPEN * 2} quotes per company, two companies; ${samples.length} requests, ` +
         `median ${sorted[Math.floor(sorted.length / 2)]!.toFixed(0)} ms, p95 ${p95.toFixed(0)} ms, slowest ${slowest.ms.toFixed(0)} ms (${slowest.label}); max by kind: ${kinds}`,
     );
     expect(p95).toBeLessThan(TARGET_P95_MS);

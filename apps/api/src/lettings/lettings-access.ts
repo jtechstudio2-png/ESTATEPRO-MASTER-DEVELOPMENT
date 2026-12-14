@@ -3,6 +3,7 @@ import { type RawBuilder, sql } from 'kysely';
 import { Problems } from '../common/problem.js';
 import type { PermissionScope, TenantContext } from '../common/request-context.js';
 import type { Tx } from '../database/database.module.js';
+import { canOnWorkOrder, workOrderAccess } from '../maintenance/maintenance-access.js';
 
 /**
  * Record scope for leases (Phase 1 §11.2, readiness report §3.1; seeded
@@ -109,7 +110,7 @@ export async function agreementOffice(tx: Tx, agreementId: string): Promise<{ of
   return row ?? null;
 }
 
-export type LettingsEntity = 'lease' | 'management_agreement' | 'bank_account' | 'inspection';
+export type LettingsEntity = 'lease' | 'management_agreement' | 'bank_account' | 'inspection' | 'maintenance_request' | 'contact';
 
 /**
  * Record scope for inspections (wireframe IN-1; seeded permissions):
@@ -185,6 +186,29 @@ export async function assertLettingsRecord(tx: Tx, ctx: TenantContext, entityTyp
     const allowed = ctx.permissions.get('payment.record')?.scope === 'all' || ctx.permissions.get('bank_account.manage')?.scope === 'all';
     if (!account || !allowed) throw Problems.notFound();
     if (action === 'change' && ctx.permissions.get('payment.record')?.scope !== 'all') throw Problems.forbidden('Your role does not allow importing bank files.');
+    return;
+  }
+  if (entityType === 'maintenance_request') {
+    // Work orders (Phase 8 M2): quotes and evidence; the assignee and those who assign add documents.
+    const row = await workOrderAccess(tx, entityId);
+    if (!row || !canOnWorkOrder(ctx, 'maintenance.view', row)) throw Problems.notFound();
+    if (action === 'change' && !canOnWorkOrder(ctx, 'maintenance.update', row) && !canOnWorkOrder(ctx, 'maintenance.assign', row)) {
+      throw Problems.forbidden('Your role does not allow documents on this work order.');
+    }
+    return;
+  }
+  if (entityType === 'contact') {
+    // Supplier contacts only (P8-D7): their insurance, for staff who see maintenance (not technicians), added by those who assign.
+    const supplier = await tx
+      .selectFrom('contacts as c')
+      .select('c.id')
+      .where('c.id', '=', entityId)
+      .where('c.isAnonymised', '=', false)
+      .where((eb) => eb.exists(eb.selectFrom('contactRelationships as r').select('r.id').whereRef('r.contactId', '=', 'c.id').where('r.relationshipType', '=', 'supplier').where('r.status', '=', 'active')))
+      .executeTakeFirst();
+    const scope = ctx.permissions.get('maintenance.view')?.scope;
+    if (!supplier || scope === undefined || scope === 'assigned' || scope === 'linked') throw Problems.notFound();
+    if (action === 'change' && !ctx.permissions.has('maintenance.assign')) throw Problems.forbidden('Your role does not allow documents of suppliers.');
     return;
   }
   if (entityType === 'inspection') {

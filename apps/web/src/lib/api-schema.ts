@@ -3038,6 +3038,39 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/work-orders/{workOrderId}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Documents_forWorkOrder"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/{contactId}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A supplier's insurance documents (P8-D7) */
+        get: operations["Documents_forSupplier"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/management-agreements": {
         parameters: {
             query?: never;
@@ -4325,6 +4358,159 @@ export interface paths {
         get: operations["WorkOrders_history"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-orders/{workOrderId}/assignments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Assignments, oldest first: the active one and those it replaced */
+        get: operations["WorkOrderDispatch_assignments"];
+        put?: never;
+        /** Assign (or reassign) to a staff member or an insured supplier; a supplier without valid insurance needs a reason and maintenance.approve (P8-D7) */
+        post: operations["WorkOrderDispatch_assign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-orders/{workOrderId}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Book or move the visit of the active assignment (those who assign, or the assignee) */
+        post: operations["WorkOrderDispatch_schedule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-orders/{workOrderId}/quotes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["WorkOrderDispatch_quotes"];
+        put?: never;
+        /** Record a supplier's quote, with the quote document uploaded to the work order */
+        post: operations["WorkOrderDispatch_addQuote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-orders/{workOrderId}/quotes/{quoteId}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept a quote before the work starts: its total becomes the cost the landlord is asked about */
+        post: operations["WorkOrderDispatch_acceptQuote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-orders/{workOrderId}/quotes/{quoteId}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["WorkOrderDispatch_rejectQuote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-orders/{workOrderId}/approval-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask the landlord to approve the cost when it is above the agreement's limit, or the agreement sets none (P8-D9) */
+        post: operations["WorkOrderDispatch_requestApproval"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-orders/{workOrderId}/approval": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record the landlord's written decision, with its evidence uploaded to the work order (MR-7) */
+        post: operations["WorkOrderDispatch_recordDecision"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Suppliers with their insurance on file, open jobs and last assignment (SU-1) */
+        get: operations["WorkOrderDispatch_suppliers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/{contactId}/insurance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record when a supplier's insurance document ends (P8-D7) */
+        post: operations["WorkOrderDispatch_recordInsurance"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9032,7 +9218,7 @@ export interface components {
         };
         CreateDocumentUploadBody: {
             /** @enum {string} */
-            entityType: "lease" | "management_agreement" | "bank_account" | "inspection";
+            entityType: "lease" | "management_agreement" | "bank_account" | "inspection" | "maintenance_request" | "contact";
             /** Format: uuid */
             entityId: string;
             /** @description Shown in lists. Do not type identity or bank numbers */
@@ -9067,7 +9253,7 @@ export interface components {
         };
         DocumentLinkDto: {
             /** @enum {string} */
-            entityType: "lease" | "management_agreement" | "bank_account" | "inspection";
+            entityType: "lease" | "management_agreement" | "bank_account" | "inspection" | "maintenance_request" | "contact";
             /** Format: uuid */
             entityId: string;
         };
@@ -10580,6 +10766,56 @@ export interface components {
             forWorkOrder: components["schemas"]["RefLabelDto"] | null;
             version: number;
         };
+        ApprovalStateDto: {
+            /** @description Landlord approval is needed before work starts (P8-D9) */
+            required: boolean;
+            /** @enum {string} */
+            reason: "no-agreement" | "no-limit" | "above-limit" | "within-limit" | "other-currency" | "no-cost-yet";
+            /** @enum {string|null} */
+            basis: "quote" | "estimate" | null;
+            /** @description The accepted quote, else the estimate */
+            amount: components["schemas"]["MoneyDto"] | null;
+            /** @description The agreement's expense approval limit */
+            limit: components["schemas"]["MoneyDto"] | null;
+            /** @description The amount the landlord was asked about in the current or last round; an approval covers up to it */
+            asked: components["schemas"]["MoneyDto"] | null;
+            /** @description Approval does not hold the work up: not needed for the cost, or approved for at least the cost (P8-D9) */
+            cleared: boolean;
+            agreement: components["schemas"]["RefLabelDto"] | null;
+            landlord: components["schemas"]["RefLabelDto"] | null;
+            /** @enum {string} */
+            status: "not_required" | "pending" | "approved" | "rejected";
+            /** Format: date-time */
+            decidedAt: string | null;
+            /** @description The member who recorded a written decision */
+            recordedBy: components["schemas"]["RefLabelDto"] | null;
+            decisionReason: string | null;
+            evidence: components["schemas"]["RefLabelDto"] | null;
+        };
+        InsuranceOverrideDto: {
+            reason: string;
+            by: components["schemas"]["RefLabelDto"];
+        };
+        WorkOrderAssignmentDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "member" | "supplier";
+            assignee: components["schemas"]["RefLabelDto"];
+            /** @enum {string} */
+            status: "active" | "completed" | "reassigned" | "declined";
+            /** Format: date-time */
+            scheduledStart: string | null;
+            /** Format: date-time */
+            scheduledEnd: string | null;
+            /** Format: date-time */
+            assignedAt: string;
+            assignedBy: components["schemas"]["RefLabelDto"] | null;
+            /** Format: date-time */
+            endedAt: string | null;
+            /** @description A supplier assigned without valid insurance on file (P8-D7) */
+            insuranceOverride: components["schemas"]["InsuranceOverrideDto"] | null;
+        };
         WorkOrderDto: {
             /** Format: uuid */
             id: string;
@@ -10643,6 +10879,12 @@ export interface components {
             /** @description Open work orders on the same unit (or common areas) and category */
             possibleDuplicates: components["schemas"]["RefLabelDto"][];
             unitState: components["schemas"]["WorkOrderUnitStateDto"] | null;
+            /** @description The estimate, or the accepted quote once there is one */
+            estimate: components["schemas"]["MoneyDto"] | null;
+            approval: components["schemas"]["ApprovalStateDto"];
+            activeAssignment: components["schemas"]["WorkOrderAssignmentDto"] | null;
+            canAssign: boolean;
+            canRecordDecision: boolean;
             canTriage: boolean;
             canCancel: boolean;
             canUpdate: boolean;
@@ -10695,6 +10937,122 @@ export interface components {
             changedBy: components["schemas"]["RefLabelDto"] | null;
             /** @description Hold or cancellation reason */
             note: string | null;
+        };
+        AssignWorkOrderBody: {
+            /**
+             * Format: uuid
+             * @description A staff member who can do maintenance work (exactly one of membershipId and supplierContactId)
+             */
+            membershipId?: string;
+            /**
+             * Format: uuid
+             * @description A supplier contact
+             */
+            supplierContactId?: string;
+            /** Format: date-time */
+            scheduledStart?: string;
+            /** Format: date-time */
+            scheduledEnd?: string;
+            /** @description Assign a supplier without valid insurance on file: why (needs maintenance.approve; P8-D7) */
+            insuranceOverrideReason?: string;
+        };
+        ScheduleVisitBody: {
+            /** Format: date-time */
+            scheduledStart: string;
+            /** Format: date-time */
+            scheduledEnd: string;
+        };
+        QuoteDto: {
+            /** Format: uuid */
+            id: string;
+            supplier: components["schemas"]["RefLabelDto"];
+            amount: components["schemas"]["MoneyDto"];
+            tax: components["schemas"]["MoneyDto"];
+            total: components["schemas"]["MoneyDto"];
+            /** Format: date */
+            validUntil: string | null;
+            document: components["schemas"]["RefLabelDto"] | null;
+            /** @enum {string} */
+            status: "requested" | "submitted" | "accepted" | "rejected" | "expired";
+            notes: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        AddQuoteBody: {
+            /** Format: uuid */
+            supplierContactId: string;
+            /** @description Before tax */
+            amount: components["schemas"]["MoneyInput"];
+            /**
+             * @description Tax in the same currency
+             * @example 0.00
+             */
+            taxAmount?: string;
+            /** Format: date */
+            validUntil?: string;
+            /**
+             * Format: uuid
+             * @description The supplier's quote, a document of this work order
+             */
+            documentId?: string;
+            notes?: string;
+        };
+        RejectQuoteBody: {
+            /** @description Added to the quote notes */
+            reason?: string;
+        };
+        RequestApprovalBody: {
+            /** @description Without an accepted quote: the estimate the landlord approves */
+            estimate?: components["schemas"]["MoneyInput"];
+        };
+        RecordDecisionBody: {
+            /** @enum {string} */
+            decision: "approved" | "rejected";
+            /** @description Required to reject */
+            reason?: string;
+            /**
+             * Format: uuid
+             * @description The landlord's written decision, a document of this work order (scanned clean)
+             */
+            documentId: string;
+        };
+        SupplierInsuranceDto: {
+            /**
+             * Format: date
+             * @description The latest expiry of a clean insurance document on file
+             */
+            expiresOn: string | null;
+            /**
+             * @description expiring: valid for at most 30 more days
+             * @enum {string}
+             */
+            status: "valid" | "expiring" | "expired" | "missing";
+        };
+        SupplierDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            insurance: components["schemas"]["SupplierInsuranceDto"];
+            /** @description Work orders actively assigned to the supplier */
+            openJobs: number;
+            /** Format: date-time */
+            lastAssignedAt: string | null;
+        };
+        SupplierPageDto: {
+            data: components["schemas"]["SupplierDto"][];
+            page: components["schemas"]["PageDto"];
+        };
+        RecordInsuranceBody: {
+            /**
+             * Format: uuid
+             * @description An insurance document uploaded to the supplier contact, scanned clean
+             */
+            documentId: string;
+            /**
+             * Format: date
+             * @description When the cover ends
+             */
+            expiresOn: string;
         };
         SlaPolicyDto: {
             /** @example urgent */
@@ -11590,12 +11948,26 @@ export type ReportedByInput = components['schemas']['ReportedByInput'];
 export type ReportWorkOrderBody = components['schemas']['ReportWorkOrderBody'];
 export type WorkOrderReporterDto = components['schemas']['WorkOrderReporterDto'];
 export type WorkOrderUnitStateDto = components['schemas']['WorkOrderUnitStateDto'];
+export type ApprovalStateDto = components['schemas']['ApprovalStateDto'];
+export type InsuranceOverrideDto = components['schemas']['InsuranceOverrideDto'];
+export type WorkOrderAssignmentDto = components['schemas']['WorkOrderAssignmentDto'];
 export type WorkOrderDto = components['schemas']['WorkOrderDto'];
 export type TriageWorkOrderBody = components['schemas']['TriageWorkOrderBody'];
 export type CancelWorkOrderBody = components['schemas']['CancelWorkOrderBody'];
 export type WorkOrderUpdateDto = components['schemas']['WorkOrderUpdateDto'];
 export type PostWorkOrderUpdateBody = components['schemas']['PostWorkOrderUpdateBody'];
 export type WorkOrderHistoryDto = components['schemas']['WorkOrderHistoryDto'];
+export type AssignWorkOrderBody = components['schemas']['AssignWorkOrderBody'];
+export type ScheduleVisitBody = components['schemas']['ScheduleVisitBody'];
+export type QuoteDto = components['schemas']['QuoteDto'];
+export type AddQuoteBody = components['schemas']['AddQuoteBody'];
+export type RejectQuoteBody = components['schemas']['RejectQuoteBody'];
+export type RequestApprovalBody = components['schemas']['RequestApprovalBody'];
+export type RecordDecisionBody = components['schemas']['RecordDecisionBody'];
+export type SupplierInsuranceDto = components['schemas']['SupplierInsuranceDto'];
+export type SupplierDto = components['schemas']['SupplierDto'];
+export type SupplierPageDto = components['schemas']['SupplierPageDto'];
+export type RecordInsuranceBody = components['schemas']['RecordInsuranceBody'];
 export type SlaPolicyDto = components['schemas']['SlaPolicyDto'];
 export type DayHoursDto = components['schemas']['DayHoursDto'];
 export type WeekHoursDto = components['schemas']['WeekHoursDto'];
@@ -17530,6 +17902,52 @@ export interface operations {
             };
         };
     };
+    Documents_forWorkOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentListDto"];
+                };
+            };
+        };
+    };
+    Documents_forSupplier: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                contactId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentListDto"];
+                };
+            };
+        };
+    };
     Agreements_list: {
         parameters: {
             query?: {
@@ -19973,6 +20391,298 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorkOrderHistoryDto"][];
+                };
+            };
+        };
+    };
+    WorkOrderDispatch_assignments: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderAssignmentDto"][];
+                };
+            };
+        };
+    };
+    WorkOrderDispatch_assign: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignWorkOrderBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderDto"];
+                };
+            };
+        };
+    };
+    WorkOrderDispatch_schedule: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScheduleVisitBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderAssignmentDto"][];
+                };
+            };
+        };
+    };
+    WorkOrderDispatch_quotes: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteDto"][];
+                };
+            };
+        };
+    };
+    WorkOrderDispatch_addQuote: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddQuoteBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteDto"][];
+                };
+            };
+        };
+    };
+    WorkOrderDispatch_acceptQuote: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                workOrderId: string;
+                quoteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteDto"][];
+                };
+            };
+        };
+    };
+    WorkOrderDispatch_rejectQuote: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                workOrderId: string;
+                quoteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectQuoteBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteDto"][];
+                };
+            };
+        };
+    };
+    WorkOrderDispatch_requestApproval: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestApprovalBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderDto"];
+                };
+            };
+        };
+    };
+    WorkOrderDispatch_recordDecision: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordDecisionBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderDto"];
+                };
+            };
+        };
+    };
+    WorkOrderDispatch_suppliers: {
+        parameters: {
+            query?: {
+                /** @description Any of valid, expiring, expired, missing */
+                "filter[insurance]"?: unknown;
+                sort?: "name" | "-name";
+                /** @description Name */
+                q?: unknown;
+                cursor?: unknown;
+                limit?: unknown;
+            };
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierPageDto"];
+                };
+            };
+        };
+    };
+    WorkOrderDispatch_recordInsurance: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                contactId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordInsuranceBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierInsuranceDto"];
                 };
             };
         };

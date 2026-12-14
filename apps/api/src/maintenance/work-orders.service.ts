@@ -10,6 +10,7 @@ import { nextReference } from '../properties/properties.service.js';
 import { propertyCovered } from '../properties/property-access.js';
 import { UnitsService } from '../properties/units.service.js';
 import { checkPicklistCode } from '../reference/picklists.js';
+import { approvalState, assignmentRows } from './work-order-dispatch.service.js';
 import { canOnWorkOrder, type WorkOrderAccessRow, workOrderAccess, workOrderScopeSql } from './maintenance-access.js';
 import { effectivePolicies, emergencyCategories, officeHours } from './maintenance-settings.service.js';
 import {
@@ -166,6 +167,8 @@ export class WorkOrdersService {
       : undefined;
     const emergency = (await emergencyCategories(tx)).includes(row.categoryCode);
     const open = OPEN.includes(row.status);
+    const approval = await approvalState(tx, id);
+    const activeAssignment = (await assignmentRows(tx, [id], true))[0] ?? null;
     return {
       ...toSummary(row, assignee),
       description: row.description,
@@ -197,6 +200,11 @@ export class WorkOrdersService {
       canTriage: ['reported', 'assigned', 'awaiting_approval', 'in_progress', 'on_hold'].includes(row.status) && canOnWorkOrder(ctx, 'maintenance.assign', access),
       canCancel: open && row.status !== 'completed' && canOnWorkOrder(ctx, 'maintenance.close', access),
       canUpdate: open && this.mayPostUpdate(ctx, access),
+      estimate: approval.amount,
+      approval,
+      activeAssignment,
+      canAssign: row.triagedAt !== null && ['reported', 'assigned', 'awaiting_approval', 'in_progress', 'on_hold'].includes(row.status) && canOnWorkOrder(ctx, 'maintenance.assign', access),
+      canRecordDecision: row.status === 'awaiting_approval' && row.approvalStatus === 'pending' && canOnWorkOrder(ctx, 'maintenance.approve', access),
       version: row.version,
     };
   }

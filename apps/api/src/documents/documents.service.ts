@@ -63,6 +63,9 @@ export class DocumentsService {
     if ((mime === CSV_MIME) !== (body.entityType === 'bank_account' && body.documentTypeCode === 'bank_statement')) {
       throw Problems.validation([{ field: 'contentType', code: 'unsupported', message: 'CSV files are bank statements of a bank account; a bank statement is a CSV file.' }]);
     }
+    if (body.entityType === 'contact' && body.documentTypeCode !== 'insurance') {
+      throw Problems.validation([{ field: 'documentTypeCode', code: 'not-allowed', message: 'A supplier keeps its insurance here.' }]);
+    }
     if (body.size > documentMaxBytes(mime)) {
       throw Problems.validation([{ field: 'size', code: 'too-large', message: `Files of this type can be at most ${documentMaxBytes(mime) / (1024 * 1024)} MB.` }]);
     }
@@ -273,6 +276,20 @@ export class DocumentsService {
   private async entityCountry(tx: Tx, entityType: LettingsEntity, entityId: string): Promise<string> {
     if (entityType === 'bank_account') {
       return (await tx.selectFrom('bankAccounts').select('countryCode').where('id', '=', entityId).executeTakeFirstOrThrow()).countryCode;
+    }
+    if (entityType === 'maintenance_request') {
+      return (
+        await tx
+          .selectFrom('maintenanceRequests as r')
+          .innerJoin('properties as p', 'p.id', 'r.propertyId')
+          .innerJoin('offices as o', 'o.id', 'p.officeId')
+          .select('o.countryCode')
+          .where('r.id', '=', entityId)
+          .executeTakeFirstOrThrow()
+      ).countryCode;
+    }
+    if (entityType === 'contact') {
+      return (await tx.selectFrom('companies').select('headquartersCountryCode').where('id', '=', (await tx.selectFrom('contacts').select('companyId').where('id', '=', entityId).executeTakeFirstOrThrow()).companyId).executeTakeFirstOrThrow()).headquartersCountryCode;
     }
     if (entityType === 'inspection') {
       const inspection = await tx

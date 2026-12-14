@@ -13043,6 +13043,95 @@
         ]
       }
     },
+    "/api/v1/work-orders/{workOrderId}/documents": {
+      "get": {
+        "operationId": "Documents_forWorkOrder",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentListDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Documents",
+          "Work orders"
+        ]
+      }
+    },
+    "/api/v1/suppliers/{contactId}/documents": {
+      "get": {
+        "operationId": "Documents_forSupplier",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "contactId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentListDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A supplier's insurance documents (P8-D7)",
+        "tags": [
+          "Documents",
+          "Suppliers"
+        ]
+      }
+    },
     "/api/v1/management-agreements": {
       "get": {
         "operationId": "Agreements_list",
@@ -18515,6 +18604,642 @@
           }
         ],
         "summary": "Status history, oldest first (written by the database, P8-0)",
+        "tags": [
+          "Work orders"
+        ]
+      }
+    },
+    "/api/v1/work-orders/{workOrderId}/assignments": {
+      "get": {
+        "operationId": "WorkOrderDispatch_assignments",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WorkOrderAssignmentDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Assignments, oldest first: the active one and those it replaced",
+        "tags": [
+          "Work orders"
+        ]
+      },
+      "post": {
+        "operationId": "WorkOrderDispatch_assign",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignWorkOrderBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkOrderDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Assign (or reassign) to a staff member or an insured supplier; a supplier without valid insurance needs a reason and maintenance.approve (P8-D7)",
+        "tags": [
+          "Work orders"
+        ]
+      }
+    },
+    "/api/v1/work-orders/{workOrderId}/schedule": {
+      "post": {
+        "operationId": "WorkOrderDispatch_schedule",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleVisitBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WorkOrderAssignmentDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Book or move the visit of the active assignment (those who assign, or the assignee)",
+        "tags": [
+          "Work orders"
+        ]
+      }
+    },
+    "/api/v1/work-orders/{workOrderId}/quotes": {
+      "get": {
+        "operationId": "WorkOrderDispatch_quotes",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/QuoteDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Work orders"
+        ]
+      },
+      "post": {
+        "operationId": "WorkOrderDispatch_addQuote",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddQuoteBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/QuoteDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Record a supplier's quote, with the quote document uploaded to the work order",
+        "tags": [
+          "Work orders"
+        ]
+      }
+    },
+    "/api/v1/work-orders/{workOrderId}/quotes/{quoteId}/accept": {
+      "post": {
+        "operationId": "WorkOrderDispatch_acceptQuote",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "quoteId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/QuoteDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Accept a quote before the work starts: its total becomes the cost the landlord is asked about",
+        "tags": [
+          "Work orders"
+        ]
+      }
+    },
+    "/api/v1/work-orders/{workOrderId}/quotes/{quoteId}/reject": {
+      "post": {
+        "operationId": "WorkOrderDispatch_rejectQuote",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "quoteId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectQuoteBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/QuoteDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Work orders"
+        ]
+      }
+    },
+    "/api/v1/work-orders/{workOrderId}/approval-requests": {
+      "post": {
+        "operationId": "WorkOrderDispatch_requestApproval",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestApprovalBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkOrderDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Ask the landlord to approve the cost when it is above the agreement's limit, or the agreement sets none (P8-D9)",
+        "tags": [
+          "Work orders"
+        ]
+      }
+    },
+    "/api/v1/work-orders/{workOrderId}/approval": {
+      "post": {
+        "operationId": "WorkOrderDispatch_recordDecision",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordDecisionBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkOrderDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Record the landlord's written decision, with its evidence uploaded to the work order (MR-7)",
+        "tags": [
+          "Work orders"
+        ]
+      }
+    },
+    "/api/v1/suppliers": {
+      "get": {
+        "operationId": "WorkOrderDispatch_suppliers",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "filter[insurance]",
+            "required": false,
+            "in": "query",
+            "description": "Any of valid, expiring, expired, missing",
+            "schema": {}
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "name",
+                "-name"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Name",
+            "schema": {}
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierPageDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Suppliers with their insurance on file, open jobs and last assignment (SU-1)",
+        "tags": [
+          "Work orders"
+        ]
+      }
+    },
+    "/api/v1/suppliers/{contactId}/insurance": {
+      "post": {
+        "operationId": "WorkOrderDispatch_recordInsurance",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "contactId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordInsuranceBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierInsuranceDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Record when a supplier's insurance document ends (P8-D7)",
         "tags": [
           "Work orders"
         ]
@@ -35500,7 +36225,9 @@
               "lease",
               "management_agreement",
               "bank_account",
-              "inspection"
+              "inspection",
+              "maintenance_request",
+              "contact"
             ]
           },
           "entityId": {
@@ -35600,7 +36327,9 @@
               "lease",
               "management_agreement",
               "bank_account",
-              "inspection"
+              "inspection",
+              "maintenance_request",
+              "contact"
             ]
           },
           "entityId": {
@@ -41318,6 +42047,254 @@
           "version"
         ]
       },
+      "ApprovalStateDto": {
+        "type": "object",
+        "properties": {
+          "required": {
+            "type": "boolean",
+            "description": "Landlord approval is needed before work starts (P8-D9)"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "no-agreement",
+              "no-limit",
+              "above-limit",
+              "within-limit",
+              "other-currency",
+              "no-cost-yet"
+            ]
+          },
+          "basis": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "quote",
+              "estimate",
+              null
+            ]
+          },
+          "amount": {
+            "description": "The accepted quote, else the estimate",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "limit": {
+            "description": "The agreement's expense approval limit",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "asked": {
+            "description": "The amount the landlord was asked about in the current or last round; an approval covers up to it",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cleared": {
+            "type": "boolean",
+            "description": "Approval does not hold the work up: not needed for the cost, or approved for at least the cost (P8-D9)"
+          },
+          "agreement": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefLabelDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "landlord": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefLabelDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "not_required",
+              "pending",
+              "approved",
+              "rejected"
+            ]
+          },
+          "decidedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "recordedBy": {
+            "description": "The member who recorded a written decision",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefLabelDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "decisionReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefLabelDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "required",
+          "reason",
+          "basis",
+          "amount",
+          "limit",
+          "asked",
+          "cleared",
+          "agreement",
+          "landlord",
+          "status",
+          "decidedAt",
+          "recordedBy",
+          "decisionReason",
+          "evidence"
+        ]
+      },
+      "InsuranceOverrideDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "by": {
+            "$ref": "#/components/schemas/RefLabelDto"
+          }
+        },
+        "required": [
+          "reason",
+          "by"
+        ]
+      },
+      "WorkOrderAssignmentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "member",
+              "supplier"
+            ]
+          },
+          "assignee": {
+            "$ref": "#/components/schemas/RefLabelDto"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "completed",
+              "reassigned",
+              "declined"
+            ]
+          },
+          "scheduledStart": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "scheduledEnd": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "assignedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "assignedBy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefLabelDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "endedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "insuranceOverride": {
+            "description": "A supplier assigned without valid insurance on file (P8-D7)",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InsuranceOverrideDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "assignee",
+          "status",
+          "scheduledStart",
+          "scheduledEnd",
+          "assignedAt",
+          "assignedBy",
+          "endedAt",
+          "insuranceOverride"
+        ]
+      },
       "WorkOrderDto": {
         "type": "object",
         "properties": {
@@ -41556,6 +42533,36 @@
               }
             ]
           },
+          "estimate": {
+            "description": "The estimate, or the accepted quote once there is one",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "approval": {
+            "$ref": "#/components/schemas/ApprovalStateDto"
+          },
+          "activeAssignment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkOrderAssignmentDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "canAssign": {
+            "type": "boolean"
+          },
+          "canRecordDecision": {
+            "type": "boolean"
+          },
           "canTriage": {
             "type": "boolean"
           },
@@ -41604,6 +42611,11 @@
           "emergencyCategory",
           "possibleDuplicates",
           "unitState",
+          "estimate",
+          "approval",
+          "activeAssignment",
+          "canAssign",
+          "canRecordDecision",
           "canTriage",
           "canCancel",
           "canUpdate",
@@ -41745,6 +42757,306 @@
           "changedAt",
           "changedBy",
           "note"
+        ]
+      },
+      "AssignWorkOrderBody": {
+        "type": "object",
+        "properties": {
+          "membershipId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A staff member who can do maintenance work (exactly one of membershipId and supplierContactId)"
+          },
+          "supplierContactId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A supplier contact"
+          },
+          "scheduledStart": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "scheduledEnd": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "insuranceOverrideReason": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Assign a supplier without valid insurance on file: why (needs maintenance.approve; P8-D7)"
+          }
+        }
+      },
+      "ScheduleVisitBody": {
+        "type": "object",
+        "properties": {
+          "scheduledStart": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "scheduledEnd": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "scheduledStart",
+          "scheduledEnd"
+        ]
+      },
+      "QuoteDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "supplier": {
+            "$ref": "#/components/schemas/RefLabelDto"
+          },
+          "amount": {
+            "$ref": "#/components/schemas/MoneyDto"
+          },
+          "tax": {
+            "$ref": "#/components/schemas/MoneyDto"
+          },
+          "total": {
+            "$ref": "#/components/schemas/MoneyDto"
+          },
+          "validUntil": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "document": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefLabelDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "requested",
+              "submitted",
+              "accepted",
+              "rejected",
+              "expired"
+            ]
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "supplier",
+          "amount",
+          "tax",
+          "total",
+          "validUntil",
+          "document",
+          "status",
+          "notes",
+          "createdAt"
+        ]
+      },
+      "AddQuoteBody": {
+        "type": "object",
+        "properties": {
+          "supplierContactId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amount": {
+            "description": "Before tax",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MoneyInput"
+              }
+            ]
+          },
+          "taxAmount": {
+            "type": "string",
+            "example": "0.00",
+            "description": "Tax in the same currency"
+          },
+          "validUntil": {
+            "type": "string",
+            "format": "date"
+          },
+          "documentId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The supplier's quote, a document of this work order"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "supplierContactId",
+          "amount"
+        ]
+      },
+      "RejectQuoteBody": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Added to the quote notes"
+          }
+        }
+      },
+      "RequestApprovalBody": {
+        "type": "object",
+        "properties": {
+          "estimate": {
+            "description": "Without an accepted quote: the estimate the landlord approves",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MoneyInput"
+              }
+            ]
+          }
+        }
+      },
+      "RecordDecisionBody": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "rejected"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Required to reject"
+          },
+          "documentId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The landlord's written decision, a document of this work order (scanned clean)"
+          }
+        },
+        "required": [
+          "decision",
+          "documentId"
+        ]
+      },
+      "SupplierInsuranceDto": {
+        "type": "object",
+        "properties": {
+          "expiresOn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "The latest expiry of a clean insurance document on file"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "valid",
+              "expiring",
+              "expired",
+              "missing"
+            ],
+            "description": "expiring: valid for at most 30 more days"
+          }
+        },
+        "required": [
+          "expiresOn",
+          "status"
+        ]
+      },
+      "SupplierDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "insurance": {
+            "$ref": "#/components/schemas/SupplierInsuranceDto"
+          },
+          "openJobs": {
+            "type": "number",
+            "description": "Work orders actively assigned to the supplier"
+          },
+          "lastAssignedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "insurance",
+          "openJobs",
+          "lastAssignedAt"
+        ]
+      },
+      "SupplierPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplierDto"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageDto"
+          }
+        },
+        "required": [
+          "data",
+          "page"
+        ]
+      },
+      "RecordInsuranceBody": {
+        "type": "object",
+        "properties": {
+          "documentId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "An insurance document uploaded to the supplier contact, scanned clean"
+          },
+          "expiresOn": {
+            "type": "string",
+            "format": "date",
+            "description": "When the cover ends"
+          }
+        },
+        "required": [
+          "documentId",
+          "expiresOn"
         ]
       },
       "SlaPolicyDto": {

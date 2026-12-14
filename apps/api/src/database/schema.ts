@@ -1518,6 +1518,11 @@ export interface MaintenanceAssignments {
   companyId: string;
   endedAt: Timestamp | null;
   id: Generated<string>;
+  insuranceOverrideBy: string | null;
+  /**
+   * Why a supplier without valid insurance on file was assigned (P8-D7, W8-S6); staff text
+   */
+  insuranceOverrideReason: string | null;
   requestId: string;
   scheduledEnd: Timestamp | null;
   scheduledStart: Timestamp | null;
@@ -1551,6 +1556,19 @@ export interface MaintenanceRequests {
    * What the work cost, in currency_code; required to close (0 is an explicit nil, §7.3 step 7, P8-0)
    */
   actualCost: Numeric | null;
+  /**
+   * The amount (tax included) the landlord is asked to approve in this round, fixed until the next round; an approval covers up to it (P8-D9, M2)
+   */
+  approvalAmount: Numeric | null;
+  approvalCurrencyCode: string | null;
+  /**
+   * Evidence of a decision recorded by staff (the landlord's written approval or rejection), a document of this work order
+   */
+  approvalDocumentId: string | null;
+  /**
+   * The landlord's reason with their decision (required to reject, P8-D9, W8-S2); erased with the landlord (ADR-009 §7)
+   */
+  approvalReason: string | null;
   approvalStatus: Generated<string>;
   /**
    * When the landlord's decision (approved or rejected) was recorded, with approved_by_*; cleared when a new approval round starts (P8-0)

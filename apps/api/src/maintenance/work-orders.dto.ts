@@ -4,6 +4,8 @@ import {
   ArrayMaxSize,
   IsArray,
   IsBoolean,
+  IsDefined,
+  IsISO8601,
   IsIn,
   IsInt,
   IsObject,
@@ -19,6 +21,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 
+import { MoneyDto, MoneyInput } from '../common/money.js';
 import { RefLabelDto } from '../contacts/dto.js';
 import { PageDto } from '../properties/dto.js';
 
@@ -52,6 +55,47 @@ export class WorkOrderReporterDto {
   @ApiProperty({ enum: ['contact', 'member'] }) kind!: 'contact' | 'member';
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty() name!: string;
+}
+
+// ----------------------------------------------------------------- assignment and approval state (M2; read with the work order)
+
+export const INSURANCE_STATUSES = ['valid', 'expiring', 'expired', 'missing'] as const;
+export const QUOTE_STATUSES = ['requested', 'submitted', 'accepted', 'rejected', 'expired'] as const;
+export const APPROVAL_REASONS = ['no-agreement', 'no-limit', 'above-limit', 'within-limit', 'other-currency', 'no-cost-yet'] as const;
+
+export class InsuranceOverrideDto {
+  @ApiProperty() reason!: string;
+  @ApiProperty({ type: RefLabelDto }) by!: RefLabelDto;
+}
+
+export class WorkOrderAssignmentDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ enum: ['member', 'supplier'] }) kind!: 'member' | 'supplier';
+  @ApiProperty({ type: RefLabelDto }) assignee!: RefLabelDto;
+  @ApiProperty({ enum: ['active', 'completed', 'reassigned', 'declined'] }) status!: string;
+  @ApiProperty({ type: String, nullable: true, format: 'date-time' }) scheduledStart!: string | null;
+  @ApiProperty({ type: String, nullable: true, format: 'date-time' }) scheduledEnd!: string | null;
+  @ApiProperty({ format: 'date-time' }) assignedAt!: string;
+  @ApiProperty({ type: RefLabelDto, nullable: true }) assignedBy!: RefLabelDto | null;
+  @ApiProperty({ type: String, nullable: true, format: 'date-time' }) endedAt!: string | null;
+  @ApiProperty({ type: InsuranceOverrideDto, nullable: true, description: 'A supplier assigned without valid insurance on file (P8-D7)' }) insuranceOverride!: InsuranceOverrideDto | null;
+}
+
+export class ApprovalStateDto {
+  @ApiProperty({ description: 'Landlord approval is needed before work starts (P8-D9)' }) required!: boolean;
+  @ApiProperty({ enum: APPROVAL_REASONS }) reason!: (typeof APPROVAL_REASONS)[number];
+  @ApiProperty({ type: String, nullable: true, enum: ['quote', 'estimate'] }) basis!: 'quote' | 'estimate' | null;
+  @ApiProperty({ type: MoneyDto, nullable: true, description: 'The accepted quote, else the estimate' }) amount!: MoneyDto | null;
+  @ApiProperty({ type: MoneyDto, nullable: true, description: "The agreement's expense approval limit" }) limit!: MoneyDto | null;
+  @ApiProperty({ type: MoneyDto, nullable: true, description: 'The amount the landlord was asked about in the current or last round; an approval covers up to it' }) asked!: MoneyDto | null;
+  @ApiProperty({ description: 'Approval does not hold the work up: not needed for the cost, or approved for at least the cost (P8-D9)' }) cleared!: boolean;
+  @ApiProperty({ type: RefLabelDto, nullable: true }) agreement!: RefLabelDto | null;
+  @ApiProperty({ type: RefLabelDto, nullable: true }) landlord!: RefLabelDto | null;
+  @ApiProperty({ enum: ['not_required', 'pending', 'approved', 'rejected'] }) status!: string;
+  @ApiProperty({ type: String, nullable: true, format: 'date-time' }) decidedAt!: string | null;
+  @ApiProperty({ type: RefLabelDto, nullable: true, description: 'The member who recorded a written decision' }) recordedBy!: RefLabelDto | null;
+  @ApiProperty({ type: String, nullable: true }) decisionReason!: string | null;
+  @ApiProperty({ type: RefLabelDto, nullable: true }) evidence!: RefLabelDto | null;
 }
 
 // ----------------------------------------------------------------- reading (MR-1, MR-3)
@@ -105,6 +149,11 @@ export class WorkOrderDto extends WorkOrderSummaryDto {
   @ApiProperty({ description: 'A company emergency category (P8-D15)' }) emergencyCategory!: boolean;
   @ApiProperty({ type: [RefLabelDto], description: 'Open work orders on the same unit (or common areas) and category' }) possibleDuplicates!: RefLabelDto[];
   @ApiProperty({ type: WorkOrderUnitStateDto, nullable: true }) unitState!: WorkOrderUnitStateDto | null;
+  @ApiProperty({ type: MoneyDto, nullable: true, description: 'The estimate, or the accepted quote once there is one' }) estimate!: MoneyDto | null;
+  @ApiProperty({ type: () => ApprovalStateDto }) approval!: ApprovalStateDto;
+  @ApiProperty({ type: () => WorkOrderAssignmentDto, nullable: true }) activeAssignment!: WorkOrderAssignmentDto | null;
+  @ApiProperty() canAssign!: boolean;
+  @ApiProperty() canRecordDecision!: boolean;
   @ApiProperty() canTriage!: boolean;
   @ApiProperty() canCancel!: boolean;
   @ApiProperty() canUpdate!: boolean;
@@ -138,7 +187,7 @@ export class ReportWorkOrderBody {
   @ApiProperty({ format: 'uuid' }) @IsUUID() propertyId!: string;
   @ApiPropertyOptional({ format: 'uuid', description: 'Left out: the common areas' }) @IsOptional() @IsUUID() unitId?: string;
   @ApiPropertyOptional({ format: 'uuid', description: "Left out: the unit's live lease, when it has one" }) @IsOptional() @IsUUID() leaseId?: string;
-  @ApiProperty({ type: ReportedByInput }) @ValidateNested() @Type(() => ReportedByInput) reportedBy!: ReportedByInput;
+  @ApiProperty({ type: ReportedByInput }) @IsDefined() @ValidateNested() @Type(() => ReportedByInput) reportedBy!: ReportedByInput;
   @ApiProperty({ enum: STAFF_SOURCES, description: 'The channel (portal reports come with M5)' }) @IsIn(STAFF_SOURCES) source!: (typeof STAFF_SOURCES)[number];
   @ApiProperty({ example: 'plumbing' }) @Transform(trim) @IsString() @MinLength(1) @MaxLength(50) categoryCode!: string;
   @ApiProperty({ maxLength: 200 }) @Transform(trim) @IsString() @MinLength(1) @MaxLength(200) title!: string;
@@ -221,4 +270,83 @@ export class SlaPolicyBody {
   @ApiProperty({ minimum: 1, maximum: 525600 }) @IsInt() @Min(1) @Max(525600) responseMinutes!: number;
   @ApiProperty({ minimum: 1, maximum: 525600 }) @IsInt() @Min(1) @Max(525600) resolutionMinutes!: number;
   @ApiProperty() @IsBoolean() businessHoursOnly!: boolean;
+}
+
+// ----------------------------------------------------------------- M2: assignment, suppliers, quotes, approval (MR-5 to MR-7, SU-1)
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const AMOUNT_TEXT = /^\d{1,15}(\.\d{1,4})?$/;
+
+export class AssignWorkOrderBody {
+  @ApiPropertyOptional({ format: 'uuid', description: 'A staff member who can do maintenance work (exactly one of membershipId and supplierContactId)' }) @IsOptional() @IsUUID() membershipId?: string;
+  @ApiPropertyOptional({ format: 'uuid', description: 'A supplier contact' }) @IsOptional() @IsUUID() supplierContactId?: string;
+  @ApiPropertyOptional({ format: 'date-time' }) @IsOptional() @IsISO8601({ strict: true }) scheduledStart?: string;
+  @ApiPropertyOptional({ format: 'date-time' }) @IsOptional() @IsISO8601({ strict: true }) scheduledEnd?: string;
+  @ApiPropertyOptional({ maxLength: 500, description: 'Assign a supplier without valid insurance on file: why (needs maintenance.approve; P8-D7)' })
+  @IsOptional() @Transform(trim) @IsString() @MinLength(3) @MaxLength(500)
+  insuranceOverrideReason?: string;
+}
+
+export class ScheduleVisitBody {
+  @ApiProperty({ format: 'date-time' }) @IsISO8601({ strict: true }) scheduledStart!: string;
+  @ApiProperty({ format: 'date-time' }) @IsISO8601({ strict: true }) scheduledEnd!: string;
+}
+
+export class SupplierInsuranceDto {
+  @ApiProperty({ type: String, nullable: true, format: 'date', description: 'The latest expiry of a clean insurance document on file' }) expiresOn!: string | null;
+  @ApiProperty({ enum: INSURANCE_STATUSES, description: 'expiring: valid for at most 30 more days' }) status!: (typeof INSURANCE_STATUSES)[number];
+}
+
+export class SupplierDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty() name!: string;
+  @ApiProperty({ type: SupplierInsuranceDto }) insurance!: SupplierInsuranceDto;
+  @ApiProperty({ description: 'Work orders actively assigned to the supplier' }) openJobs!: number;
+  @ApiProperty({ type: String, nullable: true, format: 'date-time' }) lastAssignedAt!: string | null;
+}
+
+export class SupplierPageDto {
+  @ApiProperty({ type: [SupplierDto] }) data!: SupplierDto[];
+  @ApiProperty({ type: PageDto }) page!: PageDto;
+}
+
+export class RecordInsuranceBody {
+  @ApiProperty({ format: 'uuid', description: 'An insurance document uploaded to the supplier contact, scanned clean' }) @IsUUID() documentId!: string;
+  @ApiProperty({ format: 'date', description: 'When the cover ends' }) @Matches(DATE) expiresOn!: string;
+}
+
+export class QuoteDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ type: RefLabelDto }) supplier!: RefLabelDto;
+  @ApiProperty({ type: MoneyDto }) amount!: MoneyDto;
+  @ApiProperty({ type: MoneyDto }) tax!: MoneyDto;
+  @ApiProperty({ type: MoneyDto }) total!: MoneyDto;
+  @ApiProperty({ type: String, nullable: true, format: 'date' }) validUntil!: string | null;
+  @ApiProperty({ type: RefLabelDto, nullable: true }) document!: RefLabelDto | null;
+  @ApiProperty({ enum: QUOTE_STATUSES }) status!: string;
+  @ApiProperty({ type: String, nullable: true }) notes!: string | null;
+  @ApiProperty({ format: 'date-time' }) createdAt!: string;
+}
+
+export class AddQuoteBody {
+  @ApiProperty({ format: 'uuid' }) @IsUUID() supplierContactId!: string;
+  @ApiProperty({ type: MoneyInput, description: 'Before tax' }) @IsDefined() @ValidateNested() @Type(() => MoneyInput) amount!: MoneyInput;
+  @ApiPropertyOptional({ example: '0.00', description: 'Tax in the same currency' }) @IsOptional() @Matches(AMOUNT_TEXT) taxAmount?: string;
+  @ApiPropertyOptional({ format: 'date' }) @IsOptional() @Matches(DATE) validUntil?: string;
+  @ApiPropertyOptional({ format: 'uuid', description: "The supplier's quote, a document of this work order" }) @IsOptional() @IsUUID() documentId?: string;
+  @ApiPropertyOptional({ maxLength: 2000 }) @IsOptional() @Transform(trim) @IsString() @MaxLength(2000) notes?: string;
+}
+
+export class RejectQuoteBody {
+  @ApiPropertyOptional({ maxLength: 500, description: 'Added to the quote notes' }) @IsOptional() @Transform(trim) @IsString() @MaxLength(500) reason?: string;
+}
+
+export class RequestApprovalBody {
+  @ApiPropertyOptional({ type: MoneyInput, description: 'Without an accepted quote: the estimate the landlord approves' }) @IsOptional() @ValidateNested() @Type(() => MoneyInput) estimate?: MoneyInput;
+}
+
+export class RecordDecisionBody {
+  @ApiProperty({ enum: ['approved', 'rejected'] }) @IsIn(['approved', 'rejected']) decision!: 'approved' | 'rejected';
+  @ApiPropertyOptional({ maxLength: 500, description: 'Required to reject' }) @IsOptional() @Transform(trim) @IsString() @MaxLength(500) reason?: string;
+  @ApiProperty({ format: 'uuid', description: "The landlord's written decision, a document of this work order (scanned clean)" }) @IsUUID() documentId!: string;
 }
