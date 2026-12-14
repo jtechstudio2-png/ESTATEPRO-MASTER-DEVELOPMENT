@@ -393,6 +393,50 @@ describe('M3: work, evidence, completion, close and recharge', () => {
     });
   });
 
+  describe('edges of assignment, quotes, approval, work and close', () => {
+    it('refuses an insurance override for a member, scheduling finished work, bad quote dates and unknown quotes', async () => {
+      const wo = await assigned(a);
+      const override = await as('owner').action(`/api/v1/work-orders/${wo.id}/assignments`, wo.version, { membershipId: members['tech2'], insuranceOverrideReason: 'Urgent' });
+      expect(override.body.errors[0]).toMatchObject({ field: 'insuranceOverrideReason', code: 'not-supplier' });
+      const supplierId = await insuredSupplier();
+      expect((await as('owner').post(`/api/v1/work-orders/${wo.id}/quotes`, { supplierContactId: supplierId, amount: ghs('10'), validUntil: '2027-02-30' })).body.errors[0].code).toBe('invalid');
+      for (const path of ['accept', 'reject']) expect((await as('owner').post(`/api/v1/work-orders/${wo.id}/quotes/${randomUUID()}/${path}`)).status, path).toBe(404);
+      const done = await completed(a);
+      const start = new Date(Date.now() + 86_400_000).toISOString();
+      expect((await as('owner').post(`/api/v1/work-orders/${done.id}/schedule`, { scheduledStart: start, scheduledEnd: new Date(Date.now() + 90_000_000).toISOString() })).status).toBe(422);
+    });
+
+    it('refuses asking the landlord twice and an estimate in an unknown currency', async () => {
+      const managed = await block('100');
+      const wo = await assigned(managed);
+      expect((await as('owner').action(`/api/v1/work-orders/${wo.id}/approval-requests`, wo.version, { estimate: { amount: '500', currency: 'XXX' } })).status).toBe(422);
+      const asked = await act('approval-requests', wo.id, { estimate: ghs('500.00') });
+      expect(asked.status).toBe('awaiting_approval');
+      expect((await as('owner').action(`/api/v1/work-orders/${wo.id}/approval-requests`, asked.version)).status).toBe(422);
+      expect((await as('owner').action(`/api/v1/work-orders/${wo.id}/start`, asked.version)).body.detail).toContain('awaiting approval');
+    });
+
+    it('refuses completing unstarted work, photos on closed work, removing an unknown photo, and closing in another currency or without a lease', async () => {
+      const notStarted = await assigned(a);
+      expect((await as('owner').action(`/api/v1/work-orders/${notStarted.id}/complete`, notStarted.version, { note: 'Done' })).status).toBe(422);
+      const wo = await started(a);
+      expect((await as('owner').del(`/api/v1/work-orders/${wo.id}/photos/${randomUUID()}`)).status).toBe(404);
+      await as('owner').post(`/api/v1/work-orders/${wo.id}/work-logs`, { labourCost: '20.00', currency: 'GHS' }).expect(201);
+      const done = await act('complete', wo.id, { note: 'Done' });
+      expect((await as('owner').action(`/api/v1/work-orders/${wo.id}/close`, done.version, { actualCost: { amount: '20.00', currency: 'USD' }, costResponsibility: 'landlord' })).body.errors[0].code).toBe('currency');
+      const closed = await act('close', wo.id, { actualCost: ghs('20.00'), costResponsibility: 'landlord' });
+      expect((await as('owner').post(`/api/v1/work-orders/${wo.id}/photos`, { documentId: await photo(wo.id), stage: 'after' })).status).toBe(422);
+      expect(closed.costSummary.workLogged).toEqual({ amount: '20.00', currency: 'GHS' });
+      // Common areas: no lease to recharge.
+      const reported = await as('owner').post('/api/v1/work-orders', { propertyId: a.propertyId, categoryCode: 'plumbing', title: 'Stairwell leak', description: 'Leak', source: 'phone', reportedBy: { kind: 'me' } }).expect(201);
+      const triaged = await as('owner').action(`/api/v1/work-orders/${reported.body.id}/triage`, reported.body.version, { priorityCode: 'urgent' }).expect(200);
+      await as('owner').action(`/api/v1/work-orders/${reported.body.id}/assignments`, triaged.body.version, { membershipId: members['tech1'] }).expect(200);
+      await act('start', reported.body.id);
+      const common = await act('complete', reported.body.id, { note: 'Sealed' });
+      expect((await as('owner').action(`/api/v1/work-orders/${reported.body.id}/close`, common.version, { actualCost: ghs('50.00'), costResponsibility: 'tenant', recharge: { amount: '50.00' } })).body.errors[0].code).toBe('no-lease');
+    });
+  });
+
   describe('assignments end with the work order; isolation', () => {
     it('cancelling cancels the active assignment, so the supplier no longer blocks erasure', async () => {
       const supplier = await insuredSupplier();

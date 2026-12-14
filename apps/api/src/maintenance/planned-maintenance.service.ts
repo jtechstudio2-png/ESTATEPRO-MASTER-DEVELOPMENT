@@ -298,7 +298,8 @@ async function raise(
  * One batch of the SLA-breach job of a company: running work orders whose
  * response or resolution due time has passed without it get the breach
  * recorded at the due time, audited and announced once
- * (maintenance.sla_breached, for notifications with Phase 12).
+ * (maintenance.sla_breached, for notifications with Phase 12). A due time
+ * counts as passed by the database clock too, which the database rule uses.
  */
 export async function slaBreachBatch(tx: Tx, ctx: TenantContext, audit: AuditService, options: { now: Date; limit?: number }): Promise<{ flagged: number }> {
   const limit = options.limit ?? BREACH_BATCH;
@@ -310,7 +311,7 @@ export async function slaBreachBatch(tx: Tx, ctx: TenantContext, audit: AuditSer
       update maintenance_requests r set ${breached} = r.${due}
        where r.id in (select x.id from maintenance_requests x
                        where x.company_id = ${ctx.companyId}::uuid and x.${breached} is null and x.status = any (${RUNNING}::text[])
-                         and x.${due} <= ${options.now}::timestamptz
+                         and x.${due} <= least(${options.now}::timestamptz, now())
                          ${kind === 'response' ? sql`and x.first_responded_at is null` : sql``}
                        order by x.${due}, x.id
                        limit ${limit})

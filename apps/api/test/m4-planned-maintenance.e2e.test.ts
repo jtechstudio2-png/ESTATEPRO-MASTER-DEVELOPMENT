@@ -203,6 +203,67 @@ describe('M4: planned maintenance and SLA breaches', () => {
     });
   });
 
+  describe('schedule details', () => {
+    it('sorts, filters and pages the list; "all" shows inactive ones too', async () => {
+      const tag = `Pages ${randomUUID().slice(0, 6)}`;
+      const made: Body[] = [];
+      for (const [title, days, unitId, category] of [['C', 30, a.flat1, 'plumbing'], ['A', 50, null, 'electrical'], ['B', 40, a.flat2, 'electrical']] as const) {
+        made.push(await schedule({ title: `${tag} ${title}`, startsOn: isoDate(days), categoryCode: category, ...(unitId ? { unitId } : {}) }));
+      }
+      const q = `q=${encodeURIComponent(tag)}`;
+      const byTitle = (await as('pm').get(`/api/v1/planned-maintenance?${q}&sort=title`).expect(200)).body.data.map((row: Body) => row.title.slice(-1));
+      expect(byTitle).toEqual(['A', 'B', 'C']);
+      const latestFirst = (await as('pm').get(`/api/v1/planned-maintenance?${q}&sort=-nextDueOn`).expect(200)).body.data.map((row: Body) => row.title.slice(-1));
+      expect(latestFirst).toEqual(['A', 'B', 'C']);
+      const first = (await as('pm').get(`/api/v1/planned-maintenance?${q}&limit=2`).expect(200)).body;
+      const second = (await as('pm').get(`/api/v1/planned-maintenance?${q}&limit=2&cursor=${first.page.nextCursor}`).expect(200)).body;
+      expect([...first.data, ...second.data].map((row: Body) => row.title.slice(-1))).toEqual(['C', 'B', 'A']);
+      expect((await as('pm').get(`/api/v1/planned-maintenance?${q}&filter[unitId]=${a.flat1}`).expect(200)).body.data).toHaveLength(1);
+      expect((await as('pm').get(`/api/v1/planned-maintenance?${q}&filter[categoryCode]=electrical`).expect(200)).body.data).toHaveLength(2);
+      expect((await as('pm').get(`/api/v1/planned-maintenance?${q}&filter[propertyId]=${b.propertyId}`).expect(200)).body.data).toHaveLength(0);
+      await as('pm').action(`/api/v1/planned-maintenance/${made[0]!.id}/deactivate`, made[0]!.version).expect(200);
+      expect((await as('pm').get(`/api/v1/planned-maintenance?${q}&filter[active]=all`).expect(200)).body.data).toHaveLength(3);
+      expect((await as('pm').get(`/api/v1/planned-maintenance?${q}&filter[active]=maybe`)).status).toBe(422);
+    });
+
+    it('changes the description, supplier and priority; an unchanged change, or the same state twice, is refused or idle', async () => {
+      const supplierId = await supplier(isoDate(365));
+      const created = await schedule({ description: 'Check the oil', supplierContactId: supplierId });
+      expect(created.supplier).toMatchObject({ id: supplierId });
+      const same = await as('pm').patch(`/api/v1/planned-maintenance/${created.id}`, created.version, { title: created.title });
+      expect(same.status).toBe(200);
+      expect(same.body.version).toBe(created.version);
+      const changed = await as('pm').patch(`/api/v1/planned-maintenance/${created.id}`, created.version, { description: null, supplierContactId: null, priorityCode: 'routine', categoryCode: 'plumbing', leadTimeDays: 0 });
+      expect(changed.status, JSON.stringify(changed.body)).toBe(200);
+      expect(changed.body).toMatchObject({ description: null, supplier: null, priorityCode: 'routine', categoryCode: 'plumbing', leadTimeDays: 0, nextDueOn: created.nextDueOn });
+      const audit = await fx.db.selectFrom('auditLogs').select('changes').where('entityId', '=', created.id).where('action', '=', 'planned_maintenance.updated').executeTakeFirstOrThrow();
+      expect(audit.changes).toMatchObject({ description: { old: '[text]', new: '[text]' } });
+      for (const [body, field] of [[{ startsOn: isoDate(-3) }, 'startsOn'], [{ supplierContactId: await contact('Plain') }, 'supplierContactId'], [{ priorityCode: 'never' }, 'priorityCode'], [{ frequency: 'yearly', interval: 20 }, 'interval']] as const) {
+        const res = await as('pm').patch(`/api/v1/planned-maintenance/${created.id}`, changed.body.version, body);
+        expect(res.status, field).toBe(422);
+        expect(res.body.errors[0].field, field).toBe(field);
+      }
+      expect((await as('pm').action(`/api/v1/planned-maintenance/${created.id}/activate`, changed.body.version)).status).toBe(422);
+      expect((await as('pmB').patch(`/api/v1/planned-maintenance/${created.id}`, changed.body.version, { title: 'x' })).status).toBe(404);
+      expect((await as('accountant').patch(`/api/v1/planned-maintenance/${created.id}`, changed.body.version, { title: 'x' })).status).toBe(403);
+    });
+
+    it('refuses plans for unknown, other-office or archived properties and validates the preview', async () => {
+      const base = { title: 'x', categoryCode: 'electrical', frequency: 'monthly', interval: 1, startsOn: isoDate(5) };
+      expect((await as('pm').post('/api/v1/planned-maintenance', { ...base, propertyId: randomUUID() })).status).toBe(404);
+      expect((await as('pm').post('/api/v1/planned-maintenance', { ...base, propertyId: b.propertyId })).status).toBe(404);
+      const gone = await block(company.officeId);
+      await fx.db.updateTable('properties').set({ archivedAt: new Date() }).where('id', '=', gone.propertyId).execute();
+      expect((await as('pm').post('/api/v1/planned-maintenance', { ...base, propertyId: gone.propertyId })).status).toBe(422);
+      for (const query of ['frequency=monthly&interval=0&startsOn=2027-01-31', 'frequency=monthly&interval=1&startsOn=2027-02-30', 'frequency=monthly&interval=1&startsOn=2027-01-31&propertyId=nope']) {
+        expect((await as('pm').get(`/api/v1/planned-maintenance/preview?${query}`)).status, query).toBe(422);
+      }
+      expect((await as('pm').get(`/api/v1/planned-maintenance/preview?frequency=weekly&interval=2&startsOn=2027-01-04&propertyId=${randomUUID()}`)).status).toBe(404);
+      expect((await as('pm').get('/api/v1/planned-maintenance/preview?frequency=weekly&interval=2&startsOn=2027-01-04').expect(200)).body.dates).toHaveLength(3);
+      expect((await as('tech').get('/api/v1/planned-maintenance/preview?frequency=weekly&interval=2&startsOn=2027-01-04')).status).toBe(403);
+    });
+  });
+
   describe('the daily job (W8-S5)', () => {
     it('raises the work order lead-time days before, once, with the schedule\'s priority, and moves on', async () => {
       const due = isoDate(10);
@@ -265,6 +326,18 @@ describe('M4: planned maintenance and SLA breaches', () => {
       expect(await auditActions(paused.id)).toEqual(expect.arrayContaining(['planned_maintenance.deactivated', 'planned_maintenance.activated']));
     });
 
+    it('falls back to "planned" for a priority the company no longer has, and skips a supplier who is no longer one', async () => {
+      const exSupplier = await supplier(isoDate(365));
+      const created = await schedule({ title: 'Tank clean', startsOn: isoDate(3), leadTimeDays: 7, supplierContactId: exSupplier });
+      await fx.db.updateTable('plannedMaintenance').set({ priorityCode: 'retired_priority' }).where('id', '=', created.id).execute();
+      await fx.db.updateTable('contactRelationships').set({ status: 'inactive' }).where('contactId', '=', exSupplier).execute();
+      await worker.runPlannedMaintenance(company.companyId);
+      const [raised] = await raisedFor(created.id);
+      expect(raised).toMatchObject({ priorityCode: 'planned', status: 'reported' });
+      const audit = await fx.db.selectFrom('auditLogs').select('metadata').where('entityId', '=', raised!.id).where('action', '=', 'maintenance.planned_raised').executeTakeFirstOrThrow();
+      expect(audit.metadata).toMatchObject({ supplierSkipped: 'not-supplier' });
+    });
+
     it('the scheduler enqueues the job for the company, and another company\'s schedules are its own', async () => {
       const created = await schedule({ title: 'Scheduled by the worker', startsOn: isoDate(2), leadTimeDays: 5 });
       const tick = await worker.runOnce();
@@ -299,6 +372,16 @@ describe('M4: planned maintenance and SLA breaches', () => {
       // A new priority keeps the recorded breach.
       await as('owner').action(`/api/v1/work-orders/${id}/triage`, record.version, { priorityCode: 'routine' }).expect(200);
       expect((await as('pm').get(`/api/v1/work-orders/${id}`).expect(200)).body.responseBreachedAt).toBe(record.responseBreachedAt);
+    });
+
+    it('records a passed resolution due time on responded work', async () => {
+      const id = await overdue();
+      await as('owner').post(`/api/v1/work-orders/${id}/updates`, { body: 'Looking into it', visibility: 'tenant' }).expect(201);
+      await fx.db.updateTable('maintenanceRequests').set({ resolutionDueAt: new Date(Date.now() - 60_000) }).where('id', '=', id).execute();
+      await worker.runSlaBreaches(company.companyId);
+      const record = (await as('pm').get(`/api/v1/work-orders/${id}`).expect(200)).body;
+      expect(record.resolutionBreachedAt).toBe(record.resolutionDueAt);
+      expect((await outbox(id)).filter((e) => e.eventType === 'maintenance.sla_breached').map((e) => (e.payload as Body)['kind'])).toEqual(['resolution']);
     });
 
     it('a late first response records its breach as it happens; an on-time one does not', async () => {

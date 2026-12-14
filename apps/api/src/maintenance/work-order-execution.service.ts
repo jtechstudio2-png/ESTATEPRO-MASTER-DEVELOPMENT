@@ -48,14 +48,11 @@ export class WorkOrderExecutionService {
 
   async start(tx: Tx, ctx: TenantContext, id: string, expectedVersion: number): Promise<void> {
     const { current } = await lock(tx, ctx, id, expectedVersion, 'maintenance.update');
-    if (current.status !== 'assigned') throw Problems.businessRule(`A ${current.status.replace('_', ' ')} work order is not started.`);
+    if (current.status !== 'assigned') throw Problems.businessRule(`This work order is ${current.status.replace('_', ' ')}; only assigned work is started.`);
     await requireAssignee(tx, id);
     const state = await approvalState(tx, id);
-    if (!state.cleared) {
-      throw Problems.businessRule(
-        state.status === 'pending' ? 'The landlord has not decided yet.' : 'The landlord must approve this cost before the work starts; ask them first (P8-D9).',
-      );
-    }
+    // Pending decisions keep the work order awaiting approval, refused above.
+    if (!state.cleared) throw Problems.businessRule('The landlord must approve this cost before the work starts; ask them first (P8-D9).');
     // A rejection on an earlier, dearer cost no longer holds the work: that round ends (P8-0: a new round goes through pending).
     if (current.approvalStatus === 'rejected') {
       await tx.updateTable('maintenanceRequests').set({ approvalStatus: 'pending' }).where('id', '=', id).execute();

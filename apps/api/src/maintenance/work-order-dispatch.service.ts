@@ -66,7 +66,7 @@ export class WorkOrderDispatchService {
 
   async assign(tx: Tx, ctx: TenantContext, id: string, expectedVersion: number, body: AssignWorkOrderBody): Promise<void> {
     const { current, access } = await lock(tx, ctx, id, expectedVersion, 'maintenance.assign');
-    if (!ASSIGNABLE.includes(current.status)) throw Problems.businessRule(`A ${current.status.replace('_', ' ')} work order is not assigned.`);
+    if (!ASSIGNABLE.includes(current.status)) throw Problems.businessRule(`This work order is ${current.status}; finished work is not assigned.`);
     if (current.slaPolicyId === null) throw Problems.businessRule('Triage the work order first: its priority starts the clock (§7.3).');
     if ((body.membershipId === undefined) === (body.supplierContactId === undefined)) {
       throw Problems.validation([{ field: 'membershipId', code: 'one-of', message: 'Choose a staff member or a supplier.' }]);
