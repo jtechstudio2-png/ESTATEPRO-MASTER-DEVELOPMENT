@@ -123,8 +123,12 @@ async function seed(admin: Db, companyId: string, officeId: string, ownerMembers
       v as (
         insert into document_versions (company_id, document_id, version_no, file_name, mime_type, size_bytes, checksum_sha256, storage_key, scan_status, scanned_at)
         select ${companyId}::uuid, d.id, 1, 'policy.pdf', 'application/pdf', 1000, sha256(d.id::text::bytea), 'perf/' || d.id, 'clean', now() from d
-        returning id, document_id)
-      update documents x set current_version_id = v.id from v where x.id = v.document_id`.execute(tx);
+        returning id)
+      select count(*) from v`.execute(tx);
+    // A statement does not see rows its own CTEs inserted, so the current version is set separately.
+    await sql`
+      update documents d set current_version_id = v.id from document_versions v
+       where v.document_id = d.id and d.company_id = ${companyId}::uuid and d.document_type_code = 'insurance' and d.current_version_id is null`.execute(tx);
     await sql`
       insert into document_links (company_id, document_id, entity_type, entity_id)
       select ${companyId}::uuid, d.id, 'contact', s.id

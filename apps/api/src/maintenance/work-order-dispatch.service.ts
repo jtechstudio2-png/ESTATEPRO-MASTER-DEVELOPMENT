@@ -192,9 +192,9 @@ export class WorkOrderDispatchService {
               case 'expired':
                 return eb(expiry, '<', sql<string>`${today}::date`);
               case 'expiring':
-                return eb.and([eb(expiry, '>=', sql<string>`${today}::date`), eb(expiry, '<=', sql<string>`${today}::date + ${EXPIRING_DAYS}`)]);
+                return eb.and([eb(expiry, '>=', sql<string>`${today}::date`), eb(expiry, '<=', sql<string>`${today}::date + ${EXPIRING_DAYS}::int`)]);
               default:
-                return eb(expiry, '>', sql<string>`${today}::date + ${EXPIRING_DAYS}`);
+                return eb(expiry, '>', sql<string>`${today}::date + ${EXPIRING_DAYS}::int`);
             }
           }),
         ),

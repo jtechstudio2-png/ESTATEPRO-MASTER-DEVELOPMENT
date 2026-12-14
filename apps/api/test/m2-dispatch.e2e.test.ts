@@ -364,6 +364,10 @@ describe('M2: assignment, quotes, supplier insurance and landlord approval', () 
       expect(page.data.find((row: Body) => row.id === expiring).insurance.expiresOn).toBe(isoDate(10));
       const filtered = (await as('owner').get(`/api/v1/suppliers?q=${encodeURIComponent(tag)}&filter[insurance]=expired,missing`).expect(200)).body;
       expect(filtered.data.map((row: Body) => row.id).sort()).toEqual([expired, missing].sort());
+      for (const [status, id] of [['valid', valid], ['expiring', expiring]] as const) {
+        const one = (await as('owner').get(`/api/v1/suppliers?q=${encodeURIComponent(tag)}&filter[insurance]=${status}`).expect(200)).body;
+        expect(one.data.map((row: Body) => row.id), status).toEqual([id]);
+      }
       expect((await as('owner').get('/api/v1/suppliers?filter[insurance]=lapsed')).status).toBe(422);
       // Paging
       const first = (await as('owner').get(`/api/v1/suppliers?q=${encodeURIComponent(tag)}&limit=2`).expect(200)).body;
