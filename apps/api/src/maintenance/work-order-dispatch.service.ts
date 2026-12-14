@@ -598,7 +598,7 @@ async function canDoMaintenance(tx: Tx, membershipId: string, officeId: string):
   return office !== undefined;
 }
 
-async function checkCurrency(tx: Tx, currency: string, amount: string, field: string, errors: FieldError[]): Promise<void> {
+export async function checkCurrency(tx: Tx, currency: string, amount: string, field: string, errors: FieldError[]): Promise<void> {
   const known = await tx.selectFrom('currencies').select('minorUnits').where('code', '=', currency).executeTakeFirst();
   if (!known) errors.push({ field, code: 'currency', message: `"${currency}" is not a currency.` });
   else if (decimalPlaces(amount) > known.minorUnits) errors.push({ field, code: 'precision', message: `${currency} has ${known.minorUnits} decimal places.` });
@@ -621,13 +621,15 @@ function staffOnly(ctx: TenantContext): void {
   if (scope === undefined || scope === 'assigned' || scope === 'linked') throw Problems.forbidden('Suppliers are managed by the office.');
 }
 
-async function view(tx: Tx, ctx: TenantContext, id: string): Promise<WorkOrderAccessRow> {
+/** The work order in the member's scope, else 404. */
+export async function view(tx: Tx, ctx: TenantContext, id: string): Promise<WorkOrderAccessRow> {
   const access = await workOrderAccess(tx, id);
   if (!access || !canOnWorkOrder(ctx, 'maintenance.view', access)) throw Problems.notFound();
   return access;
 }
 
-async function lock(tx: Tx, ctx: TenantContext, id: string, expectedVersion: number, permission: string) {
+/** The work order locked for a change needing `permission` in scope, at the expected version. */
+export async function lock(tx: Tx, ctx: TenantContext, id: string, expectedVersion: number, permission: string) {
   const access = await view(tx, ctx, id);
   if (!canOnWorkOrder(ctx, permission, access)) throw Problems.forbidden('Your role does not allow this for this work order.');
   const current = await tx.selectFrom('maintenanceRequests').selectAll().where('id', '=', id).forUpdate().executeTakeFirstOrThrow();
@@ -641,7 +643,7 @@ function isRealDate(value: string): boolean {
 }
 
 /** A scaled integer (1/10,000ths) back to a decimal string. */
-function scaledToText(scaled: string): string {
+export function scaledToText(scaled: string): string {
   const negative = scaled.startsWith('-');
   const digits = (negative ? scaled.slice(1) : scaled).padStart(5, '0');
   return `${negative ? '-' : ''}${digits.slice(0, -4)}.${digits.slice(-4)}`;

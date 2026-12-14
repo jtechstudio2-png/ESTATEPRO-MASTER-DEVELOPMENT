@@ -1547,6 +1547,17 @@ export interface MaintenanceQuotes {
   version: Generated<number>;
 }
 
+export interface MaintenanceRequestDocuments {
+  caption: string | null;
+  companyId: string;
+  createdAt: Generated<Timestamp>;
+  createdBy: string | null;
+  createdByContactId: string | null;
+  documentId: string;
+  requestId: string;
+  stage: string;
+}
+
 export interface MaintenanceRequests {
   /**
    * How to get in (key holder, codes); shown only to the active assignee and staff (P8-D10). Erased with the reporter (P8-D13)
@@ -1584,6 +1595,10 @@ export interface MaintenanceRequests {
   closedAt: Timestamp | null;
   companyId: string;
   completedAt: Timestamp | null;
+  /**
+   * What was done, recorded as the request completes (P8-D16); kept in the status history note; staff text
+   */
+  completionNote: string | null;
   costResponsibility: string | null;
   createdAt: Generated<Timestamp>;
   currencyCode: string | null;
@@ -1602,6 +1617,10 @@ export interface MaintenanceRequests {
   priorityCode: string | null;
   propertyId: string;
   reference: string;
+  /**
+   * Why the last completion was "not fixed" (Completed → In progress, P8-D4); kept in the status history note; staff text
+   */
+  reopenReason: string | null;
   reportedAt: Generated<Timestamp>;
   reportedByContactId: string | null;
   reportedByMembershipId: string | null;
@@ -1610,6 +1629,10 @@ export interface MaintenanceRequests {
   slaPolicyId: string | null;
   source: string;
   status: Generated<string>;
+  /**
+   * The supplier's invoice, a document of this work order, required to complete a supplier's job (P8-D16); posted with Finance (Phase 9)
+   */
+  supplierInvoiceDocumentId: string | null;
   /**
    * When the occupant is available; erased with the reporter (P8-D13)
    */
@@ -1659,6 +1682,10 @@ export interface MaintenanceWorkLogs {
   currencyCode: string | null;
   endedAt: Timestamp | null;
   id: Generated<string>;
+  /**
+   * Labour charged for this entry, in currency_code; cost = labour_cost + materials (M3)
+   */
+  labourCost: Numeric | null;
   labourMinutes: number | null;
   materials: Generated<Json>;
   notes: string | null;
@@ -2298,6 +2325,10 @@ export interface RentCharges {
   dueDate: string;
   id: Generated<string>;
   leaseId: string;
+  /**
+   * The work order a repair recharge bills the tenant for (W8-S3, P8-D3): a closed request the tenant pays, on this lease; fixed once set
+   */
+  maintenanceRequestId: string | null;
   /**
    * Generated: what the charge still owes now (amount + tax + adjustments - allocations); a charge is open while posted and this is not zero
    */
@@ -2943,6 +2974,7 @@ export interface DB {
   locales: Locales;
   maintenanceAssignments: MaintenanceAssignments;
   maintenanceQuotes: MaintenanceQuotes;
+  maintenanceRequestDocuments: MaintenanceRequestDocuments;
   maintenanceRequests: MaintenanceRequests;
   maintenanceStatusHistory: MaintenanceStatusHistory;
   maintenanceUpdates: MaintenanceUpdates;

@@ -11,8 +11,11 @@ import { propertyCovered } from '../properties/property-access.js';
 import { UnitsService } from '../properties/units.service.js';
 import { checkPicklistCode } from '../reference/picklists.js';
 import { approvalState, assignmentRows } from './work-order-dispatch.service.js';
+import { workLoggedTotal } from './work-order-execution.service.js';
+import { toMoney } from '../common/money.js';
+import { minorUnits } from '../lettings/receipts.service.js';
 import { canOnWorkOrder, type WorkOrderAccessRow, workOrderAccess, workOrderScopeSql } from './maintenance-access.js';
-import { effectivePolicies, emergencyCategories, officeHours } from './maintenance-settings.service.js';
+import { effectivePolicies, emergencyCategories, officeHours, photoRequiredCategories } from './maintenance-settings.service.js';
 import {
   type CancelWorkOrderBody,
   OPEN_STATUSES,
@@ -169,6 +172,22 @@ export class WorkOrdersService {
     const open = OPEN.includes(row.status);
     const approval = await approvalState(tx, id);
     const activeAssignment = (await assignmentRows(tx, [id], true))[0] ?? null;
+    // M3: completion, cost and recharge.
+    const work = await tx
+      .selectFrom('maintenanceRequests as r')
+      .leftJoin('documents as inv', 'inv.id', 'r.supplierInvoiceDocumentId')
+      .leftJoin('rentCharges as rc', (join) => join.onRef('rc.maintenanceRequestId', '=', 'r.id'))
+      .select([
+        'r.completionNote', 'r.supplierInvoiceDocumentId', 'inv.title as invoiceTitle', 'r.reopenReason', 'r.tenantConfirmedAt', 'r.costResponsibility', 'r.actualCost', 'r.currencyCode',
+        'rc.id as rechargeId', 'rc.amount as rechargeAmount', 'rc.currencyCode as rechargeCurrency', 'rc.status as rechargeStatus',
+      ])
+      .where('r.id', '=', id)
+      .executeTakeFirstOrThrow();
+    const workCurrencies = [work.currencyCode, work.rechargeCurrency].filter((code): code is string => code !== null);
+    const workMinor = workCurrencies.length > 0 ? await minorUnits(tx, workCurrencies) : new Map<string, number>();
+    const workLogged = await workLoggedTotal(tx, id, work.currencyCode);
+    const update = canOnWorkOrder(ctx, 'maintenance.update', access);
+    const closer = canOnWorkOrder(ctx, 'maintenance.close', access);
     return {
       ...toSummary(row, assignee),
       description: row.description,
@@ -205,6 +224,27 @@ export class WorkOrdersService {
       activeAssignment,
       canAssign: row.triagedAt !== null && ['reported', 'assigned', 'awaiting_approval', 'in_progress', 'on_hold'].includes(row.status) && canOnWorkOrder(ctx, 'maintenance.assign', access),
       canRecordDecision: row.status === 'awaiting_approval' && row.approvalStatus === 'pending' && canOnWorkOrder(ctx, 'maintenance.approve', access),
+      completionNote: work.completionNote,
+      supplierInvoice: work.supplierInvoiceDocumentId ? { id: work.supplierInvoiceDocumentId, name: work.invoiceTitle ?? '' } : null,
+      reopenReason: work.reopenReason,
+      tenantConfirmedAt: work.tenantConfirmedAt?.toISOString() ?? null,
+      costResponsibility: work.costResponsibility,
+      actualCost: work.actualCost !== null && work.currencyCode ? toMoney(String(work.actualCost), work.currencyCode, workMinor.get(work.currencyCode) ?? 2) : null,
+      costSummary: {
+        acceptedQuote: approval.basis === 'quote' ? approval.amount : null,
+        workLogged: workLogged !== null && work.currencyCode ? toMoney(workLogged, work.currencyCode, workMinor.get(work.currencyCode) ?? 2) : null,
+      },
+      recharge:
+        work.rechargeId && work.rechargeAmount !== null && work.rechargeCurrency
+          ? { id: work.rechargeId, amount: toMoney(String(work.rechargeAmount), work.rechargeCurrency, workMinor.get(work.rechargeCurrency) ?? 2), status: work.rechargeStatus ?? '' }
+          : null,
+      photosRequired: (await photoRequiredCategories(tx)).includes(row.categoryCode),
+      canStart: row.status === 'assigned' && activeAssignment !== null && approval.cleared && update,
+      canHold: row.status === 'in_progress' && update,
+      canResume: row.status === 'on_hold' && update,
+      canComplete: row.status === 'in_progress' && update,
+      canReopen: row.status === 'completed' && closer,
+      canClose: row.status === 'completed' && closer,
       version: row.version,
     };
   }

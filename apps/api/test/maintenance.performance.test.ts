@@ -24,6 +24,11 @@ import { settleDatabase } from './support/settle.js';
  * Measured (M2): the supplier list and its insurance filter, a job's quotes
  * and assignments, and the writes (assign, reassign to a supplier, add and
  * accept a quote, ask the landlord, record the written decision).
+ * M3 adds per company: a work log on every started or finished job (about
+ * 82,000) and a photo on every job in progress (4,000). Measured (M3): a
+ * job's work logs and photos, and the writes on a let unit (start, hold,
+ * resume, record work, add a photo, complete, reopen, complete again, close
+ * with the tenant's recharge).
  */
 const PROPERTIES = 2_000;
 const UNITS_PER_PROPERTY = 10;
@@ -161,6 +166,32 @@ async function seed(admin: Db, companyId: string, officeId: string, ownerMembers
       insert into management_agreements (company_id, reference, landlord_contact_id, property_id, service_level, status, currency_code, fee_basis, fee_fixed_amount, start_date, expense_approval_limit)
       select ${companyId}::uuid, ${prefix} || 'MA-' || p.n, l.id, p.id, 'fully_managed', 'active', 'GHS', 'one_off', 100, date '2024-01-01', 1000
         from p join l on l.n * 2 = p.n`.execute(tx);
+
+    // M3: work logs on started and finished jobs; a photo on every job in progress.
+    await sql`
+      insert into maintenance_work_logs (company_id, request_id, labour_minutes, labour_cost, currency_code, cost, materials, notes, recorded_by, created_at)
+      select r.company_id, r.id, 60, 50, 'GHS', 110, '[{"description": "Part", "quantity": "1", "unitCost": "60.00"}]'::jsonb, 'Work done', ${ownerMembership}::uuid, r.reported_at + interval '4 hours'
+        from maintenance_requests r
+       where r.company_id = ${companyId}::uuid and r.reference like ${prefix + 'WO-%'} and r.status in ('in_progress', 'on_hold', 'completed', 'closed')`.execute(tx);
+    await sql`
+      insert into documents (company_id, title, document_type_code, category)
+      select ${companyId}::uuid, 'Photo ' || r.reference, 'maintenance_photo', 'media'
+        from maintenance_requests r where r.company_id = ${companyId}::uuid and r.reference like ${prefix + 'WO-%'} and r.status = 'in_progress'`.execute(tx);
+    await sql`
+      insert into document_versions (company_id, document_id, version_no, file_name, mime_type, size_bytes, checksum_sha256, storage_key, scan_status, scanned_at)
+      select d.company_id, d.id, 1, 'photo.jpg', 'image/jpeg', 1000, sha256(d.id::text::bytea), 'perf/' || d.id, 'clean', now()
+        from documents d where d.company_id = ${companyId}::uuid and d.document_type_code = 'maintenance_photo'`.execute(tx);
+    await sql`
+      update documents d set current_version_id = v.id from document_versions v
+       where v.document_id = d.id and d.company_id = ${companyId}::uuid and d.document_type_code = 'maintenance_photo' and d.current_version_id is null`.execute(tx);
+    await sql`
+      with p as (select d.id as document_id, r.id as request_id from documents d
+                   join maintenance_requests r on r.company_id = d.company_id and r.reference = substr(d.title, 7)
+                  where d.company_id = ${companyId}::uuid and d.document_type_code = 'maintenance_photo')
+      , l as (insert into document_links (company_id, document_id, entity_type, entity_id)
+              select ${companyId}::uuid, document_id, 'maintenance_request', request_id from p returning document_id)
+      insert into maintenance_request_documents (company_id, request_id, document_id, stage, caption, created_by)
+      select ${companyId}::uuid, request_id, document_id, 'before', 'As found', ${ownerMembership}::uuid from p`.execute(tx);
   });
 }
 
@@ -194,7 +225,8 @@ describe('maintenance performance (100,000 work orders)', () => {
       await seed(admin, company.companyId, company.officeId, company.ownerMembershipId, tech.membershipId, 'M1A');
       await seed(admin, second.companyId, second.officeId, second.ownerMembershipId, tech2.membershipId, 'M1B');
       await sql`vacuum (analyze) properties, units, maintenance_requests, maintenance_status_history, maintenance_updates, maintenance_assignments,
-                maintenance_quotes, contacts, contact_relationships, documents, document_versions, document_links, management_agreements`.execute(admin);
+                maintenance_quotes, contacts, contact_relationships, documents, document_versions, document_links, management_agreements,
+                maintenance_work_logs, maintenance_request_documents`.execute(admin);
       await settleDatabase(admin);
     } finally {
       await admin.destroy();
@@ -207,7 +239,8 @@ describe('maintenance performance (100,000 work orders)', () => {
       await admin.transaction().execute(async (tx) => {
         await sql`set local session_replication_role = replica`.execute(tx);
         for (const id of [company.companyId, second.companyId]) {
-          for (const table of ['maintenance_assignments', 'maintenance_updates', 'maintenance_status_history', 'maintenance_work_logs', 'maintenance_quotes', 'audit_logs', 'outbox_events']) {
+          await sql`delete from rent_charges where company_id = ${id}::uuid and maintenance_request_id is not null`.execute(tx);
+          for (const table of ['maintenance_request_documents', 'maintenance_assignments', 'maintenance_updates', 'maintenance_status_history', 'maintenance_work_logs', 'maintenance_quotes', 'audit_logs', 'outbox_events']) {
             await sql`delete from ${sql.table(table)} where company_id = ${id}::uuid`.execute(tx);
           }
           await sql`update units set availability_request_id = null where company_id = ${id}::uuid`.execute(tx);
@@ -285,6 +318,11 @@ describe('maintenance performance (100,000 work orders)', () => {
       const quotes = await time('quotes pm', () => http('pm').get(`/api/v1/work-orders/${row.id}/quotes`));
       expect(quotes.body).toHaveLength(2);
       await time('assignments pm', () => http('pm').get(`/api/v1/work-orders/${row.id}/assignments`));
+      // M3 reads
+      const logs = await time('work-logs pm', () => http('pm').get(`/api/v1/work-orders/${row.id}/work-logs`));
+      expect(logs.body).toHaveLength(1);
+      const photos = await time('photos pm', () => http('pm').get(`/api/v1/work-orders/${row.id}/photos`));
+      expect(photos.body).toHaveLength(1);
     }
     // Writes: report, triage (business hours with working hours set), post an update, cancel.
     await t.http
@@ -338,11 +376,50 @@ describe('maintenance performance (100,000 work orders)', () => {
       expect(decided.body.approval).toMatchObject({ status: 'approved', cleared: true });
     }
 
+    // M3 writes on a let unit of a property without an agreement: start, hold, resume, record work, add a photo, complete,
+    // reopen ("not fixed"), complete again, close with the tenant's recharge (the owner manages rent).
+    const letUnits = await sql<{ propertyId: string; unitId: string }>`
+      select p.id as "propertyId", u.id as "unitId" from properties p join units u on u.property_id = p.id
+       where p.company_id = ${company.companyId}::uuid and p.reference like 'M1AP-%'
+         and not exists (select 1 from management_agreements m where m.property_id = p.id)
+       order by p.reference, u.reference limit 3`.execute(fx.db);
+    for (let run = 0; run < 3; run += 1) {
+      const place = letUnits.rows[run]!;
+      await fx.db
+        .insertInto('leases')
+        .values({ companyId: company.companyId, reference: `LSE-M3P-${fx.uniqueSuffix()}`, unitId: place.unitId, jurisdictionCode: 'GH', leaseType: 'periodic', status: 'active', startDate: '2026-01-01', currencyCode: 'GHS', rentAmount: '3000', rentFrequency: 'monthly', signedAt: new Date() })
+        .execute();
+      const reported = await http('owner').post('/api/v1/work-orders', { propertyId: place.propertyId, unitId: place.unitId, reportedBy: { kind: 'me' }, source: 'phone', categoryCode: 'plumbing', title: 'Blocked drain', description: 'Kitchen drain blocked' }, 201);
+      const triaged = await http('owner').post(`/api/v1/work-orders/${reported.body.id}/triage`, { priorityCode: 'urgent' }, 200, reported.body.version as number);
+      const assigned = await http('owner').post(`/api/v1/work-orders/${reported.body.id}/assignments`, { membershipId: techId }, 200, triaged.body.version as number);
+      const id = reported.body.id as string;
+      let version = (await time('start owner', () => http('owner').post(`/api/v1/work-orders/${id}/start`, {}, 200, assigned.body.version as number))).body.version as number;
+      version = (await time('hold owner', () => http('owner').post(`/api/v1/work-orders/${id}/hold`, { reason: 'Waiting for a part' }, 200, version))).body.version as number;
+      version = (await time('resume owner', () => http('owner').post(`/api/v1/work-orders/${id}/resume`, {}, 200, version))).body.version as number;
+      await time('log owner', () => http('owner').post(`/api/v1/work-orders/${id}/work-logs`, { labourMinutes: 30, labourCost: '40.00', currency: 'GHS', materials: [{ description: 'Rod', quantity: '1', unitCost: '20.00' }] }, 201));
+      const image = await fx.db.insertInto('documents').values({ companyId: company.companyId, title: 'After', documentTypeCode: 'maintenance_photo', category: 'media' }).returning('id').executeTakeFirstOrThrow();
+      const imageVersion = await fx.db
+        .insertInto('documentVersions')
+        .values({ companyId: company.companyId, documentId: image.id, versionNo: 1, fileName: 'after.jpg', mimeType: 'image/jpeg', sizeBytes: '10', checksumSha256: Buffer.alloc(32, 7 + run), storageKey: `perf/${image.id}`, scanStatus: 'clean', scannedAt: new Date() })
+        .returning('id')
+        .executeTakeFirstOrThrow();
+      await fx.db.updateTable('documents').set({ currentVersionId: imageVersion.id }).where('id', '=', image.id).execute();
+      await fx.db.insertInto('documentLinks').values({ companyId: company.companyId, documentId: image.id, entityType: 'maintenance_request', entityId: id }).execute();
+      await time('photo owner', () => http('owner').post(`/api/v1/work-orders/${id}/photos`, { documentId: image.id, stage: 'after' }, 201));
+      version = (await http('owner').get(`/api/v1/work-orders/${id}`)).body.version as number;
+      version = (await time('complete owner', () => http('owner').post(`/api/v1/work-orders/${id}/complete`, { note: 'Cleared the drain' }, 200, version))).body.version as number;
+      version = (await time('reopen owner', () => http('owner').post(`/api/v1/work-orders/${id}/reopen`, { reason: 'Blocked again' }, 200, version))).body.version as number;
+      version = (await http('owner').post(`/api/v1/work-orders/${id}/complete`, { note: 'Replaced the trap' }, 200, version)).body.version as number;
+      const closed = await time('close owner', () =>
+        http('owner').post(`/api/v1/work-orders/${id}/close`, { actualCost: { amount: '60.00', currency: 'GHS' }, costResponsibility: 'tenant', recharge: { amount: '60.00' } }, 200, version));
+      expect(closed.body.recharge).toMatchObject({ amount: { amount: '60.00' }, status: 'posted' });
+    }
+
     const sorted = [...samples].sort((a, b) => a - b);
     const p95 = sorted[Math.ceil(sorted.length * 0.95) - 1]!;
     const kinds = [...byKind.entries()].map(([kind, values]) => `${kind} ${Math.max(...values).toFixed(0)}`).join(', ');
     console.info(
-      `maintenance: ${ORDERS} work orders (${OPEN} open), ${ORDERS * 3} history rows, ${ORDERS * 2} updates, ${SUPPLIERS} suppliers, ${OPEN * 2} quotes per company, two companies; ${samples.length} requests, ` +
+      `maintenance: ${ORDERS} work orders (${OPEN} open), ${ORDERS * 3} history rows, ${ORDERS * 2} updates, ${SUPPLIERS} suppliers, ${OPEN * 2} quotes, work logs and photos per company, two companies; ${samples.length} requests, ` +
         `median ${sorted[Math.floor(sorted.length / 2)]!.toFixed(0)} ms, p95 ${p95.toFixed(0)} ms, slowest ${slowest.ms.toFixed(0)} ms (${slowest.label}); max by kind: ${kinds}`,
     );
     expect(p95).toBeLessThan(TARGET_P95_MS);

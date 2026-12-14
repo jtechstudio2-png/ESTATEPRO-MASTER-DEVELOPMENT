@@ -69,6 +69,12 @@ export async function emergencyCategories(tx: Tx): Promise<string[]> {
   return Array.isArray(value) ? (value as string[]) : [];
 }
 
+/** Categories whose completion needs an "after" photo (P8-D16). */
+export async function photoRequiredCategories(tx: Tx): Promise<string[]> {
+  const value = await setting<unknown>(tx, PHOTO_CATEGORIES_KEY);
+  return Array.isArray(value) ? (value as string[]) : [];
+}
+
 /**
  * Maintenance settings (ST-3): SLA targets per priority (company overrides of
  * the platform defaults; P8-D5), working hours per office (P8-D6; company

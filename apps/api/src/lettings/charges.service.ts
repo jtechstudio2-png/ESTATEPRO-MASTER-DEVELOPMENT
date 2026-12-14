@@ -245,8 +245,12 @@ export class ChargesService {
 
   // ----------------------------------------------------------------- writing
 
-  /** RC-2: a charge the schedule does not create, posted now or on its due date. */
-  async create(tx: Tx, ctx: TenantContext, leaseId: string, body: CreateChargeBody): Promise<RentChargeDto> {
+  /**
+   * RC-2: a charge the schedule does not create, posted now or on its due date.
+   * A work order's repair recharge (Phase 8 M3, W8-S3) passes `maintenanceRequestId`;
+   * the database checks it is a closed request the tenant pays for, on this lease.
+   */
+  async create(tx: Tx, ctx: TenantContext, leaseId: string, body: CreateChargeBody, link: { maintenanceRequestId?: string } = {}): Promise<RentChargeDto> {
     const lease = await this.leaseFor(tx, ctx, leaseId, 'rent.manage', true);
     if (!CHARGEABLE.includes(lease.status)) throw Problems.businessRule('Charges are added to an active, periodic, notice-given or ended lease.');
     await this.assertCollects(tx, lease);
@@ -303,6 +307,7 @@ export class ChargesService {
         status,
         source: 'manual',
         createdBy: actingMembership(ctx),
+        maintenanceRequestId: link.maintenanceRequestId ?? null,
       })
       .returning(['id', 'totalAmount'])
       .executeTakeFirstOrThrow();
@@ -310,7 +315,7 @@ export class ChargesService {
       action: 'rent_charge.created',
       entityType: 'rent_charge',
       entityId: inserted.id,
-      metadata: { leaseId, chargeType: body.chargeType, status, dueDate: body.dueDate, amount: body.amount.amount, taxAmount: tax, currency: lease.currencyCode },
+      metadata: { leaseId, chargeType: body.chargeType, status, dueDate: body.dueDate, amount: body.amount.amount, taxAmount: tax, currency: lease.currencyCode, maintenanceRequestId: link.maintenanceRequestId ?? null },
     });
     if (status === 'posted') {
       await this.audit.emit(tx, ctx, {

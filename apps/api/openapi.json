@@ -19245,6 +19245,615 @@
         ]
       }
     },
+    "/api/v1/work-orders/{workOrderId}/start": {
+      "post": {
+        "operationId": "WorkOrderExecution_start",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkOrderDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Start the work: someone is assigned and the landlord's approval does not hold it up (P8-D9)",
+        "tags": [
+          "Work orders"
+        ]
+      }
+    },
+    "/api/v1/work-orders/{workOrderId}/hold": {
+      "post": {
+        "operationId": "WorkOrderExecution_hold",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkOrderDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Put work in progress on hold with a reason; the SLA clock keeps running (P8-D5)",
+        "tags": [
+          "Work orders"
+        ]
+      }
+    },
+    "/api/v1/work-orders/{workOrderId}/resume": {
+      "post": {
+        "operationId": "WorkOrderExecution_resume",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkOrderDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Work orders"
+        ]
+      }
+    },
+    "/api/v1/work-orders/{workOrderId}/work-logs": {
+      "get": {
+        "operationId": "WorkOrderExecution_workLogs",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WorkLogDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Time, labour and materials recorded, oldest first",
+        "tags": [
+          "Work orders"
+        ]
+      },
+      "post": {
+        "operationId": "WorkOrderExecution_addWorkLog",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddWorkLogBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WorkLogDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Record time, labour and materials on started work (corrections are further entries)",
+        "tags": [
+          "Work orders"
+        ]
+      }
+    },
+    "/api/v1/work-orders/{workOrderId}/photos": {
+      "get": {
+        "operationId": "WorkOrderExecution_photos",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WorkOrderPhotoDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Work orders"
+        ]
+      },
+      "post": {
+        "operationId": "WorkOrderExecution_addPhoto",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddPhotoBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WorkOrderPhotoDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add a photo uploaded to the work order, with its stage and a caption (W8-S1)",
+        "tags": [
+          "Work orders"
+        ]
+      }
+    },
+    "/api/v1/work-orders/{workOrderId}/photos/{documentId}": {
+      "delete": {
+        "operationId": "WorkOrderExecution_removePhoto",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "documentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WorkOrderPhotoDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove a photo while the work is open (kept as evidence once completed)",
+        "tags": [
+          "Work orders"
+        ]
+      }
+    },
+    "/api/v1/work-orders/{workOrderId}/complete": {
+      "post": {
+        "operationId": "WorkOrderExecution_complete",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteWorkOrderBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkOrderDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Complete with what was done, the \"after\" photo where the category needs one, and a supplier's invoice (P8-D16)",
+        "tags": [
+          "Work orders"
+        ]
+      }
+    },
+    "/api/v1/work-orders/{workOrderId}/reopen": {
+      "post": {
+        "operationId": "WorkOrderExecution_reopen",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkOrderDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "\"Not fixed\": back to In progress with the reason (P8-D4)",
+        "tags": [
+          "Work orders"
+        ]
+      }
+    },
+    "/api/v1/work-orders/{workOrderId}/close": {
+      "post": {
+        "operationId": "WorkOrderExecution_close",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseWorkOrderBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkOrderDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Close with the actual cost and who pays; recharge the tenant (rent.manage); make the unit available (property.update)",
+        "tags": [
+          "Work orders"
+        ]
+      }
+    },
     "/api/v1/settings/maintenance": {
       "get": {
         "operationId": "MaintenanceSettings_get",
@@ -24517,7 +25126,8 @@
           "reason": {
             "type": "string",
             "minLength": 3,
-            "maxLength": 500
+            "maxLength": 500,
+            "description": "Kept in the status history note"
           }
         },
         "required": [
@@ -42295,6 +42905,64 @@
           "insuranceOverride"
         ]
       },
+      "WorkOrderCostSummaryDto": {
+        "type": "object",
+        "properties": {
+          "acceptedQuote": {
+            "description": "The accepted quote, tax included",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "workLogged": {
+            "description": "Labour and materials recorded in work logs, in the work order currency",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "acceptedQuote",
+          "workLogged"
+        ]
+      },
+      "WorkOrderRechargeDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The repair recharge charge on the lease (W8-S3)"
+          },
+          "amount": {
+            "$ref": "#/components/schemas/MoneyDto"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "scheduled",
+              "posted",
+              "waived",
+              "cancelled"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "amount",
+          "status"
+        ]
+      },
       "WorkOrderDto": {
         "type": "object",
         "properties": {
@@ -42572,6 +43240,98 @@
           "canUpdate": {
             "type": "boolean"
           },
+          "completionNote": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What was done (P8-D16)"
+          },
+          "supplierInvoice": {
+            "description": "The supplier's invoice (P8-D16)",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefLabelDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reopenReason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why the last completion was \"not fixed\""
+          },
+          "tenantConfirmedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "costResponsibility": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "landlord",
+              "tenant",
+              "agency",
+              "insurance",
+              "warranty",
+              "none",
+              null
+            ]
+          },
+          "actualCost": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "costSummary": {
+            "$ref": "#/components/schemas/WorkOrderCostSummaryDto"
+          },
+          "recharge": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkOrderRechargeDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "photosRequired": {
+            "type": "boolean",
+            "description": "The category needs an \"after\" photo to complete (ST-3, P8-D16)"
+          },
+          "canStart": {
+            "type": "boolean"
+          },
+          "canHold": {
+            "type": "boolean"
+          },
+          "canResume": {
+            "type": "boolean"
+          },
+          "canComplete": {
+            "type": "boolean"
+          },
+          "canReopen": {
+            "type": "boolean"
+          },
+          "canClose": {
+            "type": "boolean"
+          },
           "version": {
             "type": "number"
           }
@@ -42619,6 +43379,21 @@
           "canTriage",
           "canCancel",
           "canUpdate",
+          "completionNote",
+          "supplierInvoice",
+          "reopenReason",
+          "tenantConfirmedAt",
+          "costResponsibility",
+          "actualCost",
+          "costSummary",
+          "recharge",
+          "photosRequired",
+          "canStart",
+          "canHold",
+          "canResume",
+          "canComplete",
+          "canReopen",
+          "canClose",
           "version"
         ]
       },
@@ -43057,6 +43832,322 @@
         "required": [
           "documentId",
           "expiresOn"
+        ]
+      },
+      "WorkLogMaterialDto": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "string",
+            "example": "2"
+          },
+          "unitCost": {
+            "$ref": "#/components/schemas/MoneyDto"
+          },
+          "total": {
+            "$ref": "#/components/schemas/MoneyDto"
+          }
+        },
+        "required": [
+          "description",
+          "quantity",
+          "unitCost",
+          "total"
+        ]
+      },
+      "WorkLogDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "startedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "endedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "labourMinutes": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "labourCost": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "materials": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkLogMaterialDto"
+            }
+          },
+          "cost": {
+            "description": "Labour cost plus materials",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "recordedBy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefLabelDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "startedAt",
+          "endedAt",
+          "labourMinutes",
+          "labourCost",
+          "materials",
+          "cost",
+          "notes",
+          "recordedBy",
+          "createdAt"
+        ]
+      },
+      "WorkLogMaterialInput": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "quantity": {
+            "type": "string",
+            "example": "2",
+            "description": "Up to 3 decimals"
+          },
+          "unitCost": {
+            "type": "string",
+            "example": "60.00",
+            "description": "In the work log currency"
+          }
+        },
+        "required": [
+          "description",
+          "quantity",
+          "unitCost"
+        ]
+      },
+      "AddWorkLogBody": {
+        "type": "object",
+        "properties": {
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "labourMinutes": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10080
+          },
+          "labourCost": {
+            "type": "string",
+            "example": "120.00",
+            "description": "In the work log currency"
+          },
+          "materials": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkLogMaterialInput"
+            }
+          },
+          "currency": {
+            "type": "string",
+            "example": "GHS",
+            "description": "Required with costs; the work order's currency once it has one"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        }
+      },
+      "WorkOrderPhotoDto": {
+        "type": "object",
+        "properties": {
+          "document": {
+            "$ref": "#/components/schemas/RefLabelDto"
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "before",
+              "after",
+              "evidence"
+            ]
+          },
+          "caption": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "addedBy": {
+            "description": "The member or contact who added it",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefLabelDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "document",
+          "stage",
+          "caption",
+          "addedBy",
+          "createdAt"
+        ]
+      },
+      "AddPhotoBody": {
+        "type": "object",
+        "properties": {
+          "documentId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "An image uploaded to this work order (type maintenance_photo), scanned clean"
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "before",
+              "after",
+              "evidence"
+            ]
+          },
+          "caption": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "documentId",
+          "stage"
+        ]
+      },
+      "CompleteWorkOrderBody": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "What was done (P8-D16)"
+          },
+          "invoiceDocumentId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The supplier's invoice, uploaded to this work order; required for a supplier's job"
+          }
+        },
+        "required": [
+          "note"
+        ]
+      },
+      "RechargeInput": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "string",
+            "example": "240.00",
+            "description": "Before tax, in the lease currency; at most the actual cost"
+          }
+        },
+        "required": [
+          "amount"
+        ]
+      },
+      "CloseWorkOrderBody": {
+        "type": "object",
+        "properties": {
+          "actualCost": {
+            "description": "What the work cost; 0 with \"none\" (§7.3 step 7)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MoneyInput"
+              }
+            ]
+          },
+          "costResponsibility": {
+            "type": "string",
+            "enum": [
+              "landlord",
+              "tenant",
+              "agency",
+              "insurance",
+              "warranty",
+              "none"
+            ]
+          },
+          "recharge": {
+            "description": "The tenant pays: a repair recharge on the lease (needs rent.manage)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RechargeInput"
+              }
+            ]
+          },
+          "makeUnitAvailable": {
+            "type": "boolean",
+            "description": "Make the unit available again when it is \"Under maintenance\" for this work order (P8-D14; needs property.update)"
+          }
+        },
+        "required": [
+          "actualCost",
+          "costResponsibility"
         ]
       },
       "SlaPolicyDto": {

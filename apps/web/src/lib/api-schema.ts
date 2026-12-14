@@ -4517,6 +4517,159 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/work-orders/{workOrderId}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start the work: someone is assigned and the landlord's approval does not hold it up (P8-D9) */
+        post: operations["WorkOrderExecution_start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-orders/{workOrderId}/hold": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Put work in progress on hold with a reason; the SLA clock keeps running (P8-D5) */
+        post: operations["WorkOrderExecution_hold"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-orders/{workOrderId}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["WorkOrderExecution_resume"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-orders/{workOrderId}/work-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Time, labour and materials recorded, oldest first */
+        get: operations["WorkOrderExecution_workLogs"];
+        put?: never;
+        /** Record time, labour and materials on started work (corrections are further entries) */
+        post: operations["WorkOrderExecution_addWorkLog"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-orders/{workOrderId}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["WorkOrderExecution_photos"];
+        put?: never;
+        /** Add a photo uploaded to the work order, with its stage and a caption (W8-S1) */
+        post: operations["WorkOrderExecution_addPhoto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-orders/{workOrderId}/photos/{documentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a photo while the work is open (kept as evidence once completed) */
+        delete: operations["WorkOrderExecution_removePhoto"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-orders/{workOrderId}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Complete with what was done, the "after" photo where the category needs one, and a supplier's invoice (P8-D16) */
+        post: operations["WorkOrderExecution_complete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-orders/{workOrderId}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** "Not fixed": back to In progress with the reason (P8-D4) */
+        post: operations["WorkOrderExecution_reopen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-orders/{workOrderId}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close with the actual cost and who pays; recharge the tenant (rent.manage); make the unit available (property.update) */
+        post: operations["WorkOrderExecution_close"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/settings/maintenance": {
         parameters: {
             query?: never;
@@ -6003,6 +6156,7 @@ export interface components {
             sortOrder?: number;
         };
         ReasonBody: {
+            /** @description Kept in the status history note */
             reason: string;
         };
         LegalHoldBody: {
@@ -10816,6 +10970,22 @@ export interface components {
             /** @description A supplier assigned without valid insurance on file (P8-D7) */
             insuranceOverride: components["schemas"]["InsuranceOverrideDto"] | null;
         };
+        WorkOrderCostSummaryDto: {
+            /** @description The accepted quote, tax included */
+            acceptedQuote: components["schemas"]["MoneyDto"] | null;
+            /** @description Labour and materials recorded in work logs, in the work order currency */
+            workLogged: components["schemas"]["MoneyDto"] | null;
+        };
+        WorkOrderRechargeDto: {
+            /**
+             * Format: uuid
+             * @description The repair recharge charge on the lease (W8-S3)
+             */
+            id: string;
+            amount: components["schemas"]["MoneyDto"];
+            /** @enum {string} */
+            status: "scheduled" | "posted" | "waived" | "cancelled";
+        };
         WorkOrderDto: {
             /** Format: uuid */
             id: string;
@@ -10888,6 +11058,27 @@ export interface components {
             canTriage: boolean;
             canCancel: boolean;
             canUpdate: boolean;
+            /** @description What was done (P8-D16) */
+            completionNote: string | null;
+            /** @description The supplier's invoice (P8-D16) */
+            supplierInvoice: components["schemas"]["RefLabelDto"] | null;
+            /** @description Why the last completion was "not fixed" */
+            reopenReason: string | null;
+            /** Format: date-time */
+            tenantConfirmedAt: string | null;
+            /** @enum {string|null} */
+            costResponsibility: "landlord" | "tenant" | "agency" | "insurance" | "warranty" | "none" | null;
+            actualCost: components["schemas"]["MoneyDto"] | null;
+            costSummary: components["schemas"]["WorkOrderCostSummaryDto"];
+            recharge: components["schemas"]["WorkOrderRechargeDto"] | null;
+            /** @description The category needs an "after" photo to complete (ST-3, P8-D16) */
+            photosRequired: boolean;
+            canStart: boolean;
+            canHold: boolean;
+            canResume: boolean;
+            canComplete: boolean;
+            canReopen: boolean;
+            canClose: boolean;
             version: number;
         };
         TriageWorkOrderBody: {
@@ -11053,6 +11244,108 @@ export interface components {
              * @description When the cover ends
              */
             expiresOn: string;
+        };
+        WorkLogMaterialDto: {
+            description: string;
+            /** @example 2 */
+            quantity: string;
+            unitCost: components["schemas"]["MoneyDto"];
+            total: components["schemas"]["MoneyDto"];
+        };
+        WorkLogDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            startedAt: string | null;
+            /** Format: date-time */
+            endedAt: string | null;
+            labourMinutes: number | null;
+            labourCost: components["schemas"]["MoneyDto"] | null;
+            materials: components["schemas"]["WorkLogMaterialDto"][];
+            /** @description Labour cost plus materials */
+            cost: components["schemas"]["MoneyDto"] | null;
+            notes: string | null;
+            recordedBy: components["schemas"]["RefLabelDto"] | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        WorkLogMaterialInput: {
+            description: string;
+            /**
+             * @description Up to 3 decimals
+             * @example 2
+             */
+            quantity: string;
+            /**
+             * @description In the work log currency
+             * @example 60.00
+             */
+            unitCost: string;
+        };
+        AddWorkLogBody: {
+            /** Format: date-time */
+            startedAt?: string;
+            /** Format: date-time */
+            endedAt?: string;
+            labourMinutes?: number;
+            /**
+             * @description In the work log currency
+             * @example 120.00
+             */
+            labourCost?: string;
+            materials?: components["schemas"]["WorkLogMaterialInput"][];
+            /**
+             * @description Required with costs; the work order's currency once it has one
+             * @example GHS
+             */
+            currency?: string;
+            notes?: string;
+        };
+        WorkOrderPhotoDto: {
+            document: components["schemas"]["RefLabelDto"];
+            /** @enum {string} */
+            stage: "before" | "after" | "evidence";
+            caption: string | null;
+            /** @description The member or contact who added it */
+            addedBy: components["schemas"]["RefLabelDto"] | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        AddPhotoBody: {
+            /**
+             * Format: uuid
+             * @description An image uploaded to this work order (type maintenance_photo), scanned clean
+             */
+            documentId: string;
+            /** @enum {string} */
+            stage: "before" | "after" | "evidence";
+            caption?: string;
+        };
+        CompleteWorkOrderBody: {
+            /** @description What was done (P8-D16) */
+            note: string;
+            /**
+             * Format: uuid
+             * @description The supplier's invoice, uploaded to this work order; required for a supplier's job
+             */
+            invoiceDocumentId?: string;
+        };
+        RechargeInput: {
+            /**
+             * @description Before tax, in the lease currency; at most the actual cost
+             * @example 240.00
+             */
+            amount: string;
+        };
+        CloseWorkOrderBody: {
+            /** @description What the work cost; 0 with "none" (§7.3 step 7) */
+            actualCost: components["schemas"]["MoneyInput"];
+            /** @enum {string} */
+            costResponsibility: "landlord" | "tenant" | "agency" | "insurance" | "warranty" | "none";
+            /** @description The tenant pays: a repair recharge on the lease (needs rent.manage) */
+            recharge?: components["schemas"]["RechargeInput"];
+            /** @description Make the unit available again when it is "Under maintenance" for this work order (P8-D14; needs property.update) */
+            makeUnitAvailable?: boolean;
         };
         SlaPolicyDto: {
             /** @example urgent */
@@ -11951,6 +12244,8 @@ export type WorkOrderUnitStateDto = components['schemas']['WorkOrderUnitStateDto
 export type ApprovalStateDto = components['schemas']['ApprovalStateDto'];
 export type InsuranceOverrideDto = components['schemas']['InsuranceOverrideDto'];
 export type WorkOrderAssignmentDto = components['schemas']['WorkOrderAssignmentDto'];
+export type WorkOrderCostSummaryDto = components['schemas']['WorkOrderCostSummaryDto'];
+export type WorkOrderRechargeDto = components['schemas']['WorkOrderRechargeDto'];
 export type WorkOrderDto = components['schemas']['WorkOrderDto'];
 export type TriageWorkOrderBody = components['schemas']['TriageWorkOrderBody'];
 export type CancelWorkOrderBody = components['schemas']['CancelWorkOrderBody'];
@@ -11968,6 +12263,15 @@ export type SupplierInsuranceDto = components['schemas']['SupplierInsuranceDto']
 export type SupplierDto = components['schemas']['SupplierDto'];
 export type SupplierPageDto = components['schemas']['SupplierPageDto'];
 export type RecordInsuranceBody = components['schemas']['RecordInsuranceBody'];
+export type WorkLogMaterialDto = components['schemas']['WorkLogMaterialDto'];
+export type WorkLogDto = components['schemas']['WorkLogDto'];
+export type WorkLogMaterialInput = components['schemas']['WorkLogMaterialInput'];
+export type AddWorkLogBody = components['schemas']['AddWorkLogBody'];
+export type WorkOrderPhotoDto = components['schemas']['WorkOrderPhotoDto'];
+export type AddPhotoBody = components['schemas']['AddPhotoBody'];
+export type CompleteWorkOrderBody = components['schemas']['CompleteWorkOrderBody'];
+export type RechargeInput = components['schemas']['RechargeInput'];
+export type CloseWorkOrderBody = components['schemas']['CloseWorkOrderBody'];
 export type SlaPolicyDto = components['schemas']['SlaPolicyDto'];
 export type DayHoursDto = components['schemas']['DayHoursDto'];
 export type WeekHoursDto = components['schemas']['WeekHoursDto'];
@@ -20683,6 +20987,290 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SupplierInsuranceDto"];
+                };
+            };
+        };
+    };
+    WorkOrderExecution_start: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderDto"];
+                };
+            };
+        };
+    };
+    WorkOrderExecution_hold: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderDto"];
+                };
+            };
+        };
+    };
+    WorkOrderExecution_resume: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderDto"];
+                };
+            };
+        };
+    };
+    WorkOrderExecution_workLogs: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkLogDto"][];
+                };
+            };
+        };
+    };
+    WorkOrderExecution_addWorkLog: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddWorkLogBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkLogDto"][];
+                };
+            };
+        };
+    };
+    WorkOrderExecution_photos: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderPhotoDto"][];
+                };
+            };
+        };
+    };
+    WorkOrderExecution_addPhoto: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddPhotoBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderPhotoDto"][];
+                };
+            };
+        };
+    };
+    WorkOrderExecution_removePhoto: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                workOrderId: string;
+                documentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderPhotoDto"][];
+                };
+            };
+        };
+    };
+    WorkOrderExecution_complete: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompleteWorkOrderBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderDto"];
+                };
+            };
+        };
+    };
+    WorkOrderExecution_reopen: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderDto"];
+                };
+            };
+        };
+    };
+    WorkOrderExecution_close: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseWorkOrderBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderDto"];
                 };
             };
         };

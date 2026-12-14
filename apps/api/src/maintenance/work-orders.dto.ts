@@ -98,6 +98,22 @@ export class ApprovalStateDto {
   @ApiProperty({ type: RefLabelDto, nullable: true }) evidence!: RefLabelDto | null;
 }
 
+// ----------------------------------------------------------------- work, completion and close state (M3; read with the work order)
+
+export const COST_RESPONSIBILITIES = ['landlord', 'tenant', 'agency', 'insurance', 'warranty', 'none'] as const;
+export const PHOTO_STAGES = ['before', 'after', 'evidence'] as const;
+
+export class WorkOrderCostSummaryDto {
+  @ApiProperty({ type: MoneyDto, nullable: true, description: 'The accepted quote, tax included' }) acceptedQuote!: MoneyDto | null;
+  @ApiProperty({ type: MoneyDto, nullable: true, description: 'Labour and materials recorded in work logs, in the work order currency' }) workLogged!: MoneyDto | null;
+}
+
+export class WorkOrderRechargeDto {
+  @ApiProperty({ format: 'uuid', description: 'The repair recharge charge on the lease (W8-S3)' }) id!: string;
+  @ApiProperty({ type: MoneyDto }) amount!: MoneyDto;
+  @ApiProperty({ enum: ['scheduled', 'posted', 'waived', 'cancelled'] }) status!: string;
+}
+
 // ----------------------------------------------------------------- reading (MR-1, MR-3)
 
 export class WorkOrderSummaryDto {
@@ -157,6 +173,21 @@ export class WorkOrderDto extends WorkOrderSummaryDto {
   @ApiProperty() canTriage!: boolean;
   @ApiProperty() canCancel!: boolean;
   @ApiProperty() canUpdate!: boolean;
+  @ApiProperty({ type: String, nullable: true, description: 'What was done (P8-D16)' }) completionNote!: string | null;
+  @ApiProperty({ type: RefLabelDto, nullable: true, description: "The supplier's invoice (P8-D16)" }) supplierInvoice!: RefLabelDto | null;
+  @ApiProperty({ type: String, nullable: true, description: 'Why the last completion was "not fixed"' }) reopenReason!: string | null;
+  @ApiProperty({ type: String, nullable: true, format: 'date-time' }) tenantConfirmedAt!: string | null;
+  @ApiProperty({ type: String, nullable: true, enum: COST_RESPONSIBILITIES }) costResponsibility!: string | null;
+  @ApiProperty({ type: MoneyDto, nullable: true }) actualCost!: MoneyDto | null;
+  @ApiProperty({ type: WorkOrderCostSummaryDto }) costSummary!: WorkOrderCostSummaryDto;
+  @ApiProperty({ type: WorkOrderRechargeDto, nullable: true }) recharge!: WorkOrderRechargeDto | null;
+  @ApiProperty({ description: 'The category needs an "after" photo to complete (ST-3, P8-D16)' }) photosRequired!: boolean;
+  @ApiProperty() canStart!: boolean;
+  @ApiProperty() canHold!: boolean;
+  @ApiProperty() canResume!: boolean;
+  @ApiProperty() canComplete!: boolean;
+  @ApiProperty() canReopen!: boolean;
+  @ApiProperty() canClose!: boolean;
   @ApiProperty() version!: number;
 }
 
@@ -349,4 +380,78 @@ export class RecordDecisionBody {
   @ApiProperty({ enum: ['approved', 'rejected'] }) @IsIn(['approved', 'rejected']) decision!: 'approved' | 'rejected';
   @ApiPropertyOptional({ maxLength: 500, description: 'Required to reject' }) @IsOptional() @Transform(trim) @IsString() @MaxLength(500) reason?: string;
   @ApiProperty({ format: 'uuid', description: "The landlord's written decision, a document of this work order (scanned clean)" }) @IsUUID() documentId!: string;
+}
+
+// ----------------------------------------------------------------- M3: work, photos, completion and close (MR-8 to MR-10, TJ-2, TJ-3)
+
+const QUANTITY = /^\d{1,9}(\.\d{1,3})?$/;
+
+export class ReasonBody {
+  @ApiProperty({ minLength: 3, maxLength: 500, description: 'Kept in the status history note' }) @Transform(trim) @IsString() @MinLength(3) @MaxLength(500) reason!: string;
+}
+
+export class WorkLogMaterialDto {
+  @ApiProperty() description!: string;
+  @ApiProperty({ example: '2' }) quantity!: string;
+  @ApiProperty({ type: MoneyDto }) unitCost!: MoneyDto;
+  @ApiProperty({ type: MoneyDto }) total!: MoneyDto;
+}
+
+export class WorkLogDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ type: String, nullable: true, format: 'date-time' }) startedAt!: string | null;
+  @ApiProperty({ type: String, nullable: true, format: 'date-time' }) endedAt!: string | null;
+  @ApiProperty({ type: Number, nullable: true }) labourMinutes!: number | null;
+  @ApiProperty({ type: MoneyDto, nullable: true }) labourCost!: MoneyDto | null;
+  @ApiProperty({ type: [WorkLogMaterialDto] }) materials!: WorkLogMaterialDto[];
+  @ApiProperty({ type: MoneyDto, nullable: true, description: 'Labour cost plus materials' }) cost!: MoneyDto | null;
+  @ApiProperty({ type: String, nullable: true }) notes!: string | null;
+  @ApiProperty({ type: RefLabelDto, nullable: true }) recordedBy!: RefLabelDto | null;
+  @ApiProperty({ format: 'date-time' }) createdAt!: string;
+}
+
+export class WorkLogMaterialInput {
+  @ApiProperty({ maxLength: 200 }) @Transform(trim) @IsString() @MinLength(1) @MaxLength(200) description!: string;
+  @ApiProperty({ example: '2', description: 'Up to 3 decimals' }) @Matches(QUANTITY) quantity!: string;
+  @ApiProperty({ example: '60.00', description: 'In the work log currency' }) @Matches(AMOUNT_TEXT) unitCost!: string;
+}
+
+export class AddWorkLogBody {
+  @ApiPropertyOptional({ format: 'date-time' }) @IsOptional() @IsISO8601({ strict: true }) startedAt?: string;
+  @ApiPropertyOptional({ format: 'date-time' }) @IsOptional() @IsISO8601({ strict: true }) endedAt?: string;
+  @ApiPropertyOptional({ minimum: 0, maximum: 10080 }) @IsOptional() @IsInt() @Min(0) @Max(10080) labourMinutes?: number;
+  @ApiPropertyOptional({ example: '120.00', description: 'In the work log currency' }) @IsOptional() @Matches(AMOUNT_TEXT) labourCost?: string;
+  @ApiPropertyOptional({ type: [WorkLogMaterialInput], maxItems: 50 }) @IsOptional() @IsArray() @ArrayMaxSize(50) @ValidateNested({ each: true }) @Type(() => WorkLogMaterialInput) materials?: WorkLogMaterialInput[];
+  @ApiPropertyOptional({ example: 'GHS', description: "Required with costs; the work order's currency once it has one" }) @IsOptional() @Matches(/^[A-Z]{3}$/) currency?: string;
+  @ApiPropertyOptional({ maxLength: 2000 }) @IsOptional() @Transform(trim) @IsString() @MaxLength(2000) notes?: string;
+}
+
+export class WorkOrderPhotoDto {
+  @ApiProperty({ type: RefLabelDto }) document!: RefLabelDto;
+  @ApiProperty({ enum: PHOTO_STAGES }) stage!: (typeof PHOTO_STAGES)[number];
+  @ApiProperty({ type: String, nullable: true }) caption!: string | null;
+  @ApiProperty({ type: RefLabelDto, nullable: true, description: 'The member or contact who added it' }) addedBy!: RefLabelDto | null;
+  @ApiProperty({ format: 'date-time' }) createdAt!: string;
+}
+
+export class AddPhotoBody {
+  @ApiProperty({ format: 'uuid', description: 'An image uploaded to this work order (type maintenance_photo), scanned clean' }) @IsUUID() documentId!: string;
+  @ApiProperty({ enum: PHOTO_STAGES }) @IsIn(PHOTO_STAGES) stage!: (typeof PHOTO_STAGES)[number];
+  @ApiPropertyOptional({ maxLength: 200 }) @IsOptional() @Transform(trim) @IsString() @MinLength(1) @MaxLength(200) caption?: string;
+}
+
+export class CompleteWorkOrderBody {
+  @ApiProperty({ maxLength: 2000, description: 'What was done (P8-D16)' }) @Transform(trim) @IsString() @MinLength(1) @MaxLength(2000) note!: string;
+  @ApiPropertyOptional({ format: 'uuid', description: "The supplier's invoice, uploaded to this work order; required for a supplier's job" }) @IsOptional() @IsUUID() invoiceDocumentId?: string;
+}
+
+export class RechargeInput {
+  @ApiProperty({ example: '240.00', description: 'Before tax, in the lease currency; at most the actual cost' }) @Matches(AMOUNT_TEXT) amount!: string;
+}
+
+export class CloseWorkOrderBody {
+  @ApiProperty({ type: MoneyInput, description: 'What the work cost; 0 with "none" (§7.3 step 7)' }) @IsDefined() @ValidateNested() @Type(() => MoneyInput) actualCost!: MoneyInput;
+  @ApiProperty({ enum: COST_RESPONSIBILITIES }) @IsIn(COST_RESPONSIBILITIES) costResponsibility!: (typeof COST_RESPONSIBILITIES)[number];
+  @ApiPropertyOptional({ type: RechargeInput, description: 'The tenant pays: a repair recharge on the lease (needs rent.manage)' }) @IsOptional() @ValidateNested() @Type(() => RechargeInput) recharge?: RechargeInput;
+  @ApiPropertyOptional({ description: 'Make the unit available again when it is "Under maintenance" for this work order (P8-D14; needs property.update)' }) @IsOptional() @IsBoolean() makeUnitAvailable?: boolean;
 }

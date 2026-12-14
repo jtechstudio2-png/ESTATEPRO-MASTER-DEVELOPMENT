@@ -102,6 +102,9 @@ SELECT test_expect_error($$UPDATE maintenance_requests SET status = 'completed' 
 SELECT test_expect_error($$UPDATE maintenance_requests SET status = 'in_progress' WHERE id = 'ed000000-0000-0000-0000-000000000004'$$,
   '23514', '§12.4: reported cannot start without being assigned');
 UPDATE maintenance_requests SET status = 'assigned' WHERE id = 'ed000000-0000-0000-0000-000000000004';
+-- M3 (0045): work starts with someone assigned.
+INSERT INTO maintenance_assignments (company_id, request_id, assignee_membership_id)
+VALUES ('a0000000-0000-0000-0000-000000000001', 'ed000000-0000-0000-0000-000000000004', 'a4000000-0000-0000-0000-000000000001');
 UPDATE maintenance_requests SET status = 'in_progress' WHERE id = 'ed000000-0000-0000-0000-000000000004';
 SELECT test_expect_error($$UPDATE maintenance_requests SET status = 'on_hold' WHERE id = 'ed000000-0000-0000-0000-000000000004'$$,
   '23514', 'on hold needs a reason (0009)');
@@ -109,13 +112,13 @@ UPDATE maintenance_requests SET status = 'on_hold', on_hold_reason = 'Waiting fo
 UPDATE maintenance_requests SET status = 'in_progress' WHERE id = 'ed000000-0000-0000-0000-000000000004';
 SELECT test_assert((SELECT on_hold_reason IS NULL FROM maintenance_requests WHERE id = 'ed000000-0000-0000-0000-000000000004'),
   'leaving hold clears the hold reason (kept in the history note)');
-UPDATE maintenance_requests SET status = 'completed', completed_at = '2001-01-01' WHERE id = 'ed000000-0000-0000-0000-000000000004';
+UPDATE maintenance_requests SET status = 'completed', completed_at = '2001-01-01', completion_note = 'Replaced the washer' WHERE id = 'ed000000-0000-0000-0000-000000000004';
 SELECT test_assert((SELECT completed_at > now() - interval '1 minute' FROM maintenance_requests WHERE id = 'ed000000-0000-0000-0000-000000000004'),
   'the database stamps completed_at (a supplied time is ignored)');
-UPDATE maintenance_requests SET status = 'in_progress' WHERE id = 'ed000000-0000-0000-0000-000000000004';
+UPDATE maintenance_requests SET status = 'in_progress', reopen_reason = 'Still dripping' WHERE id = 'ed000000-0000-0000-0000-000000000004';
 SELECT test_assert((SELECT completed_at IS NULL FROM maintenance_requests WHERE id = 'ed000000-0000-0000-0000-000000000004'),
   'P8-D4: "not fixed" reopens the job and clears completed_at');
-UPDATE maintenance_requests SET status = 'completed' WHERE id = 'ed000000-0000-0000-0000-000000000004';
+UPDATE maintenance_requests SET status = 'completed', completion_note = 'Replaced the cartridge' WHERE id = 'ed000000-0000-0000-0000-000000000004';
 SELECT test_assert(
   (SELECT array_agg(coalesce(from_status, '-') || '>' || to_status ORDER BY changed_at, id) FROM maintenance_status_history WHERE request_id = 'ed000000-0000-0000-0000-000000000004')
   = ARRAY['->reported', 'reported>assigned', 'assigned>in_progress', 'in_progress>on_hold', 'on_hold>in_progress', 'in_progress>completed', 'completed>in_progress', 'in_progress>completed'],
@@ -213,6 +216,9 @@ SELECT test_expect_error($$DELETE FROM maintenance_quotes WHERE id = 'ec000000-0
 SELECT test_expect_error($$UPDATE maintenance_quotes SET amount = 1 WHERE id = 'ec000000-0000-0000-0000-000000000002'$$,
   '42501', 'a rejected quote no longer changes');
 
+-- M3 (0045): assigned first, so the start below is refused for the pending approval alone.
+INSERT INTO maintenance_assignments (company_id, request_id, supplier_contact_id, scheduled_start, scheduled_end)
+VALUES ('a0000000-0000-0000-0000-000000000001', 'ed000000-0000-0000-0000-000000000002', 'e5000000-0000-0000-0000-000000000006', now() + interval '1 day', now() + interval '1 day 2 hours');
 UPDATE maintenance_requests SET status = 'awaiting_approval', approval_status = 'pending', currency_code = 'GHS', estimated_cost = 2300
  WHERE id = 'ed000000-0000-0000-0000-000000000002';
 SELECT test_expect_error($$UPDATE maintenance_requests SET status = 'in_progress' WHERE id = 'ed000000-0000-0000-0000-000000000002'$$,
@@ -230,8 +236,6 @@ SELECT test_assert((SELECT approved_at IS NULL AND approved_by_contact_id IS NUL
   'a new approval round clears the previous decision (kept in the audit log)');
 UPDATE maintenance_requests SET approval_status = 'approved', approved_at = now(), approved_by_contact_id = 'a5000000-0000-0000-0000-000000000001', status = 'assigned'
  WHERE id = 'ed000000-0000-0000-0000-000000000002';
-INSERT INTO maintenance_assignments (company_id, request_id, supplier_contact_id, scheduled_start, scheduled_end)
-VALUES ('a0000000-0000-0000-0000-000000000001', 'ed000000-0000-0000-0000-000000000002', 'e5000000-0000-0000-0000-000000000006', now() + interval '1 day', now() + interval '1 day 2 hours');
 INSERT INTO maintenance_work_logs (company_id, request_id, labour_minutes, notes)
 VALUES ('a0000000-0000-0000-0000-000000000001', 'ed000000-0000-0000-0000-000000000002', 60, 'Internal: heater element ordered');
 
