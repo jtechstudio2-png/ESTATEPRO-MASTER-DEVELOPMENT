@@ -7,7 +7,7 @@
 | Approvals | M1 approved with M1-D1 to M1-D10 and risks M1-R1 to M1-R4 (14 December 2026). Earlier: P8-0, P8-W and the Phase 8 readiness report with P8-D1 to P8-D18 |
 | Scope | Readiness report §11, M2: assignment to staff and suppliers, visits, supplier insurance (P8-D7, gap W8-S6), quotes, landlord approval by the management agreement's limit (P8-D9) with the staff-recorded written decision and its evidence (gap W8-S2), the technician's assigned scope (P8-D8). Wireframes MR-5 to MR-7, SU-1 (API only; the screens are M6) |
 | Not in scope | Starting, recording and completing work, close and cost (M3); planned maintenance (M4); the landlord deciding in the portal, portal reports and the technician API (M5); screens (M6); dashboard (M7) |
-| Result | **Ready for review.** Decisions in §9 and risks in §10, for approval individually |
+| Result | **M2 approved (14 December 2026).** Decisions in §9, risks in §10 |
 
 ## 1. Deliverables
 
@@ -136,7 +136,7 @@ Two companies each with 100,000 work orders (20,000 open), 300,000 history rows,
 
 The earlier files stayed within budget in the same run (rent p95 409 ms, receipts and arrears 420 ms with the rent dashboard at most 757 ms, lettings 99 ms); web screens all within budget.
 
-## 9. Decisions taken in M2 (for approval)
+## 9. Decisions taken in M2 (approved)
 
 | ID | Decision | Reason |
 |---|---|---|
@@ -171,6 +171,6 @@ The earlier files stayed within budget in the same run (rent p95 409 ms, receipt
 
 | Item | Decision | Date |
 |---|---|---|
-| M2 | Pending | |
-| M2-D1 to M2-D10 | Pending, each individually | |
-| M2-R1 to M2-R4 | Pending | |
+| M2 | **Approved** | 14 December 2026 |
+| M2-D1 to M2-D10 | **Approved**, each individually | 14 December 2026 |
+| M2-R1 to M2-R4 | **Reviewed and accepted** | 14 December 2026 |
