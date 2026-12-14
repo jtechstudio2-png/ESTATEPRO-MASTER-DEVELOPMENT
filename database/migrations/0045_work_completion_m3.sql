@@ -27,6 +27,7 @@
 --     repair_recharge charge to the lease of a closed request that the tenant
 --     pays for, in its currency and at most its actual cost; one per request;
 --     fixed once set.
+--  7. Contact merges keep the work order's contacts as recorded (history).
 -- The database tests are database/tests/28_work_completion_m3.sql.
 -- =============================================================================
 
@@ -101,13 +102,15 @@ CREATE TRIGGER maintenance_requests_work_guard BEFORE UPDATE ON maintenance_requ
   FOR EACH ROW EXECUTE FUNCTION app.maintenance_work_guard();
 
 -- The history note keeps the hold reason, the cancel reason (0043), the
--- completion note and the reopen reason.
+-- completion note and the reopen reason; each row is stamped with the moment
+-- of its change.
 CREATE OR REPLACE FUNCTION app.maintenance_requests_history() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $$
 BEGIN
   IF TG_OP = 'INSERT' OR NEW.status <> OLD.status THEN
-    INSERT INTO maintenance_status_history (company_id, request_id, from_status, to_status, changed_by, note)
-    VALUES (NEW.company_id, NEW.id, CASE WHEN TG_OP = 'UPDATE' THEN OLD.status END, NEW.status,
+    -- changed_at is the moment of the change (not the transaction start), so several changes in one transaction keep their order.
+    INSERT INTO maintenance_status_history (company_id, request_id, from_status, to_status, changed_at, changed_by, note)
+    VALUES (NEW.company_id, NEW.id, CASE WHEN TG_OP = 'UPDATE' THEN OLD.status END, NEW.status, clock_timestamp(),
             app.current_membership_id(),
             CASE WHEN NEW.status = 'on_hold' THEN NEW.on_hold_reason
                  WHEN NEW.status = 'cancelled' THEN NEW.cancelled_reason
@@ -228,6 +231,25 @@ CREATE TRIGGER maintenance_request_documents_guard BEFORE INSERT OR UPDATE OR DE
 
 INSERT INTO picklist_values (list_key, code, label, country_code, sort_order) VALUES
   ('document_type', 'maintenance_photo', 'Maintenance photo', NULL, 21);
+
+-- -----------------------------------------------------------------------------
+-- 5b. Contact merges (wireframe C-4): a work order records who reported,
+--     approved, quoted, was assigned or added a photo at the time. Those
+--     references stay with the contact as recorded (history), as the updates'
+--     authors do: the P8-0 and M2 rules keep them fixed, and the erasure
+--     blockers already follow merged contacts. Planned maintenance (a
+--     future schedule) still follows the kept contact.
+-- -----------------------------------------------------------------------------
+UPDATE contact_reference_columns SET handling = 'history', reason = 'Repair reporter, as recorded on the work order (fixed once reported, P8-0)'
+ WHERE table_name = 'maintenance_requests' AND column_name = 'reported_by_contact_id';
+UPDATE contact_reference_columns SET handling = 'history', reason = 'Landlord who decided, as recorded with the decision (P8-0, W8-S2)'
+ WHERE table_name = 'maintenance_requests' AND column_name = 'approved_by_contact_id';
+UPDATE contact_reference_columns SET handling = 'history', reason = 'Supplier assigned, as recorded in the assignment trail (M2)'
+ WHERE table_name = 'maintenance_assignments' AND column_name = 'supplier_contact_id';
+UPDATE contact_reference_columns SET handling = 'history', reason = 'Supplier who quoted, as recorded with the quote (P8-0.4)'
+ WHERE table_name = 'maintenance_quotes' AND column_name = 'supplier_contact_id';
+INSERT INTO contact_reference_columns (table_name, column_name, handling, reason) VALUES
+  ('maintenance_request_documents', 'created_by_contact_id', 'history', 'Who added a work order photo, as recorded (W8-S1)');
 
 -- -----------------------------------------------------------------------------
 -- 6. Recharges (W8-S3)

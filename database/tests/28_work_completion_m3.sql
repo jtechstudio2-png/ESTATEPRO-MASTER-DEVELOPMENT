@@ -165,6 +165,14 @@ SELECT test_assert((SELECT status = 'cancelled' AND ended_at IS NOT NULL FROM ma
 SELECT test_assert(NOT ('open_maintenance' = ANY (app.contact_erasure_blockers('c3000000-0000-0000-0000-000000000001'))),
   'a supplier whose jobs were closed or cancelled has no open maintenance holding their erasure');
 
+-- ------------------------------------------------- 5b. contact merges keep the work order's contacts
+INSERT INTO contacts (id, company_id, contact_type, display_name, organisation_name) VALUES
+  ('c3000000-0000-0000-0000-000000000003', 'a0000000-0000-0000-0000-000000000001', 'organisation', 'FixIt Plumbing Ltd', 'FixIt Plumbing Ltd');
+SELECT test_assert((SELECT app.merge_contact_references('c3000000-0000-0000-0000-000000000003', 'c3000000-0000-0000-0000-000000000001') IS NOT NULL),
+  'C-4: a supplier with work orders is merged');
+SELECT test_assert((SELECT count(*) = 2 FROM maintenance_assignments WHERE supplier_contact_id = 'c3000000-0000-0000-0000-000000000001'),
+  'the assignment trail keeps the supplier as recorded');
+
 -- ------------------------------------------------- 7. erasure of captions
 SELECT test_expect_error($$UPDATE maintenance_request_documents SET caption = '[Erased]' WHERE document_id = 'c3d00000-0000-0000-0000-000000000005'$$,
   '42501', 'outside an erasure a caption is not blanked');
