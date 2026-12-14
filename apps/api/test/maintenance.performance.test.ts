@@ -18,8 +18,8 @@ import { settleDatabase } from './support/settle.js';
  * updates and history, the settings, and the writes (report, triage, post an
  * update, cancel).
  * M2 adds per company: 500 suppliers (400 with insurance on file, valid,
- * expiring or lapsed), one active supplier job in ten, 20,000 ended supplier
- * assignments on closed jobs, two quotes per open job (40,000), and a
+ * expiring or lapsed), one active supplier job in ten, a completed supplier
+ * assignment on one closed job in four, two quotes per open job (40,000), and a
  * management agreement with an approval limit on half the properties.
  * Measured (M2): the supplier list and its insurance filter, a job's quotes
  * and assignments, and the writes (assign, reassign to a supplier, add and
