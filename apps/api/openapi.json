@@ -18137,6 +18137,13 @@
             }
           },
           {
+            "name": "filter[breached]",
+            "required": false,
+            "in": "query",
+            "description": "true: the response or resolution was recorded as breached (M4)",
+            "schema": {}
+          },
+          {
             "name": "filter[open]",
             "required": false,
             "in": "query",
@@ -19851,6 +19858,431 @@
         "summary": "Close with the actual cost and who pays; recharge the tenant (rent.manage); make the unit available (property.update)",
         "tags": [
           "Work orders"
+        ]
+      }
+    },
+    "/api/v1/planned-maintenance": {
+      "get": {
+        "operationId": "PlannedMaintenance_list",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "filter[active]",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "true",
+                "false",
+                "all"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "filter[categoryCode]",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "filter[unitId]",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "filter[propertyId]",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "nextDueOn",
+                "-nextDueOn",
+                "title",
+                "-title"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Title",
+            "schema": {}
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlannedMaintenancePageDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Schedules in your offices, next due first; inactive ones hidden unless asked for",
+        "tags": [
+          "Planned maintenance"
+        ]
+      },
+      "post": {
+        "operationId": "PlannedMaintenance_create",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePlannedMaintenanceBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlannedMaintenanceDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Plan recurring work: weekly, monthly or yearly every n from the first due date (P8-D12)",
+        "tags": [
+          "Planned maintenance"
+        ]
+      }
+    },
+    "/api/v1/planned-maintenance/preview": {
+      "get": {
+        "operationId": "PlannedMaintenance_preview",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "frequency",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "weekly",
+                "monthly",
+                "yearly"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "interval",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "startsOn",
+            "required": true,
+            "in": "query",
+            "description": "yyyy-mm-dd",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "propertyId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecurrencePreviewDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The next three due dates of a recurrence from today (PM-2), in the property's time zone when given",
+        "tags": [
+          "Planned maintenance"
+        ]
+      }
+    },
+    "/api/v1/planned-maintenance/{scheduleId}": {
+      "get": {
+        "operationId": "PlannedMaintenance_get",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "scheduleId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlannedMaintenanceDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Planned maintenance"
+        ]
+      },
+      "patch": {
+        "operationId": "PlannedMaintenance_update",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "scheduleId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePlannedMaintenanceBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlannedMaintenanceDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change a schedule; a new recurrence or first due date counts the next due date again from today",
+        "tags": [
+          "Planned maintenance"
+        ]
+      }
+    },
+    "/api/v1/planned-maintenance/{scheduleId}/deactivate": {
+      "post": {
+        "operationId": "PlannedMaintenance_deactivate",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "scheduleId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlannedMaintenanceDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Stop raising work orders (work orders already raised stay)",
+        "tags": [
+          "Planned maintenance"
+        ]
+      }
+    },
+    "/api/v1/planned-maintenance/{scheduleId}/activate": {
+      "post": {
+        "operationId": "PlannedMaintenance_activate",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "scheduleId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlannedMaintenanceDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Raise work orders again, from the next due date on or after today",
+        "tags": [
+          "Planned maintenance"
         ]
       }
     },
@@ -42371,6 +42803,21 @@
           "breached"
         ]
       },
+      "WorkOrderBreachDto": {
+        "type": "object",
+        "properties": {
+          "response": {
+            "type": "boolean"
+          },
+          "resolution": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "response",
+          "resolution"
+        ]
+      },
       "WorkOrderSummaryDto": {
         "type": "object",
         "properties": {
@@ -42467,6 +42914,14 @@
               "null"
             ],
             "description": "The active assignee (member or supplier)"
+          },
+          "slaBreached": {
+            "description": "Response or resolution recorded as breached (P8-D5, M4)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkOrderBreachDto"
+              }
+            ]
           }
         },
         "required": [
@@ -42483,7 +42938,8 @@
           "source",
           "reportedAt",
           "due",
-          "assignee"
+          "assignee",
+          "slaBreached"
         ]
       },
       "WorkOrderPageDto": {
@@ -42963,6 +43419,22 @@
           "status"
         ]
       },
+      "WorkOrderPlannedDto": {
+        "type": "object",
+        "properties": {
+          "schedule": {
+            "$ref": "#/components/schemas/RefLabelDto"
+          },
+          "dueOn": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "schedule",
+          "dueOn"
+        ]
+      },
       "WorkOrderDto": {
         "type": "object",
         "properties": {
@@ -43059,6 +43531,14 @@
               "null"
             ],
             "description": "The active assignee (member or supplier)"
+          },
+          "slaBreached": {
+            "description": "Response or resolution recorded as breached (P8-D5, M4)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkOrderBreachDto"
+              }
+            ]
           },
           "description": {
             "type": "string"
@@ -43332,6 +43812,33 @@
           "canClose": {
             "type": "boolean"
           },
+          "responseBreachedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the response due time passed without a response (M4)"
+          },
+          "resolutionBreachedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the resolution due time passed before completion (M4)"
+          },
+          "planned": {
+            "description": "The planned-maintenance schedule and due date this work order was raised for (W8-S5)",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkOrderPlannedDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "version": {
             "type": "number"
           }
@@ -43351,6 +43858,7 @@
           "reportedAt",
           "due",
           "assignee",
+          "slaBreached",
           "description",
           "accessInstructions",
           "tenantAvailability",
@@ -43394,6 +43902,9 @@
           "canComplete",
           "canReopen",
           "canClose",
+          "responseBreachedAt",
+          "resolutionBreachedAt",
+          "planned",
           "version"
         ]
       },
@@ -44149,6 +44660,291 @@
           "actualCost",
           "costResponsibility"
         ]
+      },
+      "PlannedMaintenanceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "property": {
+            "$ref": "#/components/schemas/RefLabelDto"
+          },
+          "unit": {
+            "description": "Null for the whole property or common areas",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefLabelDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "categoryCode": {
+            "type": "string",
+            "example": "electrical"
+          },
+          "frequency": {
+            "type": "string",
+            "enum": [
+              "weekly",
+              "monthly",
+              "yearly"
+            ]
+          },
+          "interval": {
+            "type": "number",
+            "minimum": 1
+          },
+          "startsOn": {
+            "type": "string",
+            "format": "date",
+            "description": "The first due date; later ones are counted from it (P8-D12)"
+          },
+          "nextDueOn": {
+            "type": "string",
+            "format": "date",
+            "description": "The next due date without a work order yet"
+          },
+          "leadTimeDays": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 365
+          },
+          "raisesOn": {
+            "type": "string",
+            "format": "date",
+            "description": "The day its work order is raised (next due date less the lead time), in the property's time zone"
+          },
+          "upcoming": {
+            "description": "The next three due dates (PM-2 preview)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "priorityCode": {
+            "type": "string",
+            "example": "planned"
+          },
+          "supplier": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefLabelDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "lastWorkOrder": {
+            "description": "The latest work order it raised",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefLabelDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "canManage": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "description",
+          "property",
+          "unit",
+          "categoryCode",
+          "frequency",
+          "interval",
+          "startsOn",
+          "nextDueOn",
+          "leadTimeDays",
+          "raisesOn",
+          "upcoming",
+          "priorityCode",
+          "supplier",
+          "isActive",
+          "lastWorkOrder",
+          "canManage",
+          "version"
+        ]
+      },
+      "PlannedMaintenancePageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlannedMaintenanceDto"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageDto"
+          }
+        },
+        "required": [
+          "data",
+          "page"
+        ]
+      },
+      "RecurrencePreviewDto": {
+        "type": "object",
+        "properties": {
+          "dates": {
+            "description": "The next due dates from today (P8-D12)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "dates"
+        ]
+      },
+      "CreatePlannedMaintenanceBody": {
+        "type": "object",
+        "properties": {
+          "propertyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "unitId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Left out: the whole property or common areas"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Copied to each work order it raises"
+          },
+          "categoryCode": {
+            "type": "string",
+            "example": "electrical"
+          },
+          "frequency": {
+            "type": "string",
+            "enum": [
+              "weekly",
+              "monthly",
+              "yearly"
+            ]
+          },
+          "interval": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 99,
+            "description": "Every n weeks (up to 52), months (99) or years (10)"
+          },
+          "startsOn": {
+            "type": "string",
+            "format": "date",
+            "description": "The first due date, today or later"
+          },
+          "leadTimeDays": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 365,
+            "default": 14
+          },
+          "supplierContactId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Assigned to each work order when their insurance is valid that day (P8-D7)"
+          },
+          "priorityCode": {
+            "type": "string",
+            "example": "planned",
+            "default": "planned"
+          }
+        },
+        "required": [
+          "propertyId",
+          "title",
+          "categoryCode",
+          "frequency",
+          "interval",
+          "startsOn"
+        ]
+      },
+      "UpdatePlannedMaintenanceBody": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 2000
+          },
+          "categoryCode": {
+            "type": "string"
+          },
+          "frequency": {
+            "type": "string",
+            "enum": [
+              "weekly",
+              "monthly",
+              "yearly"
+            ]
+          },
+          "interval": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 99
+          },
+          "startsOn": {
+            "type": "string",
+            "format": "date",
+            "description": "A new first due date: due dates are counted from it again"
+          },
+          "leadTimeDays": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 365
+          },
+          "supplierContactId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "priorityCode": {
+            "type": "string"
+          }
+        }
       },
       "SlaPolicyDto": {
         "type": "object",

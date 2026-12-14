@@ -4670,6 +4670,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/planned-maintenance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Schedules in your offices, next due first; inactive ones hidden unless asked for */
+        get: operations["PlannedMaintenance_list"];
+        put?: never;
+        /** Plan recurring work: weekly, monthly or yearly every n from the first due date (P8-D12) */
+        post: operations["PlannedMaintenance_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/planned-maintenance/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The next three due dates of a recurrence from today (PM-2), in the property's time zone when given */
+        get: operations["PlannedMaintenance_preview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/planned-maintenance/{scheduleId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PlannedMaintenance_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change a schedule; a new recurrence or first due date counts the next due date again from today */
+        patch: operations["PlannedMaintenance_update"];
+        trace?: never;
+    };
+    "/api/v1/planned-maintenance/{scheduleId}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop raising work orders (work orders already raised stay) */
+        post: operations["PlannedMaintenance_deactivate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/planned-maintenance/{scheduleId}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Raise work orders again, from the next due date on or after today */
+        post: operations["PlannedMaintenance_activate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/settings/maintenance": {
         parameters: {
             query?: never;
@@ -10831,6 +10917,10 @@ export interface components {
             /** @description Past due and still open */
             breached: boolean;
         };
+        WorkOrderBreachDto: {
+            response: boolean;
+            resolution: boolean;
+        };
         WorkOrderSummaryDto: {
             /** Format: uuid */
             id: string;
@@ -10860,6 +10950,8 @@ export interface components {
             due: components["schemas"]["WorkOrderDueDto"] | null;
             /** @description The active assignee (member or supplier) */
             assignee: string | null;
+            /** @description Response or resolution recorded as breached (P8-D5, M4) */
+            slaBreached: components["schemas"]["WorkOrderBreachDto"];
         };
         WorkOrderPageDto: {
             data: components["schemas"]["WorkOrderSummaryDto"][];
@@ -10986,6 +11078,11 @@ export interface components {
             /** @enum {string} */
             status: "scheduled" | "posted" | "waived" | "cancelled";
         };
+        WorkOrderPlannedDto: {
+            schedule: components["schemas"]["RefLabelDto"];
+            /** Format: date */
+            dueOn: string;
+        };
         WorkOrderDto: {
             /** Format: uuid */
             id: string;
@@ -11015,6 +11112,8 @@ export interface components {
             due: components["schemas"]["WorkOrderDueDto"] | null;
             /** @description The active assignee (member or supplier) */
             assignee: string | null;
+            /** @description Response or resolution recorded as breached (P8-D5, M4) */
+            slaBreached: components["schemas"]["WorkOrderBreachDto"];
             description: string;
             /** @description Shown to staff and the active assignee only (P8-D10) */
             accessInstructions: string | null;
@@ -11079,6 +11178,18 @@ export interface components {
             canComplete: boolean;
             canReopen: boolean;
             canClose: boolean;
+            /**
+             * Format: date-time
+             * @description When the response due time passed without a response (M4)
+             */
+            responseBreachedAt: string | null;
+            /**
+             * Format: date-time
+             * @description When the resolution due time passed before completion (M4)
+             */
+            resolutionBreachedAt: string | null;
+            /** @description The planned-maintenance schedule and due date this work order was raised for (W8-S5) */
+            planned: components["schemas"]["WorkOrderPlannedDto"] | null;
             version: number;
         };
         TriageWorkOrderBody: {
@@ -11346,6 +11457,106 @@ export interface components {
             recharge?: components["schemas"]["RechargeInput"];
             /** @description Make the unit available again when it is "Under maintenance" for this work order (P8-D14; needs property.update) */
             makeUnitAvailable?: boolean;
+        };
+        PlannedMaintenanceDto: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            description: string | null;
+            property: components["schemas"]["RefLabelDto"];
+            /** @description Null for the whole property or common areas */
+            unit: components["schemas"]["RefLabelDto"] | null;
+            /** @example electrical */
+            categoryCode: string;
+            /** @enum {string} */
+            frequency: "weekly" | "monthly" | "yearly";
+            interval: number;
+            /**
+             * Format: date
+             * @description The first due date; later ones are counted from it (P8-D12)
+             */
+            startsOn: string;
+            /**
+             * Format: date
+             * @description The next due date without a work order yet
+             */
+            nextDueOn: string;
+            leadTimeDays: number;
+            /**
+             * Format: date
+             * @description The day its work order is raised (next due date less the lead time), in the property's time zone
+             */
+            raisesOn: string;
+            /** @description The next three due dates (PM-2 preview) */
+            upcoming: string[];
+            /** @example planned */
+            priorityCode: string;
+            supplier: components["schemas"]["RefLabelDto"] | null;
+            isActive: boolean;
+            /** @description The latest work order it raised */
+            lastWorkOrder: components["schemas"]["RefLabelDto"] | null;
+            canManage: boolean;
+            version: number;
+        };
+        PlannedMaintenancePageDto: {
+            data: components["schemas"]["PlannedMaintenanceDto"][];
+            page: components["schemas"]["PageDto"];
+        };
+        RecurrencePreviewDto: {
+            /** @description The next due dates from today (P8-D12) */
+            dates: string[];
+        };
+        CreatePlannedMaintenanceBody: {
+            /** Format: uuid */
+            propertyId: string;
+            /**
+             * Format: uuid
+             * @description Left out: the whole property or common areas
+             */
+            unitId?: string;
+            title: string;
+            /** @description Copied to each work order it raises */
+            description?: string;
+            /** @example electrical */
+            categoryCode: string;
+            /** @enum {string} */
+            frequency: "weekly" | "monthly" | "yearly";
+            /** @description Every n weeks (up to 52), months (99) or years (10) */
+            interval: number;
+            /**
+             * Format: date
+             * @description The first due date, today or later
+             */
+            startsOn: string;
+            /** @default 14 */
+            leadTimeDays: number;
+            /**
+             * Format: uuid
+             * @description Assigned to each work order when their insurance is valid that day (P8-D7)
+             */
+            supplierContactId?: string;
+            /**
+             * @default planned
+             * @example planned
+             */
+            priorityCode: string;
+        };
+        UpdatePlannedMaintenanceBody: {
+            title?: string;
+            description?: string | null;
+            categoryCode?: string;
+            /** @enum {string} */
+            frequency?: "weekly" | "monthly" | "yearly";
+            interval?: number;
+            /**
+             * Format: date
+             * @description A new first due date: due dates are counted from it again
+             */
+            startsOn?: string;
+            leadTimeDays?: number;
+            /** Format: uuid */
+            supplierContactId?: string | null;
+            priorityCode?: string;
         };
         SlaPolicyDto: {
             /** @example urgent */
@@ -12235,6 +12446,7 @@ export type ContactRentBalanceDto = components['schemas']['ContactRentBalanceDto
 export type ContactRentBalancesDto = components['schemas']['ContactRentBalancesDto'];
 export type WorkOrderPriorityDto = components['schemas']['WorkOrderPriorityDto'];
 export type WorkOrderDueDto = components['schemas']['WorkOrderDueDto'];
+export type WorkOrderBreachDto = components['schemas']['WorkOrderBreachDto'];
 export type WorkOrderSummaryDto = components['schemas']['WorkOrderSummaryDto'];
 export type WorkOrderPageDto = components['schemas']['WorkOrderPageDto'];
 export type ReportedByInput = components['schemas']['ReportedByInput'];
@@ -12246,6 +12458,7 @@ export type InsuranceOverrideDto = components['schemas']['InsuranceOverrideDto']
 export type WorkOrderAssignmentDto = components['schemas']['WorkOrderAssignmentDto'];
 export type WorkOrderCostSummaryDto = components['schemas']['WorkOrderCostSummaryDto'];
 export type WorkOrderRechargeDto = components['schemas']['WorkOrderRechargeDto'];
+export type WorkOrderPlannedDto = components['schemas']['WorkOrderPlannedDto'];
 export type WorkOrderDto = components['schemas']['WorkOrderDto'];
 export type TriageWorkOrderBody = components['schemas']['TriageWorkOrderBody'];
 export type CancelWorkOrderBody = components['schemas']['CancelWorkOrderBody'];
@@ -12272,6 +12485,11 @@ export type AddPhotoBody = components['schemas']['AddPhotoBody'];
 export type CompleteWorkOrderBody = components['schemas']['CompleteWorkOrderBody'];
 export type RechargeInput = components['schemas']['RechargeInput'];
 export type CloseWorkOrderBody = components['schemas']['CloseWorkOrderBody'];
+export type PlannedMaintenanceDto = components['schemas']['PlannedMaintenanceDto'];
+export type PlannedMaintenancePageDto = components['schemas']['PlannedMaintenancePageDto'];
+export type RecurrencePreviewDto = components['schemas']['RecurrencePreviewDto'];
+export type CreatePlannedMaintenanceBody = components['schemas']['CreatePlannedMaintenanceBody'];
+export type UpdatePlannedMaintenanceBody = components['schemas']['UpdatePlannedMaintenanceBody'];
 export type SlaPolicyDto = components['schemas']['SlaPolicyDto'];
 export type DayHoursDto = components['schemas']['DayHoursDto'];
 export type WeekHoursDto = components['schemas']['WeekHoursDto'];
@@ -20487,6 +20705,8 @@ export interface operations {
     WorkOrders_list: {
         parameters: {
             query?: {
+                /** @description true: the response or resolution was recorded as breached (M4) */
+                "filter[breached]"?: unknown;
                 /** @description true: not closed or cancelled; false: closed or cancelled */
                 "filter[open]"?: unknown;
                 "filter[officeId]"?: unknown;
@@ -21271,6 +21491,188 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorkOrderDto"];
+                };
+            };
+        };
+    };
+    PlannedMaintenance_list: {
+        parameters: {
+            query?: {
+                "filter[active]"?: "true" | "false" | "all";
+                "filter[categoryCode]"?: unknown;
+                "filter[unitId]"?: unknown;
+                "filter[propertyId]"?: unknown;
+                sort?: "nextDueOn" | "-nextDueOn" | "title" | "-title";
+                /** @description Title */
+                q?: unknown;
+                cursor?: unknown;
+                limit?: unknown;
+            };
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlannedMaintenancePageDto"];
+                };
+            };
+        };
+    };
+    PlannedMaintenance_create: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePlannedMaintenanceBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlannedMaintenanceDto"];
+                };
+            };
+        };
+    };
+    PlannedMaintenance_preview: {
+        parameters: {
+            query: {
+                frequency: "weekly" | "monthly" | "yearly";
+                interval: string;
+                /** @description yyyy-mm-dd */
+                startsOn: string;
+                propertyId?: string;
+            };
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurrencePreviewDto"];
+                };
+            };
+        };
+    };
+    PlannedMaintenance_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                scheduleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlannedMaintenanceDto"];
+                };
+            };
+        };
+    };
+    PlannedMaintenance_update: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                scheduleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePlannedMaintenanceBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlannedMaintenanceDto"];
+                };
+            };
+        };
+    };
+    PlannedMaintenance_deactivate: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                scheduleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlannedMaintenanceDto"];
+                };
+            };
+        };
+    };
+    PlannedMaintenance_activate: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                scheduleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlannedMaintenanceDto"];
                 };
             };
         };

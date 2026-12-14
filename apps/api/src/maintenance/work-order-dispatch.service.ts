@@ -543,7 +543,7 @@ async function quoteRows(tx: Tx, id: string): Promise<QuoteDto[]> {
 }
 
 /** Insurance on file per supplier: the latest expiry of a clean, current insurance document linked to the contact. */
-async function insuranceOf(tx: Tx, contactIds: readonly string[], today: string): Promise<Map<string, SupplierInsuranceDto>> {
+export async function insuranceOf(tx: Tx, contactIds: readonly string[], today: string): Promise<Map<string, SupplierInsuranceDto>> {
   const out = new Map<string, SupplierInsuranceDto>();
   if (contactIds.length === 0) return out;
   const rows = await tx
@@ -568,7 +568,7 @@ async function insuranceOf(tx: Tx, contactIds: readonly string[], today: string)
   return out;
 }
 
-async function supplierRow(tx: Tx, contactId: string): Promise<{ id: string; name: string } | undefined> {
+export async function supplierRow(tx: Tx, contactId: string): Promise<{ id: string; name: string } | undefined> {
   const row = await tx
     .selectFrom('contacts as c')
     .select(['c.id', 'c.displayName as name'])

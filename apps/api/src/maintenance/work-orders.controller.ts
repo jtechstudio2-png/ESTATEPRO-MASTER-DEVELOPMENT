@@ -40,6 +40,7 @@ const FILTERS: FilterSpec = {
   leaseId: { type: 'uuid', multi: true },
   officeId: { type: 'uuid', multi: true },
   open: { type: 'boolean' },
+  breached: { type: 'boolean' },
 };
 
 /** Work orders, M1: report, list, record, triage, cancel, updates and history (Phase 8; MNT-01 to MNT-03; MR-1 to MR-4, MR-8). */
@@ -69,6 +70,7 @@ export class WorkOrdersController {
   @ApiQuery({ name: 'filter[leaseId]', required: false })
   @ApiQuery({ name: 'filter[officeId]', required: false })
   @ApiQuery({ name: 'filter[open]', required: false, description: 'true: not closed or cancelled; false: closed or cancelled' })
+  @ApiQuery({ name: 'filter[breached]', required: false, description: 'true: the response or resolution was recorded as breached (M4)' })
   @ApiOkResponse({ type: WorkOrderPageDto })
   async list(@Tenant() ctx: TenantContext, @Query() query: ListQueryInput): Promise<WorkOrderPageDto> {
     const parsed = parseListQuery<WorkOrderSortField>(query, SORT, FILTERS);

@@ -23,6 +23,7 @@ import {
 
 import { MoneyDto, MoneyInput } from '../common/money.js';
 import { RefLabelDto } from '../contacts/dto.js';
+import { FREQUENCIES, type Frequency } from './recurrence.js';
 import { PageDto } from '../properties/dto.js';
 
 export const WORK_ORDER_STATUSES = ['reported', 'assigned', 'awaiting_approval', 'in_progress', 'on_hold', 'completed', 'closed', 'cancelled'] as const;
@@ -116,6 +117,16 @@ export class WorkOrderRechargeDto {
 
 // ----------------------------------------------------------------- reading (MR-1, MR-3)
 
+export class WorkOrderPlannedDto {
+  @ApiProperty({ type: RefLabelDto }) schedule!: RefLabelDto;
+  @ApiProperty({ format: 'date' }) dueOn!: string;
+}
+
+export class WorkOrderBreachDto {
+  @ApiProperty() response!: boolean;
+  @ApiProperty() resolution!: boolean;
+}
+
 export class WorkOrderSummaryDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ example: 'WO-2026-000044' }) reference!: string;
@@ -131,6 +142,7 @@ export class WorkOrderSummaryDto {
   @ApiProperty({ format: 'date-time' }) reportedAt!: string;
   @ApiProperty({ type: WorkOrderDueDto, nullable: true, description: 'The running SLA clock; null until triaged and once completed, closed or cancelled' }) due!: WorkOrderDueDto | null;
   @ApiProperty({ type: String, nullable: true, description: 'The active assignee (member or supplier)' }) assignee!: string | null;
+  @ApiProperty({ type: () => WorkOrderBreachDto, description: 'Response or resolution recorded as breached (P8-D5, M4)' }) slaBreached!: WorkOrderBreachDto;
 }
 
 export class WorkOrderPageDto {
@@ -188,6 +200,9 @@ export class WorkOrderDto extends WorkOrderSummaryDto {
   @ApiProperty() canComplete!: boolean;
   @ApiProperty() canReopen!: boolean;
   @ApiProperty() canClose!: boolean;
+  @ApiProperty({ type: String, nullable: true, format: 'date-time', description: 'When the response due time passed without a response (M4)' }) responseBreachedAt!: string | null;
+  @ApiProperty({ type: String, nullable: true, format: 'date-time', description: 'When the resolution due time passed before completion (M4)' }) resolutionBreachedAt!: string | null;
+  @ApiProperty({ type: () => WorkOrderPlannedDto, nullable: true, description: 'The planned-maintenance schedule and due date this work order was raised for (W8-S5)' }) planned!: WorkOrderPlannedDto | null;
   @ApiProperty() version!: number;
 }
 
@@ -454,4 +469,63 @@ export class CloseWorkOrderBody {
   @ApiProperty({ enum: COST_RESPONSIBILITIES }) @IsIn(COST_RESPONSIBILITIES) costResponsibility!: (typeof COST_RESPONSIBILITIES)[number];
   @ApiPropertyOptional({ type: RechargeInput, description: 'The tenant pays: a repair recharge on the lease (needs rent.manage)' }) @IsOptional() @ValidateNested() @Type(() => RechargeInput) recharge?: RechargeInput;
   @ApiPropertyOptional({ description: 'Make the unit available again when it is "Under maintenance" for this work order (P8-D14; needs property.update)' }) @IsOptional() @IsBoolean() makeUnitAvailable?: boolean;
+}
+
+// ----------------------------------------------------------------- M4: planned maintenance (PM-1, PM-2; MNT-08)
+
+export class PlannedMaintenanceDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty() title!: string;
+  @ApiProperty({ type: String, nullable: true }) description!: string | null;
+  @ApiProperty({ type: RefLabelDto }) property!: RefLabelDto;
+  @ApiProperty({ type: RefLabelDto, nullable: true, description: 'Null for the whole property or common areas' }) unit!: RefLabelDto | null;
+  @ApiProperty({ example: 'electrical' }) categoryCode!: string;
+  @ApiProperty({ enum: FREQUENCIES }) frequency!: Frequency;
+  @ApiProperty({ minimum: 1 }) interval!: number;
+  @ApiProperty({ format: 'date', description: 'The first due date; later ones are counted from it (P8-D12)' }) startsOn!: string;
+  @ApiProperty({ format: 'date', description: 'The next due date without a work order yet' }) nextDueOn!: string;
+  @ApiProperty({ minimum: 0, maximum: 365 }) leadTimeDays!: number;
+  @ApiProperty({ format: 'date', description: 'The day its work order is raised (next due date less the lead time), in the property\'s time zone' }) raisesOn!: string;
+  @ApiProperty({ type: [String], description: 'The next three due dates (PM-2 preview)' }) upcoming!: string[];
+  @ApiProperty({ example: 'planned' }) priorityCode!: string;
+  @ApiProperty({ type: RefLabelDto, nullable: true }) supplier!: RefLabelDto | null;
+  @ApiProperty() isActive!: boolean;
+  @ApiProperty({ type: RefLabelDto, nullable: true, description: 'The latest work order it raised' }) lastWorkOrder!: RefLabelDto | null;
+  @ApiProperty() canManage!: boolean;
+  @ApiProperty() version!: number;
+}
+
+export class PlannedMaintenancePageDto {
+  @ApiProperty({ type: [PlannedMaintenanceDto] }) data!: PlannedMaintenanceDto[];
+  @ApiProperty({ type: PageDto }) page!: PageDto;
+}
+
+export class RecurrencePreviewDto {
+  @ApiProperty({ type: [String], description: 'The next due dates from today (P8-D12)' }) dates!: string[];
+}
+
+export class CreatePlannedMaintenanceBody {
+  @ApiProperty({ format: 'uuid' }) @IsUUID() propertyId!: string;
+  @ApiPropertyOptional({ format: 'uuid', description: 'Left out: the whole property or common areas' }) @IsOptional() @IsUUID() unitId?: string;
+  @ApiProperty({ maxLength: 200 }) @Transform(trim) @IsString() @MinLength(1) @MaxLength(200) title!: string;
+  @ApiPropertyOptional({ maxLength: 2000, description: 'Copied to each work order it raises' }) @IsOptional() @Transform(trim) @IsString() @MinLength(1) @MaxLength(2000) description?: string;
+  @ApiProperty({ example: 'electrical' }) @Transform(trim) @IsString() @MinLength(1) @MaxLength(50) categoryCode!: string;
+  @ApiProperty({ enum: FREQUENCIES }) @IsIn(FREQUENCIES) frequency!: Frequency;
+  @ApiProperty({ minimum: 1, maximum: 99, description: 'Every n weeks (up to 52), months (99) or years (10)' }) @IsInt() @Min(1) @Max(99) interval!: number;
+  @ApiProperty({ format: 'date', description: 'The first due date, today or later' }) @Matches(DATE) startsOn!: string;
+  @ApiPropertyOptional({ minimum: 0, maximum: 365, default: 14 }) @IsOptional() @IsInt() @Min(0) @Max(365) leadTimeDays?: number;
+  @ApiPropertyOptional({ format: 'uuid', description: 'Assigned to each work order when their insurance is valid that day (P8-D7)' }) @IsOptional() @IsUUID() supplierContactId?: string;
+  @ApiPropertyOptional({ example: 'planned', default: 'planned' }) @IsOptional() @IsString() @MaxLength(50) priorityCode?: string;
+}
+
+export class UpdatePlannedMaintenanceBody {
+  @ApiPropertyOptional({ maxLength: 200 }) @IsOptional() @Transform(trim) @IsString() @MinLength(1) @MaxLength(200) title?: string;
+  @ApiPropertyOptional({ type: String, nullable: true, maxLength: 2000 }) @IsOptional() @ValidateIf(notNull) @Transform(trim) @IsString() @MinLength(1) @MaxLength(2000) description?: string | null;
+  @ApiPropertyOptional() @IsOptional() @Transform(trim) @IsString() @MinLength(1) @MaxLength(50) categoryCode?: string;
+  @ApiPropertyOptional({ enum: FREQUENCIES }) @IsOptional() @IsIn(FREQUENCIES) frequency?: Frequency;
+  @ApiPropertyOptional({ minimum: 1, maximum: 99 }) @IsOptional() @IsInt() @Min(1) @Max(99) interval?: number;
+  @ApiPropertyOptional({ format: 'date', description: 'A new first due date: due dates are counted from it again' }) @IsOptional() @Matches(DATE) startsOn?: string;
+  @ApiPropertyOptional({ minimum: 0, maximum: 365 }) @IsOptional() @IsInt() @Min(0) @Max(365) leadTimeDays?: number;
+  @ApiPropertyOptional({ type: String, nullable: true, format: 'uuid' }) @IsOptional() @ValidateIf(notNull) @IsUUID() supplierContactId?: string | null;
+  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(50) priorityCode?: string;
 }

@@ -1613,6 +1613,10 @@ export interface MaintenanceRequests {
   leaseId: string | null;
   onHoldReason: string | null;
   permissionToEnter: boolean | null;
+  /**
+   * The due date of the planned-maintenance schedule this work order was raised for; one work order per schedule and due date (W8-S5)
+   */
+  plannedDueOn: string | null;
   plannedMaintenanceId: string | null;
   priorityCode: string | null;
   propertyId: string;
@@ -1624,7 +1628,15 @@ export interface MaintenanceRequests {
   reportedAt: Generated<Timestamp>;
   reportedByContactId: string | null;
   reportedByMembershipId: string | null;
+  /**
+   * When the resolution due time passed before completion (the due time); recorded once (M4, P8-D5)
+   */
+  resolutionBreachedAt: Timestamp | null;
   resolutionDueAt: Timestamp | null;
+  /**
+   * When the response due time passed without a response (the due time); recorded once (M4, P8-D5)
+   */
+  responseBreachedAt: Timestamp | null;
   responseDueAt: Timestamp | null;
   slaPolicyId: string | null;
   source: string;
@@ -2072,13 +2084,29 @@ export interface PlannedMaintenance {
   categoryCode: string;
   companyId: string;
   createdAt: Generated<Timestamp>;
+  createdBy: string | null;
+  description: string | null;
   id: Generated<string>;
   isActive: Generated<boolean>;
   leadTimeDays: Generated<number>;
+  /**
+   * The next due date without a work order yet; the daily job raises it lead_time_days before (M4)
+   */
   nextDueOn: string;
+  /**
+   * The priority of the work orders it raises; the SLA policy in force on the day is used (P8-D5)
+   */
+  priorityCode: Generated<string>;
   propertyId: string;
+  /**
+   * P8-D12: the RFC 5545 subset FREQ=WEEKLY|MONTHLY|YEARLY;INTERVAL=n, counted from starts_on in the property's time zone (a monthly date past the month's end falls on its last day)
+   */
   recurrenceRule: string;
   slaPolicyId: string | null;
+  /**
+   * The first due date; later ones are counted from it (M4)
+   */
+  startsOn: string;
   supplierContactId: string | null;
   title: string;
   unitId: string | null;

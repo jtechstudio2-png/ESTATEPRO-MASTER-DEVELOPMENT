@@ -2,6 +2,7 @@ import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 
 import { createKysely, type Db } from '../src/database/database.module.js';
+import { createWorker } from '../src/worker/create-worker.js';
 import { createTestApp, type TestApp } from './support/app.js';
 import { Fixtures } from './support/fixtures.js';
 import { settleDatabase } from './support/settle.js';
@@ -29,6 +30,11 @@ import { settleDatabase } from './support/settle.js';
  * job's work logs and photos, and the writes on a let unit (start, hold,
  * resume, record work, add a photo, complete, reopen, complete again, close
  * with the tenant's recharge).
+ * M4 adds per company: a planned-maintenance schedule on every property
+ * (2,000), all due to raise their work order. Measured (M4): the schedule list
+ * and a schedule in the API set; and, apart, the daily planned-maintenance
+ * job (2,000 work orders raised, then an idempotent re-run) and the SLA-breach
+ * job over the open work orders, each within 60 s (readiness §10).
  */
 const PROPERTIES = 2_000;
 const UNITS_PER_PROPERTY = 10;
@@ -36,6 +42,7 @@ const ORDERS = 100_000;
 const OPEN = 20_000;
 const TARGET_P95_MS = 1_000;
 const SUPPLIERS = 500;
+const JOB_BUDGET_MS = 60_000;
 
 async function seed(admin: Db, companyId: string, officeId: string, ownerMembership: string, techMembership: string, prefix: string): Promise<void> {
   const type = await admin.selectFrom('propertyTypes').select('id').where('code', '=', 'apartment_building').where('companyId', 'is', null).executeTakeFirstOrThrow();
@@ -192,6 +199,13 @@ async function seed(admin: Db, companyId: string, officeId: string, ownerMembers
               select ${companyId}::uuid, document_id, 'maintenance_request', request_id from p returning document_id)
       insert into maintenance_request_documents (company_id, request_id, document_id, stage, caption, created_by)
       select ${companyId}::uuid, request_id, document_id, 'before', 'As found', ${ownerMembership}::uuid from p`.execute(tx);
+
+    // M4: a schedule per property, every three months, all within their lead time today.
+    await sql`
+      insert into planned_maintenance (company_id, property_id, title, category_code, recurrence_rule, starts_on, next_due_on, lead_time_days, priority_code, created_by)
+      select ${companyId}::uuid, p.id, 'Service ' || p.reference, 'electrical', 'FREQ=MONTHLY;INTERVAL=3',
+             current_date + (substr(p.reference, length(${prefix}) + 3)::int % 7), current_date + (substr(p.reference, length(${prefix}) + 3)::int % 7), 14, 'planned', ${ownerMembership}::uuid
+        from properties p where p.company_id = ${companyId}::uuid and p.reference like ${prefix + 'P-%'}`.execute(tx);
   });
 }
 
@@ -226,7 +240,7 @@ describe('maintenance performance (100,000 work orders)', () => {
       await seed(admin, second.companyId, second.officeId, second.ownerMembershipId, tech2.membershipId, 'M1B');
       await sql`vacuum (analyze) properties, units, maintenance_requests, maintenance_status_history, maintenance_updates, maintenance_assignments,
                 maintenance_quotes, contacts, contact_relationships, documents, document_versions, document_links, management_agreements,
-                maintenance_work_logs, maintenance_request_documents`.execute(admin);
+                maintenance_work_logs, maintenance_request_documents, planned_maintenance`.execute(admin);
       await settleDatabase(admin);
     } finally {
       await admin.destroy();
@@ -323,6 +337,11 @@ describe('maintenance performance (100,000 work orders)', () => {
       expect(logs.body).toHaveLength(1);
       const photos = await time('photos pm', () => http('pm').get(`/api/v1/work-orders/${row.id}/photos`));
       expect(photos.body).toHaveLength(1);
+      // M4 reads
+      const planned = await time('planned pm', () => http('pm').get('/api/v1/planned-maintenance?limit=50'));
+      expect(planned.body.data).toHaveLength(50);
+      await time('planned-one pm', () => http('pm').get(`/api/v1/planned-maintenance/${planned.body.data[run].id}`));
+      await time('breached pm', () => http('pm').get('/api/v1/work-orders?limit=50&filter[breached]=false&filter[open]=true'));
     }
     // Writes: report, triage (business hours with working hours set), post an update, cancel.
     await t.http
@@ -423,5 +442,32 @@ describe('maintenance performance (100,000 work orders)', () => {
         `median ${sorted[Math.floor(sorted.length / 2)]!.toFixed(0)} ms, p95 ${p95.toFixed(0)} ms, slowest ${slowest.ms.toFixed(0)} ms (${slowest.label}); max by kind: ${kinds}`,
     );
     expect(p95).toBeLessThan(TARGET_P95_MS);
+  }, 900_000);
+
+  it(`runs the daily planned-maintenance and SLA-breach jobs within ${JOB_BUDGET_MS / 1000} s for a company of that size`, async () => {
+    const { worker, close } = createWorker(t.config, { info: () => undefined, warn: () => undefined, error: () => undefined }, { scheduleEveryMs: 0, jobTypes: [] });
+    try {
+      let started = performance.now();
+      const planned = await worker.runPlannedMaintenance(company.companyId);
+      const plannedMs = performance.now() - started;
+      expect(planned).toEqual({ schedules: 2_000, raised: 2_000 });
+      started = performance.now();
+      const again = await worker.runPlannedMaintenance(company.companyId);
+      const againMs = performance.now() - started;
+      expect(again).toEqual({ schedules: 0, raised: 0 });
+      started = performance.now();
+      const breaches = await worker.runSlaBreaches(company.companyId);
+      const breachMs = performance.now() - started;
+      expect(breaches.flagged).toBeGreaterThan(10_000);
+      const flagged = await sql<{ n: number }>`select count(*)::int as n from maintenance_requests where company_id = ${company.companyId}::uuid and (response_breached_at is not null or resolution_breached_at is not null)`.execute(fx.db);
+      console.info(
+        `maintenance jobs: planned ${planned.raised} work orders from ${planned.schedules} schedules in ${(plannedMs / 1000).toFixed(1)} s (re-run ${(againMs / 1000).toFixed(1)} s); ` +
+          `SLA breaches ${breaches.flagged} recorded in ${(breachMs / 1000).toFixed(1)} s (${flagged.rows[0]!.n} work orders flagged)`,
+      );
+      expect(plannedMs).toBeLessThan(JOB_BUDGET_MS);
+      expect(breachMs).toBeLessThan(JOB_BUDGET_MS);
+    } finally {
+      await close();
+    }
   }, 900_000);
 });

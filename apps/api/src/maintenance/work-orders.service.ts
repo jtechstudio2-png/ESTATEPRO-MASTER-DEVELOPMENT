@@ -77,6 +77,9 @@ export class WorkOrdersService {
       const values = f[filter];
       if (Array.isArray(values)) qb = qb.where(col, 'in', values);
     }
+    // M4: work orders whose response or resolution was recorded as breached (P8-D5).
+    if (f['breached'] === true || f['breached'] === 'true') qb = qb.where((eb) => eb.or([eb('r.responseBreachedAt', 'is not', null), eb('r.resolutionBreachedAt', 'is not', null)]));
+    if (f['breached'] === false || f['breached'] === 'false') qb = qb.where('r.responseBreachedAt', 'is', null).where('r.resolutionBreachedAt', 'is', null);
     if (f['open'] === true || f['open'] === 'true') qb = qb.where('r.status', 'in', [...OPEN]);
     if (f['open'] === false || f['open'] === 'false') qb = qb.where('r.status', 'in', ['closed', 'cancelled']);
     const queues = f['queue'];
@@ -177,7 +180,9 @@ export class WorkOrdersService {
       .selectFrom('maintenanceRequests as r')
       .leftJoin('documents as inv', 'inv.id', 'r.supplierInvoiceDocumentId')
       .leftJoin('rentCharges as rc', (join) => join.onRef('rc.maintenanceRequestId', '=', 'r.id'))
+      .leftJoin('plannedMaintenance as pm', 'pm.id', 'r.plannedMaintenanceId')
       .select([
+        'r.responseBreachedAt', 'r.resolutionBreachedAt', 'r.plannedMaintenanceId', 'pm.title as plannedTitle', sql<string | null>`r.planned_due_on::text`.as('plannedDueOn'),
         'r.completionNote', 'r.supplierInvoiceDocumentId', 'inv.title as invoiceTitle', 'r.reopenReason', 'r.tenantConfirmedAt', 'r.costResponsibility', 'r.actualCost', 'r.currencyCode',
         'rc.id as rechargeId', 'rc.amount as rechargeAmount', 'rc.currencyCode as rechargeCurrency', 'rc.status as rechargeStatus',
       ])
@@ -245,6 +250,9 @@ export class WorkOrdersService {
       canComplete: row.status === 'in_progress' && update,
       canReopen: row.status === 'completed' && closer,
       canClose: row.status === 'completed' && closer,
+      responseBreachedAt: work.responseBreachedAt?.toISOString() ?? null,
+      resolutionBreachedAt: work.resolutionBreachedAt?.toISOString() ?? null,
+      planned: work.plannedMaintenanceId && work.plannedDueOn ? { schedule: { id: work.plannedMaintenanceId, name: work.plannedTitle ?? '' }, dueOn: work.plannedDueOn } : null,
       version: row.version,
     };
   }
@@ -502,20 +510,7 @@ export class WorkOrdersService {
 
   /** SLA due times from a start (P8-D5, P8-D6): the office's working hours and company closures, in the property's time zone. */
   async dueTimes(tx: Tx, propertyId: string, start: Date, policy: { responseMinutes: number; resolutionMinutes: number; businessHoursOnly: boolean }): Promise<{ response: Date; resolution: Date }> {
-    const property = await tx.selectFrom('properties').select(['officeId', 'timezone']).where('id', '=', propertyId).executeTakeFirstOrThrow();
-    const hours = policy.businessHoursOnly ? await officeHours(tx, property.officeId) : null;
-    const closed = hours
-      ? (await tx
-          .selectFrom('companyHolidays')
-          .select(sql<string>`holiday_date::text`.as('day'))
-          .where((eb) => eb.or([eb('officeId', 'is', null), eb('officeId', '=', property.officeId)]))
-          .where(sql<boolean>`holiday_date >= (${start}::timestamptz at time zone ${property.timezone})::date`)
-          .execute()).map((row) => row.day)
-      : [];
-    const { rows } = await sql<{ response: Date; resolution: Date }>`
-      select app.maintenance_due_at(${start}::timestamptz, ${policy.responseMinutes}::int, ${policy.businessHoursOnly}, ${property.timezone}, ${hours ? JSON.stringify(hours) : null}::jsonb, ${closed}::date[]) as response,
-             app.maintenance_due_at(${start}::timestamptz, ${policy.resolutionMinutes}::int, ${policy.businessHoursOnly}, ${property.timezone}, ${hours ? JSON.stringify(hours) : null}::jsonb, ${closed}::date[]) as resolution`.execute(tx);
-    return rows[0]!;
+    return computeDueTimes(tx, propertyId, start, policy);
   }
 
   private mayPostUpdate(ctx: TenantContext, access: WorkOrderAccessRow): boolean {
@@ -566,6 +561,8 @@ function summaryQuery(tx: Tx) {
       'r.responseDueAt as summaryResponseDue',
       'r.resolutionDueAt as summaryResolutionDue',
       'r.firstRespondedAt',
+      'r.responseBreachedAt',
+      'r.resolutionBreachedAt',
     ]);
 }
 
@@ -590,6 +587,7 @@ function toSummary(row: SummaryRow, assignee: string | null): WorkOrderSummaryDt
     reportedAt: row.reportedAt.toISOString(),
     due: running && at ? { kind, at: at.toISOString(), breached: at.getTime() < Date.now() } : null,
     assignee,
+    slaBreached: { response: row.responseBreachedAt !== null, resolution: row.resolutionBreachedAt !== null },
   };
 }
 
@@ -610,4 +608,22 @@ async function assigneeNames(tx: Tx, ids: readonly string[]): Promise<Map<string
 
 function emptyToNull(value: string | null | undefined): string | null {
   return value === undefined || value === null || value === '' ? null : value;
+}
+
+/** SLA due times from a start (P8-D5, P8-D6): the office's working hours and company closures, in the property's time zone. */
+export async function computeDueTimes(tx: Tx, propertyId: string, start: Date, policy: { responseMinutes: number; resolutionMinutes: number; businessHoursOnly: boolean }): Promise<{ response: Date; resolution: Date }> {
+  const property = await tx.selectFrom('properties').select(['officeId', 'timezone']).where('id', '=', propertyId).executeTakeFirstOrThrow();
+  const hours = policy.businessHoursOnly ? await officeHours(tx, property.officeId) : null;
+  const closed = hours
+    ? (await tx
+        .selectFrom('companyHolidays')
+        .select(sql<string>`holiday_date::text`.as('day'))
+        .where((eb) => eb.or([eb('officeId', 'is', null), eb('officeId', '=', property.officeId)]))
+        .where(sql<boolean>`holiday_date >= (${start}::timestamptz at time zone ${property.timezone})::date`)
+        .execute()).map((row) => row.day)
+    : [];
+  const { rows } = await sql<{ response: Date; resolution: Date }>`
+    select app.maintenance_due_at(${start}::timestamptz, ${policy.responseMinutes}::int, ${policy.businessHoursOnly}, ${property.timezone}, ${hours ? JSON.stringify(hours) : null}::jsonb, ${closed}::date[]) as response,
+           app.maintenance_due_at(${start}::timestamptz, ${policy.resolutionMinutes}::int, ${policy.businessHoursOnly}, ${property.timezone}, ${hours ? JSON.stringify(hours) : null}::jsonb, ${closed}::date[]) as resolution`.execute(tx);
+  return rows[0]!;
 }
