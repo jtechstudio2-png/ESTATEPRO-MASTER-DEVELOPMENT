@@ -3,6 +3,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { TENANT_NOT_FIXED } from '../src/maintenance/portal-repairs.service.js';
+import { STORAGE, type StoragePort } from '../src/media/storage.js';
 import { createTestApp, type TestApp } from './support/app.js';
 import { Fixtures } from './support/fixtures.js';
 
@@ -422,8 +423,10 @@ describe('M5: portal repairs, landlord approvals and technician jobs', () => {
       const sha256 = createHash('sha256').update(file).digest('hex');
       const ticket = (await as('abena').post(`/api/v1/portal/tenant/repairs/${repair.id}/photo-uploads`, { fileName: 'tile.png', contentType: 'image/png', size: file.length, sha256 }).expect(201)).body;
       expect((await as('abena').post(`/api/v1/portal/tenant/repairs/${repair.id}/photo-uploads/${ticket.id}/confirm`, {})).status).toBe(422);
-      await fetch(ticket.uploadUrl, { method: 'PUT', headers: { 'Content-Type': 'image/png' }, body: Buffer.concat([file, Buffer.from('x')]) });
-      // The wrong size cancels the upload (a ProblemError returned so the cancellation is kept).
+      // A stored object of another size (the signed URL binds the length, so it is written past it) cancels the upload:
+      // the ProblemError is returned, so the cancellation is kept.
+      const session = await fx.db.selectFrom('documentUploadSessions').select('storageKey').where('id', '=', ticket.id).executeTakeFirstOrThrow();
+      await t.app.get<StoragePort>(STORAGE).write(session.storageKey, Buffer.concat([file, Buffer.from('x')]), 'image/png');
       expect((await as('abena').post(`/api/v1/portal/tenant/repairs/${repair.id}/photo-uploads/${ticket.id}/confirm`, {})).status).toBe(422);
       expect((await fx.db.selectFrom('documentUploadSessions').select('status').where('id', '=', ticket.id).executeTakeFirstOrThrow()).status).toBe('cancelled');
       const again = (await as('abena').post(`/api/v1/portal/tenant/repairs/${repair.id}/photo-uploads`, { fileName: 'tile.png', contentType: 'image/png', size: file.length, sha256 }).expect(201)).body;
