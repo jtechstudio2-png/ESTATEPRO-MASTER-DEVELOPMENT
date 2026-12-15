@@ -69,6 +69,12 @@ export async function emergencyCategories(tx: Tx): Promise<string[]> {
   return Array.isArray(value) ? (value as string[]) : [];
 }
 
+/** The company's emergency guidance text (P8-D15), shown when a problem is reported; null when not set. */
+export async function emergencyGuidance(tx: Tx): Promise<string | null> {
+  const value = await setting<unknown>(tx, EMERGENCY_GUIDANCE_KEY);
+  return typeof value === 'string' && value.length > 0 ? value : null;
+}
+
 /** Categories whose completion needs an "after" photo (P8-D16). */
 export async function photoRequiredCategories(tx: Tx): Promise<string[]> {
   const value = await setting<unknown>(tx, PHOTO_CATEGORIES_KEY);

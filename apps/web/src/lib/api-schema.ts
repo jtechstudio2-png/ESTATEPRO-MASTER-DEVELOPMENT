@@ -4756,6 +4756,293 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/portal/tenant/repairs/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Where the tenant may report a problem (running tenancies), the categories and the emergency guidance */
+        get: operations["PortalRepairs_tenantOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/tenant/repairs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Repairs on the contact's tenancies and those they reported, newest first */
+        get: operations["PortalRepairs_tenantList"];
+        put?: never;
+        /** Report a problem on a running tenancy (§7.3 step 1) */
+        post: operations["PortalRepairs_tenantReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/tenant/repairs/{workOrderId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A repair: status, visit, updates for tenants, photos; no costs, quotes or internal notes (P8-D10) */
+        get: operations["PortalRepairs_tenantGet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/tenant/repairs/{workOrderId}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PortalRepairs_tenantMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/tenant/repairs/{workOrderId}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** "It's fixed", or "Not fixed" with what is still wrong (reopens the work, P8-D4) */
+        post: operations["PortalRepairs_tenantConfirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/tenant/repairs/{workOrderId}/photo-uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start a photo upload (JPEG or PNG) for the repair: upload to the signed URL, then confirm */
+        post: operations["PortalRepairs_tenantStartPhoto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/tenant/repairs/{workOrderId}/photo-uploads/{uploadId}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm the uploaded photo: added to the repair, scanned before others see it */
+        post: operations["PortalRepairs_tenantConfirmPhoto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/landlord/repairs/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The properties and units the landlord owns or manages, the categories and the emergency guidance */
+        get: operations["PortalRepairs_landlordOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/landlord/repairs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Repairs on the landlord's properties, newest first; tenants are not named (W8-D5) */
+        get: operations["PortalRepairs_landlordList"];
+        put?: never;
+        /** Report a problem on a unit or the common areas of a property the landlord owns or manages */
+        post: operations["PortalRepairs_landlordReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/landlord/repairs/{workOrderId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A repair: status, updates for landlords, approval, and the cost once closed (P8-D10) */
+        get: operations["PortalRepairs_landlordGet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/landlord/repairs/{workOrderId}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PortalRepairs_landlordMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/landlord/repairs/{workOrderId}/photo-uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PortalRepairs_landlordStartPhoto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/landlord/repairs/{workOrderId}/photo-uploads/{uploadId}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PortalRepairs_landlordConfirmPhoto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/landlord/approvals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Repairs waiting for the landlord's approval: the amount, the limit, who quoted and the quote document (PL-3) */
+        get: operations["PortalRepairs_approvals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/landlord/approvals/{workOrderId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve, or reject with a reason (P8-D9); the agency is told */
+        post: operations["PortalRepairs_decide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Work orders actively assigned to you, by booked visit then due time; and those you completed today */
+        get: operations["MyJobs_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/jobs/{workOrderId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A job assigned to you: access details and who to call while assigned, the address, internal and tenant updates; no costs or quotes */
+        get: operations["MyJobs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/settings/maintenance": {
         parameters: {
             query?: never;
@@ -11558,6 +11845,290 @@ export interface components {
             supplierContactId?: string | null;
             priorityCode?: string;
         };
+        PortalPlaceDto: {
+            /**
+             * Format: uuid
+             * @description Tenants: the running lease
+             */
+            leaseId: string | null;
+            property: components["schemas"]["RefLabelDto"];
+            /** @description Null: common areas (landlords) */
+            unit: components["schemas"]["RefLabelDto"] | null;
+        };
+        PortalCategoryDto: {
+            code: string;
+            label: string;
+            /** @description A company emergency category (P8-D15) */
+            emergency: boolean;
+        };
+        PortalRepairOptionsDto: {
+            /** @description Where the contact may report a problem */
+            places: components["schemas"]["PortalPlaceDto"][];
+            categories: components["schemas"]["PortalCategoryDto"][];
+            /** @description The company's emergency guidance (P8-D15) */
+            emergencyGuidance: string | null;
+        };
+        PortalVisitDto: {
+            /** Format: date-time */
+            start: string | null;
+            /** Format: date-time */
+            end: string | null;
+        };
+        PortalRepairSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            reference: string;
+            title: string;
+            categoryCode: string;
+            /** @enum {string} */
+            status: "reported" | "assigned" | "awaiting_approval" | "in_progress" | "on_hold" | "completed" | "closed" | "cancelled";
+            property: components["schemas"]["RefLabelDto"];
+            /** @description Null for common areas */
+            unit: components["schemas"]["RefLabelDto"] | null;
+            /** Format: date-time */
+            reportedAt: string;
+            /** @description The booked visit of the active assignment */
+            visit: components["schemas"]["PortalVisitDto"] | null;
+            /** @description Who is assigned, by name (for access) */
+            assignee: string | null;
+            /** Format: date-time */
+            completedAt: string | null;
+            /** Format: date-time */
+            closedAt: string | null;
+        };
+        PortalRepairPageDto: {
+            data: components["schemas"]["PortalRepairSummaryDto"][];
+            page: components["schemas"]["PageDto"];
+        };
+        PortalTimelineDto: {
+            /** @enum {string} */
+            status: "reported" | "assigned" | "awaiting_approval" | "in_progress" | "on_hold" | "completed" | "closed" | "cancelled";
+            /** Format: date-time */
+            at: string;
+        };
+        PortalRepairUpdateDto: {
+            /** Format: uuid */
+            id: string;
+            body: string;
+            /** @enum {string} */
+            author: "you" | "agency" | "tenant" | "landlord";
+            /** Format: date-time */
+            createdAt: string;
+        };
+        PortalRepairPhotoDto: {
+            document: components["schemas"]["RefLabelDto"];
+            /** @enum {string} */
+            stage: "before" | "after" | "evidence";
+            caption: string | null;
+            /** @description Added by the signed-in contact */
+            mine: boolean;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        PortalRepairCostDto: {
+            actualCost: components["schemas"]["MoneyDto"];
+            /** @enum {string} */
+            responsibility: "landlord" | "tenant" | "agency" | "insurance" | "warranty" | "none";
+        };
+        PortalRepairApprovalDto: {
+            /** @enum {string} */
+            status: "not_required" | "pending" | "approved" | "rejected";
+            /** @description The amount asked in the current or last round */
+            amount: components["schemas"]["MoneyDto"] | null;
+        };
+        PortalRepairDto: {
+            /** Format: uuid */
+            id: string;
+            reference: string;
+            title: string;
+            categoryCode: string;
+            /** @enum {string} */
+            status: "reported" | "assigned" | "awaiting_approval" | "in_progress" | "on_hold" | "completed" | "closed" | "cancelled";
+            property: components["schemas"]["RefLabelDto"];
+            /** @description Null for common areas */
+            unit: components["schemas"]["RefLabelDto"] | null;
+            /** Format: date-time */
+            reportedAt: string;
+            /** @description The booked visit of the active assignment */
+            visit: components["schemas"]["PortalVisitDto"] | null;
+            /** @description Who is assigned, by name (for access) */
+            assignee: string | null;
+            /** Format: date-time */
+            completedAt: string | null;
+            /** Format: date-time */
+            closedAt: string | null;
+            description: string;
+            /**
+             * @description Who reported it; tenants are not named to landlords (W8-D5)
+             * @enum {string}
+             */
+            reportedBy: "you" | "tenant" | "landlord" | "agency";
+            /** @description Shown to the person who reported it */
+            accessInstructions: string | null;
+            tenantAvailability: string | null;
+            permissionToEnter: boolean | null;
+            timeline: components["schemas"]["PortalTimelineDto"][];
+            /** @description Updates whose audience includes the viewer, and their own */
+            updates: components["schemas"]["PortalRepairUpdateDto"][];
+            /** @description Photos that passed the scan, and the viewer's own */
+            photos: components["schemas"]["PortalRepairPhotoDto"][];
+            /** Format: date-time */
+            tenantConfirmedAt: string | null;
+            /** @description Landlords, once closed (P8-D10) */
+            cost: components["schemas"]["PortalRepairCostDto"] | null;
+            /** @description Landlords */
+            approval: components["schemas"]["PortalRepairApprovalDto"] | null;
+            canMessage: boolean;
+            canAddPhoto: boolean;
+            /** @description Tenants: the work is completed and not yet confirmed */
+            canConfirm: boolean;
+        };
+        PortalReportRepairBody: {
+            /**
+             * Format: uuid
+             * @description Tenants: the running lease of the unit
+             */
+            leaseId?: string;
+            /**
+             * Format: uuid
+             * @description Landlords: the property
+             */
+            propertyId?: string;
+            /**
+             * Format: uuid
+             * @description Landlords: the unit; left out for common areas
+             */
+            unitId?: string;
+            /** @example plumbing */
+            categoryCode: string;
+            title: string;
+            /** @description Only what is needed for the repair: no identity or bank numbers (#35) */
+            description: string;
+            /** @description Only what is needed for the repair: no identity or bank numbers (#35) */
+            accessInstructions?: string | null;
+            tenantAvailability?: string | null;
+            permissionToEnter?: boolean | null;
+        };
+        PortalMessageBody: {
+            /** @description Only what is needed for the repair: no identity or bank numbers (#35) */
+            body: string;
+        };
+        PortalConfirmBody: {
+            /** @description true: it is fixed; false: not fixed (reopens the work, P8-D4) */
+            fixed: boolean;
+            /** @description Required when not fixed: what is still wrong */
+            reason?: string;
+        };
+        PortalPhotoUploadBody: {
+            fileName: string;
+            /** @enum {string} */
+            contentType: "image/jpeg" | "image/png";
+            size: number;
+            /** @description SHA-256 of the file, hex */
+            sha256: string;
+        };
+        PortalPhotoConfirmBody: {
+            /** @description Only what is needed for the repair: no identity or bank numbers (#35) */
+            caption?: string;
+        };
+        PortalApprovalDto: {
+            workOrder: components["schemas"]["PortalRepairSummaryDto"];
+            /** @description The amount asked (the accepted quote, else the estimate) */
+            amount: components["schemas"]["MoneyDto"] | null;
+            /** @description Your agreement's approval limit */
+            limit: components["schemas"]["MoneyDto"] | null;
+            /** @enum {string|null} */
+            basis: "quote" | "estimate" | null;
+            /** @description Who quoted, by name */
+            supplier: string | null;
+            /** @description The quote document (download it from the documents area) */
+            quoteDocument: components["schemas"]["RefLabelDto"] | null;
+        };
+        PortalDecisionBody: {
+            /** @enum {string} */
+            decision: "approved" | "rejected";
+            /** @description Required to reject */
+            reason?: string;
+        };
+        JobSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            reference: string;
+            /** @enum {string} */
+            status: "reported" | "assigned" | "awaiting_approval" | "in_progress" | "on_hold" | "completed" | "closed" | "cancelled";
+            priorityCode: string | null;
+            priorityName: string | null;
+            categoryCode: string;
+            title: string;
+            property: components["schemas"]["RefLabelDto"];
+            unit: components["schemas"]["RefLabelDto"] | null;
+            visit: components["schemas"]["PortalVisitDto"] | null;
+            /**
+             * Format: date-time
+             * @description The running SLA due time: response, then resolution
+             */
+            dueAt: string | null;
+            overdue: boolean;
+        };
+        MyJobsDto: {
+            /** @description Active assignments, by booked visit then due time */
+            jobs: components["schemas"]["JobSummaryDto"][];
+            /** @description Completed today (the property's day), still assigned until closed */
+            doneToday: components["schemas"]["JobSummaryDto"][];
+        };
+        JobContactDto: {
+            name: string;
+            /** @description E.164, while the job is assigned to you */
+            phone: string | null;
+        };
+        JobUpdateDto: {
+            /** Format: uuid */
+            id: string;
+            body: string;
+            /** @enum {string} */
+            visibility: "internal" | "tenant" | "all_parties";
+            author: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        JobDto: {
+            /** Format: uuid */
+            id: string;
+            reference: string;
+            /** @enum {string} */
+            status: "reported" | "assigned" | "awaiting_approval" | "in_progress" | "on_hold" | "completed" | "closed" | "cancelled";
+            priorityCode: string | null;
+            priorityName: string | null;
+            categoryCode: string;
+            title: string;
+            property: components["schemas"]["RefLabelDto"];
+            unit: components["schemas"]["RefLabelDto"] | null;
+            visit: components["schemas"]["PortalVisitDto"] | null;
+            /**
+             * Format: date-time
+             * @description The running SLA due time: response, then resolution
+             */
+            dueAt: string | null;
+            overdue: boolean;
+            description: string;
+            /** @description Shown while the job is assigned to you (P8-D10) */
+            accessInstructions: string | null;
+            tenantAvailability: string | null;
+            permissionToEnter: boolean | null;
+            /** @description The property address (Directions) */
+            address: string | null;
+            /** @description Who to call for access (the person who reported it) */
+            contactForAccess: components["schemas"]["JobContactDto"] | null;
+            /** @description Internal and tenant-audience updates */
+            updates: components["schemas"]["JobUpdateDto"][];
+            /** @description The category needs an "after" photo to complete */
+            photosRequired: boolean;
+            canStart: boolean;
+            canHold: boolean;
+            canResume: boolean;
+            canComplete: boolean;
+            version: number;
+        };
         SlaPolicyDto: {
             /** @example urgent */
             priorityCode: string;
@@ -12490,6 +13061,30 @@ export type PlannedMaintenancePageDto = components['schemas']['PlannedMaintenanc
 export type RecurrencePreviewDto = components['schemas']['RecurrencePreviewDto'];
 export type CreatePlannedMaintenanceBody = components['schemas']['CreatePlannedMaintenanceBody'];
 export type UpdatePlannedMaintenanceBody = components['schemas']['UpdatePlannedMaintenanceBody'];
+export type PortalPlaceDto = components['schemas']['PortalPlaceDto'];
+export type PortalCategoryDto = components['schemas']['PortalCategoryDto'];
+export type PortalRepairOptionsDto = components['schemas']['PortalRepairOptionsDto'];
+export type PortalVisitDto = components['schemas']['PortalVisitDto'];
+export type PortalRepairSummaryDto = components['schemas']['PortalRepairSummaryDto'];
+export type PortalRepairPageDto = components['schemas']['PortalRepairPageDto'];
+export type PortalTimelineDto = components['schemas']['PortalTimelineDto'];
+export type PortalRepairUpdateDto = components['schemas']['PortalRepairUpdateDto'];
+export type PortalRepairPhotoDto = components['schemas']['PortalRepairPhotoDto'];
+export type PortalRepairCostDto = components['schemas']['PortalRepairCostDto'];
+export type PortalRepairApprovalDto = components['schemas']['PortalRepairApprovalDto'];
+export type PortalRepairDto = components['schemas']['PortalRepairDto'];
+export type PortalReportRepairBody = components['schemas']['PortalReportRepairBody'];
+export type PortalMessageBody = components['schemas']['PortalMessageBody'];
+export type PortalConfirmBody = components['schemas']['PortalConfirmBody'];
+export type PortalPhotoUploadBody = components['schemas']['PortalPhotoUploadBody'];
+export type PortalPhotoConfirmBody = components['schemas']['PortalPhotoConfirmBody'];
+export type PortalApprovalDto = components['schemas']['PortalApprovalDto'];
+export type PortalDecisionBody = components['schemas']['PortalDecisionBody'];
+export type JobSummaryDto = components['schemas']['JobSummaryDto'];
+export type MyJobsDto = components['schemas']['MyJobsDto'];
+export type JobContactDto = components['schemas']['JobContactDto'];
+export type JobUpdateDto = components['schemas']['JobUpdateDto'];
+export type JobDto = components['schemas']['JobDto'];
 export type SlaPolicyDto = components['schemas']['SlaPolicyDto'];
 export type DayHoursDto = components['schemas']['DayHoursDto'];
 export type WeekHoursDto = components['schemas']['WeekHoursDto'];
@@ -21673,6 +22268,477 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlannedMaintenanceDto"];
+                };
+            };
+        };
+    };
+    PortalRepairs_tenantOptions: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalRepairOptionsDto"];
+                };
+            };
+        };
+    };
+    PortalRepairs_tenantList: {
+        parameters: {
+            query?: {
+                "filter[open]"?: unknown;
+                cursor?: unknown;
+                limit?: unknown;
+            };
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalRepairPageDto"];
+                };
+            };
+        };
+    };
+    PortalRepairs_tenantReport: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalReportRepairBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalRepairDto"];
+                };
+            };
+        };
+    };
+    PortalRepairs_tenantGet: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalRepairDto"];
+                };
+            };
+        };
+    };
+    PortalRepairs_tenantMessage: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalMessageBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalRepairDto"];
+                };
+            };
+        };
+    };
+    PortalRepairs_tenantConfirm: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalConfirmBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalRepairDto"];
+                };
+            };
+        };
+    };
+    PortalRepairs_tenantStartPhoto: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalPhotoUploadBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentUploadTicketDto"];
+                };
+            };
+        };
+    };
+    PortalRepairs_tenantConfirmPhoto: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                workOrderId: string;
+                uploadId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalPhotoConfirmBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalRepairPhotoDto"][];
+                };
+            };
+        };
+    };
+    PortalRepairs_landlordOptions: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalRepairOptionsDto"];
+                };
+            };
+        };
+    };
+    PortalRepairs_landlordList: {
+        parameters: {
+            query?: {
+                "filter[open]"?: unknown;
+                cursor?: unknown;
+                limit?: unknown;
+            };
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalRepairPageDto"];
+                };
+            };
+        };
+    };
+    PortalRepairs_landlordReport: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalReportRepairBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalRepairDto"];
+                };
+            };
+        };
+    };
+    PortalRepairs_landlordGet: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalRepairDto"];
+                };
+            };
+        };
+    };
+    PortalRepairs_landlordMessage: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalMessageBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalRepairDto"];
+                };
+            };
+        };
+    };
+    PortalRepairs_landlordStartPhoto: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalPhotoUploadBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentUploadTicketDto"];
+                };
+            };
+        };
+    };
+    PortalRepairs_landlordConfirmPhoto: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                workOrderId: string;
+                uploadId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalPhotoConfirmBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalRepairPhotoDto"][];
+                };
+            };
+        };
+    };
+    PortalRepairs_approvals: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalApprovalDto"][];
+                };
+            };
+        };
+    };
+    PortalRepairs_decide: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalDecisionBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalRepairDto"];
+                };
+            };
+        };
+    };
+    MyJobs_list: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyJobsDto"];
+                };
+            };
+        };
+    };
+    MyJobs_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobDto"];
                 };
             };
         };

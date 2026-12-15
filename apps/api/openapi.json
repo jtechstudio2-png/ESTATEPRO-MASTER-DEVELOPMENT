@@ -20286,6 +20286,931 @@
         ]
       }
     },
+    "/api/v1/portal/tenant/repairs/options": {
+      "get": {
+        "operationId": "PortalRepairs_tenantOptions",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalRepairOptionsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Where the tenant may report a problem (running tenancies), the categories and the emergency guidance",
+        "tags": [
+          "Portal"
+        ]
+      }
+    },
+    "/api/v1/portal/tenant/repairs": {
+      "get": {
+        "operationId": "PortalRepairs_tenantList",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "filter[open]",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalRepairPageDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Repairs on the contact's tenancies and those they reported, newest first",
+        "tags": [
+          "Portal"
+        ]
+      },
+      "post": {
+        "operationId": "PortalRepairs_tenantReport",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalReportRepairBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalRepairDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Report a problem on a running tenancy (§7.3 step 1)",
+        "tags": [
+          "Portal"
+        ]
+      }
+    },
+    "/api/v1/portal/tenant/repairs/{workOrderId}": {
+      "get": {
+        "operationId": "PortalRepairs_tenantGet",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalRepairDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A repair: status, visit, updates for tenants, photos; no costs, quotes or internal notes (P8-D10)",
+        "tags": [
+          "Portal"
+        ]
+      }
+    },
+    "/api/v1/portal/tenant/repairs/{workOrderId}/messages": {
+      "post": {
+        "operationId": "PortalRepairs_tenantMessage",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalMessageBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalRepairDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Portal"
+        ]
+      }
+    },
+    "/api/v1/portal/tenant/repairs/{workOrderId}/confirm": {
+      "post": {
+        "operationId": "PortalRepairs_tenantConfirm",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalConfirmBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalRepairDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "\"It's fixed\", or \"Not fixed\" with what is still wrong (reopens the work, P8-D4)",
+        "tags": [
+          "Portal"
+        ]
+      }
+    },
+    "/api/v1/portal/tenant/repairs/{workOrderId}/photo-uploads": {
+      "post": {
+        "operationId": "PortalRepairs_tenantStartPhoto",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalPhotoUploadBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentUploadTicketDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Start a photo upload (JPEG or PNG) for the repair: upload to the signed URL, then confirm",
+        "tags": [
+          "Portal"
+        ]
+      }
+    },
+    "/api/v1/portal/tenant/repairs/{workOrderId}/photo-uploads/{uploadId}/confirm": {
+      "post": {
+        "operationId": "PortalRepairs_tenantConfirmPhoto",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uploadId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalPhotoConfirmBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PortalRepairPhotoDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Confirm the uploaded photo: added to the repair, scanned before others see it",
+        "tags": [
+          "Portal"
+        ]
+      }
+    },
+    "/api/v1/portal/landlord/repairs/options": {
+      "get": {
+        "operationId": "PortalRepairs_landlordOptions",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalRepairOptionsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The properties and units the landlord owns or manages, the categories and the emergency guidance",
+        "tags": [
+          "Portal"
+        ]
+      }
+    },
+    "/api/v1/portal/landlord/repairs": {
+      "get": {
+        "operationId": "PortalRepairs_landlordList",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "filter[open]",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalRepairPageDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Repairs on the landlord's properties, newest first; tenants are not named (W8-D5)",
+        "tags": [
+          "Portal"
+        ]
+      },
+      "post": {
+        "operationId": "PortalRepairs_landlordReport",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalReportRepairBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalRepairDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Report a problem on a unit or the common areas of a property the landlord owns or manages",
+        "tags": [
+          "Portal"
+        ]
+      }
+    },
+    "/api/v1/portal/landlord/repairs/{workOrderId}": {
+      "get": {
+        "operationId": "PortalRepairs_landlordGet",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalRepairDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A repair: status, updates for landlords, approval, and the cost once closed (P8-D10)",
+        "tags": [
+          "Portal"
+        ]
+      }
+    },
+    "/api/v1/portal/landlord/repairs/{workOrderId}/messages": {
+      "post": {
+        "operationId": "PortalRepairs_landlordMessage",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalMessageBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalRepairDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Portal"
+        ]
+      }
+    },
+    "/api/v1/portal/landlord/repairs/{workOrderId}/photo-uploads": {
+      "post": {
+        "operationId": "PortalRepairs_landlordStartPhoto",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalPhotoUploadBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentUploadTicketDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Portal"
+        ]
+      }
+    },
+    "/api/v1/portal/landlord/repairs/{workOrderId}/photo-uploads/{uploadId}/confirm": {
+      "post": {
+        "operationId": "PortalRepairs_landlordConfirmPhoto",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uploadId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalPhotoConfirmBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PortalRepairPhotoDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Portal"
+        ]
+      }
+    },
+    "/api/v1/portal/landlord/approvals": {
+      "get": {
+        "operationId": "PortalRepairs_approvals",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PortalApprovalDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Repairs waiting for the landlord's approval: the amount, the limit, who quoted and the quote document (PL-3)",
+        "tags": [
+          "Portal"
+        ]
+      }
+    },
+    "/api/v1/portal/landlord/approvals/{workOrderId}": {
+      "post": {
+        "operationId": "PortalRepairs_decide",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalDecisionBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalRepairDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Approve, or reject with a reason (P8-D9); the agency is told",
+        "tags": [
+          "Portal"
+        ]
+      }
+    },
+    "/api/v1/me/jobs": {
+      "get": {
+        "operationId": "MyJobs_list",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyJobsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Work orders actively assigned to you, by booked visit then due time; and those you completed today",
+        "tags": [
+          "Work orders"
+        ]
+      }
+    },
+    "/api/v1/me/jobs/{workOrderId}": {
+      "get": {
+        "operationId": "MyJobs_get",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A job assigned to you: access details and who to call while assigned, the address, internal and tenant updates; no costs or quotes",
+        "tags": [
+          "Work orders"
+        ]
+      }
+    },
     "/api/v1/settings/maintenance": {
       "get": {
         "operationId": "MaintenanceSettings_get",
@@ -44945,6 +45870,1123 @@
             "type": "string"
           }
         }
+      },
+      "PortalPlaceDto": {
+        "type": "object",
+        "properties": {
+          "leaseId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Tenants: the running lease"
+          },
+          "property": {
+            "$ref": "#/components/schemas/RefLabelDto"
+          },
+          "unit": {
+            "description": "Null: common areas (landlords)",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefLabelDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "leaseId",
+          "property",
+          "unit"
+        ]
+      },
+      "PortalCategoryDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "emergency": {
+            "type": "boolean",
+            "description": "A company emergency category (P8-D15)"
+          }
+        },
+        "required": [
+          "code",
+          "label",
+          "emergency"
+        ]
+      },
+      "PortalRepairOptionsDto": {
+        "type": "object",
+        "properties": {
+          "places": {
+            "description": "Where the contact may report a problem",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortalPlaceDto"
+            }
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortalCategoryDto"
+            }
+          },
+          "emergencyGuidance": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The company's emergency guidance (P8-D15)"
+          }
+        },
+        "required": [
+          "places",
+          "categories",
+          "emergencyGuidance"
+        ]
+      },
+      "PortalVisitDto": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "end": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ]
+      },
+      "PortalRepairSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "categoryCode": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "reported",
+              "assigned",
+              "awaiting_approval",
+              "in_progress",
+              "on_hold",
+              "completed",
+              "closed",
+              "cancelled"
+            ]
+          },
+          "property": {
+            "$ref": "#/components/schemas/RefLabelDto"
+          },
+          "unit": {
+            "description": "Null for common areas",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefLabelDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reportedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "visit": {
+            "description": "The booked visit of the active assignment",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PortalVisitDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "assignee": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Who is assigned, by name (for access)"
+          },
+          "completedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "closedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "reference",
+          "title",
+          "categoryCode",
+          "status",
+          "property",
+          "unit",
+          "reportedAt",
+          "visit",
+          "assignee",
+          "completedAt",
+          "closedAt"
+        ]
+      },
+      "PortalRepairPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortalRepairSummaryDto"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageDto"
+          }
+        },
+        "required": [
+          "data",
+          "page"
+        ]
+      },
+      "PortalTimelineDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "reported",
+              "assigned",
+              "awaiting_approval",
+              "in_progress",
+              "on_hold",
+              "completed",
+              "closed",
+              "cancelled"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "status",
+          "at"
+        ]
+      },
+      "PortalRepairUpdateDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "body": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string",
+            "enum": [
+              "you",
+              "agency",
+              "tenant",
+              "landlord"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "body",
+          "author",
+          "createdAt"
+        ]
+      },
+      "PortalRepairPhotoDto": {
+        "type": "object",
+        "properties": {
+          "document": {
+            "$ref": "#/components/schemas/RefLabelDto"
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "before",
+              "after",
+              "evidence"
+            ]
+          },
+          "caption": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "mine": {
+            "type": "boolean",
+            "description": "Added by the signed-in contact"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "document",
+          "stage",
+          "caption",
+          "mine",
+          "createdAt"
+        ]
+      },
+      "PortalRepairCostDto": {
+        "type": "object",
+        "properties": {
+          "actualCost": {
+            "$ref": "#/components/schemas/MoneyDto"
+          },
+          "responsibility": {
+            "type": "string",
+            "enum": [
+              "landlord",
+              "tenant",
+              "agency",
+              "insurance",
+              "warranty",
+              "none"
+            ]
+          }
+        },
+        "required": [
+          "actualCost",
+          "responsibility"
+        ]
+      },
+      "PortalRepairApprovalDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "not_required",
+              "pending",
+              "approved",
+              "rejected"
+            ]
+          },
+          "amount": {
+            "description": "The amount asked in the current or last round",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "amount"
+        ]
+      },
+      "PortalRepairDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "categoryCode": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "reported",
+              "assigned",
+              "awaiting_approval",
+              "in_progress",
+              "on_hold",
+              "completed",
+              "closed",
+              "cancelled"
+            ]
+          },
+          "property": {
+            "$ref": "#/components/schemas/RefLabelDto"
+          },
+          "unit": {
+            "description": "Null for common areas",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefLabelDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reportedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "visit": {
+            "description": "The booked visit of the active assignment",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PortalVisitDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "assignee": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Who is assigned, by name (for access)"
+          },
+          "completedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "closedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "description": {
+            "type": "string"
+          },
+          "reportedBy": {
+            "type": "string",
+            "enum": [
+              "you",
+              "tenant",
+              "landlord",
+              "agency"
+            ],
+            "description": "Who reported it; tenants are not named to landlords (W8-D5)"
+          },
+          "accessInstructions": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Shown to the person who reported it"
+          },
+          "tenantAvailability": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "permissionToEnter": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "timeline": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortalTimelineDto"
+            }
+          },
+          "updates": {
+            "description": "Updates whose audience includes the viewer, and their own",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortalRepairUpdateDto"
+            }
+          },
+          "photos": {
+            "description": "Photos that passed the scan, and the viewer's own",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortalRepairPhotoDto"
+            }
+          },
+          "tenantConfirmedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "cost": {
+            "description": "Landlords, once closed (P8-D10)",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PortalRepairCostDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "approval": {
+            "description": "Landlords",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PortalRepairApprovalDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "canMessage": {
+            "type": "boolean"
+          },
+          "canAddPhoto": {
+            "type": "boolean"
+          },
+          "canConfirm": {
+            "type": "boolean",
+            "description": "Tenants: the work is completed and not yet confirmed"
+          }
+        },
+        "required": [
+          "id",
+          "reference",
+          "title",
+          "categoryCode",
+          "status",
+          "property",
+          "unit",
+          "reportedAt",
+          "visit",
+          "assignee",
+          "completedAt",
+          "closedAt",
+          "description",
+          "reportedBy",
+          "accessInstructions",
+          "tenantAvailability",
+          "permissionToEnter",
+          "timeline",
+          "updates",
+          "photos",
+          "tenantConfirmedAt",
+          "cost",
+          "approval",
+          "canMessage",
+          "canAddPhoto",
+          "canConfirm"
+        ]
+      },
+      "PortalReportRepairBody": {
+        "type": "object",
+        "properties": {
+          "leaseId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Tenants: the running lease of the unit"
+          },
+          "propertyId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Landlords: the property"
+          },
+          "unitId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Landlords: the unit; left out for common areas"
+          },
+          "categoryCode": {
+            "type": "string",
+            "example": "plumbing"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 4000,
+            "description": "Only what is needed for the repair: no identity or bank numbers (#35)"
+          },
+          "accessInstructions": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 1000,
+            "description": "Only what is needed for the repair: no identity or bank numbers (#35)"
+          },
+          "tenantAvailability": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "permissionToEnter": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "categoryCode",
+          "title",
+          "description"
+        ]
+      },
+      "PortalMessageBody": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Only what is needed for the repair: no identity or bank numbers (#35)"
+          }
+        },
+        "required": [
+          "body"
+        ]
+      },
+      "PortalConfirmBody": {
+        "type": "object",
+        "properties": {
+          "fixed": {
+            "type": "boolean",
+            "description": "true: it is fixed; false: not fixed (reopens the work, P8-D4)"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Required when not fixed: what is still wrong"
+          }
+        },
+        "required": [
+          "fixed"
+        ]
+      },
+      "PortalPhotoUploadBody": {
+        "type": "object",
+        "properties": {
+          "fileName": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "contentType": {
+            "type": "string",
+            "enum": [
+              "image/jpeg",
+              "image/png"
+            ]
+          },
+          "size": {
+            "type": "number",
+            "minimum": 1
+          },
+          "sha256": {
+            "type": "string",
+            "description": "SHA-256 of the file, hex"
+          }
+        },
+        "required": [
+          "fileName",
+          "contentType",
+          "size",
+          "sha256"
+        ]
+      },
+      "PortalPhotoConfirmBody": {
+        "type": "object",
+        "properties": {
+          "caption": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Only what is needed for the repair: no identity or bank numbers (#35)"
+          }
+        }
+      },
+      "PortalApprovalDto": {
+        "type": "object",
+        "properties": {
+          "workOrder": {
+            "$ref": "#/components/schemas/PortalRepairSummaryDto"
+          },
+          "amount": {
+            "description": "The amount asked (the accepted quote, else the estimate)",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "limit": {
+            "description": "Your agreement's approval limit",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "basis": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "quote",
+              "estimate",
+              null
+            ]
+          },
+          "supplier": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Who quoted, by name"
+          },
+          "quoteDocument": {
+            "description": "The quote document (download it from the documents area)",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefLabelDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "workOrder",
+          "amount",
+          "limit",
+          "basis",
+          "supplier",
+          "quoteDocument"
+        ]
+      },
+      "PortalDecisionBody": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "rejected"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Required to reject"
+          }
+        },
+        "required": [
+          "decision"
+        ]
+      },
+      "JobSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "reported",
+              "assigned",
+              "awaiting_approval",
+              "in_progress",
+              "on_hold",
+              "completed",
+              "closed",
+              "cancelled"
+            ]
+          },
+          "priorityCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "priorityName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "categoryCode": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "property": {
+            "$ref": "#/components/schemas/RefLabelDto"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefLabelDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "visit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PortalVisitDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dueAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "The running SLA due time: response, then resolution"
+          },
+          "overdue": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "reference",
+          "status",
+          "priorityCode",
+          "priorityName",
+          "categoryCode",
+          "title",
+          "property",
+          "unit",
+          "visit",
+          "dueAt",
+          "overdue"
+        ]
+      },
+      "MyJobsDto": {
+        "type": "object",
+        "properties": {
+          "jobs": {
+            "description": "Active assignments, by booked visit then due time",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JobSummaryDto"
+            }
+          },
+          "doneToday": {
+            "description": "Completed today (the property's day), still assigned until closed",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JobSummaryDto"
+            }
+          }
+        },
+        "required": [
+          "jobs",
+          "doneToday"
+        ]
+      },
+      "JobContactDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "E.164, while the job is assigned to you"
+          }
+        },
+        "required": [
+          "name",
+          "phone"
+        ]
+      },
+      "JobUpdateDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "body": {
+            "type": "string"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "internal",
+              "tenant",
+              "all_parties"
+            ]
+          },
+          "author": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "body",
+          "visibility",
+          "author",
+          "createdAt"
+        ]
+      },
+      "JobDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "reported",
+              "assigned",
+              "awaiting_approval",
+              "in_progress",
+              "on_hold",
+              "completed",
+              "closed",
+              "cancelled"
+            ]
+          },
+          "priorityCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "priorityName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "categoryCode": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "property": {
+            "$ref": "#/components/schemas/RefLabelDto"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefLabelDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "visit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PortalVisitDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dueAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "The running SLA due time: response, then resolution"
+          },
+          "overdue": {
+            "type": "boolean"
+          },
+          "description": {
+            "type": "string"
+          },
+          "accessInstructions": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Shown while the job is assigned to you (P8-D10)"
+          },
+          "tenantAvailability": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "permissionToEnter": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "address": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The property address (Directions)"
+          },
+          "contactForAccess": {
+            "description": "Who to call for access (the person who reported it)",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobContactDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "updates": {
+            "description": "Internal and tenant-audience updates",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JobUpdateDto"
+            }
+          },
+          "photosRequired": {
+            "type": "boolean",
+            "description": "The category needs an \"after\" photo to complete"
+          },
+          "canStart": {
+            "type": "boolean"
+          },
+          "canHold": {
+            "type": "boolean"
+          },
+          "canResume": {
+            "type": "boolean"
+          },
+          "canComplete": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "reference",
+          "status",
+          "priorityCode",
+          "priorityName",
+          "categoryCode",
+          "title",
+          "property",
+          "unit",
+          "visit",
+          "dueAt",
+          "overdue",
+          "description",
+          "accessInstructions",
+          "tenantAvailability",
+          "permissionToEnter",
+          "address",
+          "contactForAccess",
+          "updates",
+          "photosRequired",
+          "canStart",
+          "canHold",
+          "canResume",
+          "canComplete",
+          "version"
+        ]
       },
       "SlaPolicyDto": {
         "type": "object",

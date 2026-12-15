@@ -35,6 +35,7 @@ const CATEGORY: Record<string, string> = {
   bank_statement: 'financial',
   inspection_report: 'compliance',
   inspection_photo: 'media',
+  maintenance_photo: 'media',
   safety_certificate: 'compliance',
   insurance: 'compliance',
 };
@@ -56,6 +57,45 @@ export class DocumentsService {
 
   async createUpload(tx: Tx, ctx: TenantContext, body: CreateDocumentUploadBody): Promise<DocumentUploadTicketDto> {
     await assertLettingsRecord(tx, ctx, body.entityType, body.entityId, 'change');
+    return this.openSession(tx, ctx, body, await this.entityCountry(tx, body.entityType, body.entityId));
+  }
+
+  /**
+   * A portal member's photo of a work order they see (Phase 8 M5, PT-5): a
+   * JPEG or PNG through the same upload and scan as staff documents, typed
+   * "maintenance_photo". The work order is read under the portal's row-level
+   * security, so one the contact does not see is not found (migration 0047
+   * limits the session and the records as well).
+   */
+  async createPortalPhotoUpload(
+    tx: Tx,
+    ctx: TenantContext,
+    requestId: string,
+    body: { title?: string; fileName: string; contentType: string; size: number; sha256: string },
+  ): Promise<DocumentUploadTicketDto> {
+    const request = await tx.selectFrom('maintenanceRequests').select(['status']).where('id', '=', requestId).executeTakeFirst();
+    if (!request) throw Problems.notFound();
+    if (request.status === 'closed' || request.status === 'cancelled') throw Problems.businessRule(`This repair is ${request.status}.`);
+    if (!['image/jpeg', 'image/png'].includes(body.contentType.toLowerCase())) {
+      throw Problems.validation([{ field: 'contentType', code: 'unsupported', message: 'Photos are JPEG or PNG.' }]);
+    }
+    return this.openSession(
+      tx,
+      ctx,
+      { entityType: 'maintenance_request', entityId: requestId, title: body.title ?? 'Photo', documentTypeCode: 'maintenance_photo', isSigned: false, fileName: body.fileName, contentType: body.contentType, size: body.size, sha256: body.sha256 },
+      null,
+    );
+  }
+
+  /** Confirms a portal member's photo upload of the work order; returns the new document's id (or a cancellation to commit). */
+  async confirmPortalPhotoUpload(tx: Tx, ctx: TenantContext, requestId: string, sessionId: string): Promise<string | ProblemError> {
+    const session = await tx.selectFrom('documentUploadSessions').select(['entityId', 'documentTypeCode']).where('id', '=', sessionId).executeTakeFirst();
+    if (!session || session.entityId !== requestId || session.documentTypeCode !== 'maintenance_photo') throw Problems.notFound();
+    return this.recordSession(tx, ctx, sessionId);
+  }
+
+  /** Opens an upload session (the caller has checked access); `country` null skips the country of the type list (global types). */
+  private async openSession(tx: Tx, ctx: TenantContext, body: CreateDocumentUploadBody, country: string | null): Promise<DocumentUploadTicketDto> {
     const mime = body.contentType.toLowerCase();
     if (!(DOCUMENT_MIME_TYPES as readonly string[]).includes(mime)) {
       throw Problems.validation([{ field: 'contentType', code: 'unsupported', message: `Accepted: ${DOCUMENT_MIME_TYPES.join(', ')}.` }]);
@@ -69,9 +109,10 @@ export class DocumentsService {
     if (body.size > documentMaxBytes(mime)) {
       throw Problems.validation([{ field: 'size', code: 'too-large', message: `Files of this type can be at most ${documentMaxBytes(mime) / (1024 * 1024)} MB.` }]);
     }
-    const country = await this.entityCountry(tx, body.entityType, body.entityId);
-    const typeError = await checkPicklistCode(tx, 'document_type', body.documentTypeCode, country, 'documentTypeCode');
-    if (typeError) throw Problems.validation([typeError]);
+    if (country !== null) {
+      const typeError = await checkPicklistCode(tx, 'document_type', body.documentTypeCode, country, 'documentTypeCode');
+      if (typeError) throw Problems.validation([typeError]);
+    }
 
     await reserveStorage(tx, ctx.companyId, body.size);
     const id = randomUUID();
@@ -108,11 +149,19 @@ export class DocumentsService {
    * cancelled, so the cancellation and released quota are committed.
    */
   async confirmUpload(tx: Tx, ctx: TenantContext, sessionId: string): Promise<DocumentDto | ProblemError> {
+    const found = await tx.selectFrom('documentUploadSessions').select(['entityType', 'entityId']).where('id', '=', sessionId).executeTakeFirst();
+    if (!found) throw Problems.notFound();
+    await assertLettingsRecord(tx, ctx, found.entityType as LettingsEntity, found.entityId, 'change');
+    const recorded = await this.recordSession(tx, ctx, sessionId);
+    return recorded instanceof ProblemError ? recorded : this.get(tx, ctx, recorded);
+  }
+
+  /** Records a confirmed upload (the caller has checked access); returns the document id, or a cancellation to commit. */
+  private async recordSession(tx: Tx, ctx: TenantContext, sessionId: string): Promise<string | ProblemError> {
     const session = await tx.selectFrom('documentUploadSessions').selectAll().where('id', '=', sessionId).forUpdate().executeTakeFirst();
     if (!session) throw Problems.notFound();
-    await assertLettingsRecord(tx, ctx, session.entityType as LettingsEntity, session.entityId, 'change');
     if (session.createdBy !== ctx.membershipId) throw Problems.forbidden('Only the person who started this upload can confirm it.');
-    if (session.status === 'confirmed' && session.documentId) return this.get(tx, ctx, session.documentId);
+    if (session.status === 'confirmed' && session.documentId) return session.documentId;
     if (session.status !== 'pending') throw Problems.businessRule('This upload was cancelled or has expired. Start a new upload.');
     if (session.expiresAt.getTime() < Date.now()) throw Problems.businessRule('This upload has expired. Start a new upload.');
 
@@ -171,7 +220,7 @@ export class DocumentsService {
       metadata: { versionId, entityType: session.entityType, entityId: session.entityId, documentTypeCode: session.documentTypeCode, isSigned: session.isSigned, size: Number(session.declaredSize), mimeType: session.declaredMime },
     });
     await this.audit.emit(tx, ctx, { eventType: 'document.uploaded', aggregateType: 'document', aggregateId: documentId, payload: { documentId, entityType: session.entityType, entityId: session.entityId } });
-    return this.get(tx, ctx, documentId);
+    return documentId;
   }
 
   async get(tx: Tx, ctx: TenantContext, id: string): Promise<DocumentDto> {

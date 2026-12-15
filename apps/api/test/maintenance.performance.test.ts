@@ -245,6 +245,37 @@ describe('maintenance performance (100,000 work orders)', () => {
     } finally {
       await admin.destroy();
     }
+
+    // M5: the landlord of the first management agreement and the tenant of a let unit sign in to the portals.
+    const agreement = await fx.db.selectFrom('managementAgreements').select(['landlordContactId', 'propertyId']).where('companyId', '=', company.companyId).orderBy('reference').executeTakeFirstOrThrow();
+    const unit = await fx.db.selectFrom('units').select('id').where('propertyId', '=', agreement.propertyId).orderBy('reference').executeTakeFirstOrThrow();
+    const tenantContact = await fx.db.insertInto('contacts').values({ companyId: company.companyId, contactType: 'person', displayName: 'Portal tenant' }).returning('id').executeTakeFirstOrThrow();
+    const lease = await fx.db
+      .insertInto('leases')
+      .values({ companyId: company.companyId, reference: `LSE-M5P-${fx.uniqueSuffix()}`, unitId: unit.id, jurisdictionCode: 'GH', leaseType: 'periodic', status: 'active', startDate: '2024-01-01', currencyCode: 'GHS', rentAmount: '3000', rentFrequency: 'monthly', signedAt: new Date() })
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    await fx.db.insertInto('leaseParties').values({ companyId: company.companyId, leaseId: lease.id, contactId: tenantContact.id, partyRole: 'tenant', isPrimary: true }).execute();
+    const linker = createKysely(inject('databaseUrls').admin, 1, 'estatepro-m5-perf-seed');
+    try {
+      await linker.transaction().execute(async (tx) => {
+        await sql`set local session_replication_role = replica`.execute(tx);
+        await sql`update maintenance_requests set lease_id = ${lease.id}::uuid where unit_id = ${unit.id}::uuid`.execute(tx);
+        // The seed gives the technician no running job: 300 of the active assignments become theirs (a heavy workload; the list shows 200).
+        await sql`
+          update maintenance_assignments set assignee_membership_id = ${tech.membershipId}::uuid
+           where id in (select id from maintenance_assignments where company_id = ${company.companyId}::uuid and status = 'active' order by id limit 300)`.execute(tx);
+      });
+    } finally {
+      await linker.destroy();
+    }
+    for (const [name, roleKey, contactId] of [['landlord', 'landlord', agreement.landlordContactId], ['tenant', 'tenant', tenantContact.id]] as const) {
+      const user = await fx.db.insertInto('users').values({ email: `m5-perf-${name}-${fx.uniqueSuffix()}@portal.test`, displayName: name, status: 'active' }).returning('id').executeTakeFirstOrThrow();
+      const role = await fx.db.selectFrom('roles').select('id').where('key', '=', roleKey).where('companyId', 'is', null).executeTakeFirstOrThrow();
+      await fx.db.insertInto('companyMemberships').values({ companyId: company.companyId, userId: user.id, roleId: role.id, membershipType: 'portal', contactId, status: 'active', mfaRequired: roleKey === 'landlord' }).execute();
+      await fx.linkIdentity(user.id, `m5-perf-${name}-${company.companyId}`);
+      tokens[name] = await t.idp.token({ sub: `m5-perf-${name}-${company.companyId}`, amr: ['pwd', 'mfa'], authTime });
+    }
   }, 900_000);
 
   afterAll(async () => {
@@ -342,6 +373,17 @@ describe('maintenance performance (100,000 work orders)', () => {
       expect(planned.body.data).toHaveLength(50);
       await time('planned-one pm', () => http('pm').get(`/api/v1/planned-maintenance/${planned.body.data[run].id}`));
       await time('breached pm', () => http('pm').get('/api/v1/work-orders?limit=50&filter[breached]=false&filter[open]=true'));
+      // M5 reads: the portals and the technician's jobs.
+      const mine = await time('portal-list tenant', () => http('tenant').get('/api/v1/portal/tenant/repairs?limit=20'));
+      expect(mine.body.data.length).toBeGreaterThan(0);
+      await time('portal-record tenant', () => http('tenant').get(`/api/v1/portal/tenant/repairs/${mine.body.data[run % mine.body.data.length].id}`));
+      const theirs = await time('portal-list landlord', () => http('landlord').get('/api/v1/portal/landlord/repairs?limit=20'));
+      expect(theirs.body.data).toHaveLength(20);
+      await time('portal-record landlord', () => http('landlord').get(`/api/v1/portal/landlord/repairs/${theirs.body.data[run].id}`));
+      await time('approvals landlord', () => http('landlord').get('/api/v1/portal/landlord/approvals'));
+      const jobs = await time('my-jobs tech', () => http('tech').get('/api/v1/me/jobs'));
+      expect(jobs.body.jobs).toHaveLength(200);
+      await time('my-job tech', () => http('tech').get(`/api/v1/me/jobs/${jobs.body.jobs[run].id}`));
     }
     // Writes: report, triage (business hours with working hours set), post an update, cancel.
     await t.http
