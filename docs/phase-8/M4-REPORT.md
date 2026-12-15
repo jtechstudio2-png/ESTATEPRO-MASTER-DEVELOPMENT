@@ -7,7 +7,7 @@
 | Approvals | M3 approved with M3-D1 to M3-D12 and risks M3-R1 to M3-R5 (14 December 2026). Earlier: M1, M2, P8-0, P8-W and the Phase 8 readiness report with P8-D1 to P8-D18 |
 | Scope | Readiness report §5.6 and §11, M4; verification report §3.1 row M4: planned-maintenance schedules (MNT-08, P8-D12), the daily job raising work orders lead-time days ahead, once per schedule and due date (gap W8-S5), and the SLA breach flag for the queues (P8-D5). Wireframes PM-1, PM-2 and the MR-1 breach flag (API only; the screens are M6) |
 | Not in scope | Portals and the technician API (M5); screens (M6); the maintenance dashboard (M7); notifications of the events (Phase 12) |
-| Result | **Ready for review.** Decisions in §9 and risks in §10, for approval individually |
+| Result | **M4 approved (15 December 2026).** Decisions in §9, risks in §10 |
 
 ## 1. Deliverables
 
@@ -128,7 +128,7 @@ Performance run 55 (`90d3825`), two companies each with 100,000 work orders (20,
 
 The earlier files stayed within budget in the same run (receipts and arrears p95 411 ms with the rent dashboard at most 740 ms); web screens all within budget.
 
-## 9. Decisions taken in M4 (for approval)
+## 9. Decisions taken in M4 (approved)
 
 | ID | Decision | Reason |
 |---|---|---|
@@ -162,6 +162,6 @@ The earlier files stayed within budget in the same run (receipts and arrears p95
 
 | Item | Decision | Date |
 |---|---|---|
-| M4 | Pending | |
-| M4-D1 to M4-D9 | Pending, each individually | |
-| M4-R1 to M4-R4 | Pending | |
+| M4 | **Approved** | 15 December 2026 |
+| M4-D1 to M4-D9 | **Approved**, each individually | 15 December 2026 |
+| M4-R1 to M4-R4 | **Reviewed and accepted** | 15 December 2026 |
