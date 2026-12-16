@@ -8,7 +8,7 @@
 | Scope | Readiness report §11, M5 ("Portals: tenant repair requests, landlord approvals; technician API (`assigned` scope)"); verification report §3.1 row M5: `/portal/tenant/repairs` (list, report, record, message, confirm), `/portal/landlord/repairs` (list, report, message), `/portal/landlord/approvals` (list, decide), `/me/jobs` (list, record). Wireframes PT-5, PT-6, PL-3, PL-4, TJ-1, TJ-2 (API only; the screens are M6). W8-R1 mitigation (audit of job views) |
 | Architecture | No parallel engine: portal reports, messages, photos, decisions and confirmations act on the same `maintenance_requests` rows, under the same database rules and workflow as staff (P8-0 to M4). Technicians record their work through the existing work-order actions; `/me/jobs` only reads |
 | Not in scope | Screens (M6); the maintenance dashboard (M7); notifications of the events (Phase 12); a supplier portal (not specified, P8-D8) |
-| Result | **Ready for review.** Decisions in §9 and risks in §10, each for approval |
+| Result | **M5 approved (16 December 2026).** Decisions in §9, risks in §10 |
 
 ## 1. Deliverables
 
@@ -136,7 +136,7 @@ Performance run 59 (`4fbc8c1`), two companies each with 100,000 work orders (20,
 
 The earlier files stayed within budget in the same run: the L5 portals p95 160 ms (they share the portal functions), receipts and arrears p95 607 ms, rent p95 606 ms; web screens within budget.
 
-## 9. Decisions taken in M5 (for approval)
+## 9. Decisions taken in M5 (approved)
 
 | ID | Decision | Reason |
 |---|---|---|
@@ -170,6 +170,6 @@ The earlier files stayed within budget in the same run: the L5 portals p95 160 m
 
 | Item | Decision | Date |
 |---|---|---|
-| M5 | Pending | |
-| M5-D1 to M5-D9 | Pending, each individually | |
-| M5-R1 to M5-R4 | Pending review | |
+| M5 | **Approved** | 16 December 2026 |
+| M5-D1 to M5-D9 | **Approved**, each individually | 16 December 2026 |
+| M5-R1 to M5-R4 | **Reviewed and accepted** | 16 December 2026 |
