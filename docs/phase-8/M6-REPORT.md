@@ -8,7 +8,7 @@
 | Scope | Readiness report §11, M6 ("Screens to the approved wireframes"): every P8-W screen except MD-1 (the maintenance dashboard is M7): SH-4, MR-1 to MR-10, PM-1, PM-2, SU-1, TJ-1 to TJ-3, ST-3, PT-5, PT-6, PL-3, PL-4 and the panels X-P4, X-U2, X-L8, X-I4, X-C4, X-PT, X-PL. Accessibility (§10), localisation and right to left (§11), mobile (§9) |
 | Architecture | One work-order model for every user: staff, technician and portal screens read and write the same `maintenance_requests` rows through the endpoints of M1 to M5, under the same database rules. Planned maintenance raises work orders into that same workflow (M4). No screen keeps its own state of a job |
 | Not in scope | MD-1 maintenance dashboard and SLA reporting (M7); notifications (Phase 12); offline use (P8-D11) |
-| Result | **Ready for review.** Decisions in §9 and risks in §10, each for approval |
+| Result | **M6 approved and closed (17 December 2026).** Decisions in §9, risks in §10 |
 
 ## 1. Deliverables
 
@@ -144,7 +144,7 @@ Performance run 63 (`d64f16a`); production build, budgets: time to data and LCP 
 
 The API figures are unchanged by M6 (maintenance p95 93 ms over 159 requests; portals p95 126 ms); every earlier screen and file stayed within budget in the same run.
 
-## 9. Decisions taken in M6 (for approval)
+## 9. Decisions taken in M6 (approved)
 
 | ID | Decision | Reason |
 |---|---|---|
@@ -181,6 +181,6 @@ The API figures are unchanged by M6 (maintenance p95 93 ms over 159 requests; po
 
 | Item | Decision | Date |
 |---|---|---|
-| M6 | Pending | |
-| M6-D1 to M6-D10 | Pending, each individually | |
-| M6-R1 to M6-R6 | Pending review | |
+| M6 | **Approved and closed** | 17 December 2026 |
+| M6-D1 to M6-D10 | **Approved**, each individually | 17 December 2026 |
+| M6-R1 to M6-R6 | **Reviewed and accepted**, each individually; M6-R6 (lease Maintenance tab script size) to be monitored in M7 | 17 December 2026 |
