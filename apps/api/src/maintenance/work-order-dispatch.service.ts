@@ -177,6 +177,8 @@ export class WorkOrderDispatchService {
       .where('c.mergedIntoContactId', 'is', null)
       .where((eb) => eb.exists(eb.selectFrom('contactRelationships as r').select('r.id').whereRef('r.contactId', '=', 'c.id').where('r.relationshipType', '=', 'supplier').where('r.status', '=', 'active')));
     if (query.q) qb = qb.where('c.displayName', 'ilike', `%${query.q.replace(/[\\%_]/g, (ch) => `\\${ch}`)}%`);
+    const contactIds = query.filters['contactId'];
+    if (Array.isArray(contactIds) && contactIds.length > 0) qb = qb.where('c.id', 'in', contactIds);
     const wanted = query.filters['insurance'];
     if (Array.isArray(wanted) && wanted.length > 0) {
       const expiry = sql<string | null>`(select max(d.expires_on) from documents d

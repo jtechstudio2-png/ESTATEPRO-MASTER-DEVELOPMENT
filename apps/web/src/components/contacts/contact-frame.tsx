@@ -19,6 +19,8 @@ import fieldStyles from '@/components/ui/field.module.css';
 import { TextField } from '@/components/ui/fields';
 import { FormProblem, fieldErrorsOf } from '@/components/ui/form-problem';
 import { Page, PageHeader, RecordTabs } from '@/components/ui/layout';
+import { SupplierPanel } from '@/components/maintenance/suppliers';
+import { hasMaintenance } from '@/components/shell/navigation';
 import { ActionsMenu, type MenuAction } from '@/components/ui/menu';
 import { SearchBox } from '@/components/ui/list-controls';
 import type { ContactDto, ContactPageDto, MethodDto } from '@/lib/api-schema';
@@ -71,7 +73,7 @@ export function ContactFrame({ id, children }: { id: string; children: ReactNode
   const router = useRouter();
   const announce = useAnnounce();
   const format = useFormat();
-  const { can, readOnly } = useSession();
+  const { can, grant, readOnly } = useSession();
   const contact = useContact(id);
   const [dialog, setDialog] = useState<'archive' | 'restore' | 'merge' | 'followUp' | null>(null);
   const [logging, setLogging] = useState<{ type: 'call' | Channel } | null>(null);
@@ -260,6 +262,8 @@ export function ContactFrame({ id, children }: { id: string; children: ReactNode
         </Notice>
       ) : null}
       <RecordTabs label={t('tabs.label')} tabs={tabs} />
+      {/* X-C4: a supplier's insurance and jobs, for staff who see maintenance, on the overview. */}
+      {pathname === base && roles.includes('supplier') && hasMaintenance(grant) && !record.isAnonymised ? <SupplierPanel contactId={record.id} name={record.displayName} /> : null}
       {children}
       {logging ? (
         <LogActivityDialog

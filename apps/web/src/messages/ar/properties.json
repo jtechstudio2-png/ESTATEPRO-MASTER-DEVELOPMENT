@@ -56,7 +56,8 @@
     "notes": "الملاحظات",
     "keys": "المفاتيح",
     "activity": "النشاط",
-    "leases": "عقود الإيجار"
+    "leases": "عقود الإيجار",
+    "maintenance": "الصيانة"
   },
   "backToList": "العقارات",
   "pinnedNotes": "الملاحظات المثبتة",

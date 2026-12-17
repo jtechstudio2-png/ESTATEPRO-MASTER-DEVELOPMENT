@@ -74,5 +74,15 @@
   "renewalsDue": "{count, plural, one {# lease ending within 90 days without a renewal decision} other {# leases ending within 90 days without a renewal decision}}",
   "receiptsToAllocate": "{count, plural, one {# receipt with money to allocate} other {# receipts with money to allocate}}",
   "chequesDue": "{count, plural, one {# cheque to bank within 3 days} other {# cheques to bank within 3 days}}",
-  "rentDashboard": "Rent dashboard"
+  "rentDashboard": "Rent dashboard",
+  "maintenanceSection": "Maintenance",
+  "myJobs": "My jobs",
+  "workOrders": "Work orders",
+  "approvals": "Approvals",
+  "planned": "Planned",
+  "suppliers": "Suppliers",
+  "maintenanceSettings": "Maintenance",
+  "createWorkOrder": "Work order",
+  "workOrdersUnassigned": "{count, plural, one {# work order unassigned} other {# work orders unassigned}}",
+  "workOrdersAwaitingApproval": "{count, plural, one {# work order awaiting approval} other {# work orders awaiting approval}}"
 }

@@ -41,6 +41,8 @@ export function tenantNavigation(leases: Array<{ id: string; capacity: string }>
     items.push({ id: 'lease', href: `/portal/tenant/leases/${only.id}`, label: 'nav.lease', icon: '⌸', exact: true });
     if (only.capacity === 'tenant') items.push({ id: 'payments', href: `/portal/tenant/leases/${only.id}/payments`, label: 'nav.payments', icon: '≡' });
   }
+  // Repairs (PT-5, PT-6) for tenants of a lease; guarantors report nothing.
+  if (leases?.some((lease) => lease.capacity === 'tenant')) items.push({ id: 'repairs', href: '/portal/tenant/repairs', label: 'nav.repairs', icon: '⚒' });
   items.push({ id: 'documents', href: '/portal/tenant/documents', label: 'nav.documents', icon: '⎙' });
   return items;
 }
@@ -48,6 +50,8 @@ export function tenantNavigation(leases: Array<{ id: string; capacity: string }>
 export function landlordNavigation(): PortalNavItem[] {
   return [
     { id: 'home', href: '/portal/landlord', label: 'nav.home', icon: '⌂', exact: true },
+    { id: 'approvals', href: '/portal/landlord/approvals', label: 'nav.approvals', icon: '✓' },
+    { id: 'repairs', href: '/portal/landlord/repairs', label: 'nav.repairs', icon: '⚒' },
     { id: 'documents', href: '/portal/landlord/documents', label: 'nav.documents', icon: '⎙' },
   ];
 }

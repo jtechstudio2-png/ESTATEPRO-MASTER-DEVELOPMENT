@@ -7,8 +7,10 @@ import { useState } from 'react';
 
 import { useAnnounce } from '@/components/announcer';
 import { Ltr } from '@/components/crm/labels';
+import { WorkOrderList } from '@/components/maintenance/work-orders';
 import { MoneyText } from '@/components/sales/sales-labels';
 import { useSession } from '@/components/session';
+import { hasMaintenance } from '@/components/shell/navigation';
 import { Button, LinkButton } from '@/components/ui/button';
 import { EmptyState, ErrorNotice, Notice, Skeleton } from '@/components/ui/feedback';
 import { Facts, Page, PageHeader, Panel } from '@/components/ui/layout';
@@ -44,7 +46,7 @@ import { PortalAccessPanel } from './portal-access';
 import { ReviewsTab } from './reviews';
 import { useLease, useLeaseDeposit, useLedger } from './use-lettings';
 
-const TABS = ['overview', 'parties', 'ledger', 'reviews', 'deposit', 'inspections', 'arrears', 'documents', 'activity'] as const;
+const TABS = ['overview', 'parties', 'ledger', 'reviews', 'deposit', 'inspections', 'maintenance', 'arrears', 'documents', 'activity'] as const;
 type Tab = (typeof TABS)[number];
 
 type DialogState =
@@ -65,7 +67,7 @@ export function LeaseRecord({ id }: { id: string }) {
   const announce = useAnnounce();
   const format = useFormat();
   const today = useToday();
-  const { can, readOnly } = useSession();
+  const { can, grant, readOnly } = useSession();
   const search = useSearchParams();
   const pathname = usePathname();
   const lease = useLease(id);
@@ -106,6 +108,7 @@ export function LeaseRecord({ id }: { id: string }) {
     reviews: can('rent.view'),
     deposit: can('deposit.view'),
     inspections: can('inspection.view'),
+    maintenance: hasMaintenance(grant),
     arrears: can('rent.view'),
     documents: can('document.view'),
     activity: true,
@@ -184,6 +187,8 @@ export function LeaseRecord({ id }: { id: string }) {
         <DepositTab lease={record} />
       ) : tab === 'inspections' ? (
         <InspectionList lease={record} />
+      ) : tab === 'maintenance' ? (
+        <WorkOrderList leaseId={record.id} />
       ) : tab === 'arrears' ? (
         <ArrearsTab lease={record} />
       ) : tab === 'documents' ? (

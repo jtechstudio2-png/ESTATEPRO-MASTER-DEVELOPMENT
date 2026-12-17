@@ -28,7 +28,7 @@ import { WorkOrdersService } from './work-orders.service.js';
 
 const UUID_PARAM = new ParseUUIDPipe({ exceptionFactory: () => Problems.notFound() });
 const SUPPLIER_SORT = { allowed: { name: 'text' }, default: { field: 'name', direction: 'asc' } } as const satisfies SortSpec<SupplierSortField>;
-const SUPPLIER_FILTERS: FilterSpec = { insurance: { type: 'enum', values: INSURANCE_STATUSES, multi: true } };
+const SUPPLIER_FILTERS: FilterSpec = { insurance: { type: 'enum', values: INSURANCE_STATUSES, multi: true }, contactId: { type: 'uuid', multi: true } };
 
 /**
  * Work orders, M2: assignment and visits, suppliers and their insurance,
@@ -147,6 +147,7 @@ export class WorkOrderDispatchController {
   @ApiQuery({ name: 'q', required: false, description: 'Name' })
   @ApiQuery({ name: 'sort', required: false, enum: ['name', '-name'] })
   @ApiQuery({ name: 'filter[insurance]', required: false, description: `Any of ${INSURANCE_STATUSES.join(', ')}` })
+  @ApiQuery({ name: 'filter[contactId]', required: false, description: 'These contacts only (the supplier panel of a contact record, X-C4)' })
   @ApiOkResponse({ type: SupplierPageDto })
   async suppliers(@Tenant() ctx: TenantContext, @Query() query: ListQueryInput): Promise<SupplierPageDto> {
     const parsed = parseListQuery<SupplierSortField>(query, SUPPLIER_SORT, SUPPLIER_FILTERS);

@@ -279,3 +279,44 @@
     padding: var(--ep-space-1);
   }
 }
+
+/* Repairs (M6: PT-5, PT-6, PL-3, PL-4): one card per repair, a timeline, free text that keeps its lines. */
+.card {
+  display: grid;
+  gap: var(--ep-space-1);
+  padding: var(--ep-space-4);
+  border: var(--ep-border-width) solid var(--ep-color-border);
+  border-radius: var(--ep-radius-panel);
+  background: var(--ep-color-surface);
+  overflow-wrap: anywhere;
+}
+
+.card p {
+  margin: 0;
+}
+
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.timeline > li {
+  padding-block: var(--ep-space-2);
+  overflow-wrap: anywhere;
+}
+
+.timeline > li + li {
+  border-block-start: var(--ep-border-width) solid var(--ep-color-border);
+}
+
+.preLine {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+ul.cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}

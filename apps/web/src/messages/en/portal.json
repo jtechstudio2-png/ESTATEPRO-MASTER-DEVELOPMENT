@@ -131,7 +131,9 @@
     "home": "Home",
     "lease": "My lease",
     "payments": "Payments",
-    "documents": "Documents"
+    "documents": "Documents",
+    "repairs": "Repairs",
+    "approvals": "Approvals"
   },
   "receipt": {
     "heading": "Receipt",

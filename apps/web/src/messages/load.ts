@@ -37,6 +37,7 @@ export const NAMESPACES = [
   'ownership',
   'sales',
   'lettings',
+  'maintenance',
   'rent',
   'portal',
   'rentDashboard',

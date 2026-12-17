@@ -7,6 +7,7 @@ import { useId, useState } from 'react';
 import { Ltr } from '@/components/crm/labels';
 import { useAction } from '@/components/sales/use-sales';
 import { useSession } from '@/components/session';
+import { hasMaintenance } from '@/components/shell/navigation';
 import { Button, LinkButton } from '@/components/ui/button';
 import { DataTable } from '@/components/ui/data-table';
 import { ConfirmDialog } from '@/components/ui/dialog';
@@ -395,6 +396,9 @@ function OverallDialog({ record, onClose }: { record: InspectionDto; onClose: ()
 
 function ItemsPanel({ record, editable }: { record: InspectionDto; editable: boolean }) {
   const t = useTranslations('lettings');
+  const { can, grant, readOnly } = useSession();
+  // X-I4: staff who report maintenance create a work order from a poor, damaged or missing item.
+  const canCreateWorkOrder = can('maintenance.create') && hasMaintenance(grant) && !readOnly;
   const action = useAction();
   const [drafts, setDrafts] = useState<Draft[] | null>(null);
   const [photoFor, setPhotoFor] = useState<InspectionItemDto | null>(null);
@@ -467,7 +471,7 @@ function ItemsPanel({ record, editable }: { record: InspectionDto; editable: boo
           ))}
         </ol>
       ) : (
-        <ItemTable record={record} onPhoto={editable ? setPhotoFor : undefined} />
+        <ItemTable record={record} onPhoto={editable ? setPhotoFor : undefined} workOrders={canCreateWorkOrder} />
       )}
       {editing && rows.length < MAX_ITEMS ? (
         <Button onPress={() => setDrafts([...rows, { key: `new-${rows.length}-${Date.now()}`, area: rows.at(-1)?.area ?? '', item: '', actionRequired: false }])}>{t('addItem')}</Button>
@@ -478,8 +482,9 @@ function ItemsPanel({ record, editable }: { record: InspectionDto; editable: boo
 }
 
 /** The items as recorded; with a move-in to compare, worse conditions are flagged. Used on screen and in the printed report. */
-function ItemTable({ record, onPhoto }: { record: InspectionDto; onPhoto?: ((item: InspectionItemDto) => void) | undefined }) {
+function ItemTable({ record, onPhoto, workOrders = false }: { record: InspectionDto; onPhoto?: ((item: InspectionItemDto) => void) | undefined; workOrders?: boolean }) {
   const t = useTranslations('lettings');
+  const maintenance = useTranslations('maintenance');
   const compare = record.moveIn !== null;
   if (record.items.length === 0) return null;
   return (
@@ -511,6 +516,14 @@ function ItemTable({ record, onPhoto }: { record: InspectionDto; onPhoto?: ((ite
                     <>
                       {' '}
                       <StatusLabel tone="warning">{t('actionRequired')}</StatusLabel>
+                    </>
+                  ) : null}
+                  {workOrders && (item.actionRequired || item.conditionCode === 'poor' || item.conditionCode === 'damaged' || item.conditionCode === 'missing') ? (
+                    <>
+                      {' '}
+                      <NextLink href={`/work-orders/new?inspectionId=${record.id}&itemId=${item.id}`} aria-label={maintenance('createWorkOrderFor', { item: `${item.area} · ${item.item}` })}>
+                        {maintenance('createWorkOrder')}
+                      </NextLink>
                     </>
                   ) : null}
                 </th>

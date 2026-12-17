@@ -13,6 +13,7 @@ import { checkPicklistCode } from '../reference/picklists.js';
 import { approvalState, assignmentRows } from './work-order-dispatch.service.js';
 import { workLoggedTotal } from './work-order-execution.service.js';
 import { toMoney } from '../common/money.js';
+import { canOnInspection, inspectionAccess } from '../lettings/lettings-access.js';
 import { minorUnits } from '../lettings/receipts.service.js';
 import { canOnWorkOrder, type WorkOrderAccessRow, workOrderAccess, workOrderScopeSql } from './maintenance-access.js';
 import { effectivePolicies, emergencyCategories, officeHours, photoRequiredCategories } from './maintenance-settings.service.js';
@@ -346,6 +347,19 @@ export class WorkOrdersService {
     }
     const categoryError = await checkPicklistCode(tx, 'maintenance_category', body.categoryCode, property.jurisdictionCode.slice(0, 2), 'categoryCode');
     if (categoryError) errors.push(categoryError);
+    // X-I4: from an inspection item of this place, which the member may see; its photos are carried below.
+    if (body.inspectionItemId) {
+      const item = await tx
+        .selectFrom('inspectionItems as it')
+        .innerJoin('inspections as i', 'i.id', 'it.inspectionId')
+        .select(['i.id as inspectionId', 'i.propertyId', 'i.unitId'])
+        .where('it.id', '=', body.inspectionItemId)
+        .executeTakeFirst();
+      const access = item ? await inspectionAccess(tx, item.inspectionId) : null;
+      if (body.source !== 'inspection') errors.push({ field: 'source', code: 'not-inspection', message: 'A problem from an inspection item has the inspection as its channel.' });
+      else if (!item || !access || !canOnInspection(ctx, 'inspection.view', access)) errors.push({ field: 'inspectionItemId', code: 'not-found', message: 'This inspection item does not exist or you cannot see it.' });
+      else if (item.propertyId !== body.propertyId || (item.unitId ?? null) !== (body.unitId ?? null)) errors.push({ field: 'inspectionItemId', code: 'other-place', message: 'The inspection is of another property or unit.' });
+    }
     if (errors.length > 0) throw Problems.validation(errors);
 
     const reference = await nextReference(tx, ctx, 'work_order');
@@ -382,7 +396,37 @@ export class WorkOrdersService {
       aggregateId: inserted.id,
       payload: { requestId: inserted.id, propertyId: body.propertyId, unitId: body.unitId ?? null, leaseId, emergency: (await emergencyCategories(tx)).includes(body.categoryCode) },
     });
+    if (body.inspectionItemId) await this.carryInspectionPhotos(tx, ctx, inserted.id, body.inspectionItemId);
     return this.get(tx, ctx, inserted.id);
+  }
+
+  /**
+   * X-I4: the clean photos of the inspection item become "before" photos of the work order: the same documents,
+   * linked to it as well (no copy, so one erasure covers both). Captions stay with the inspection.
+   */
+  private async carryInspectionPhotos(tx: Tx, ctx: TenantContext, requestId: string, itemId: string): Promise<void> {
+    const photos = await tx
+      .selectFrom('inspectionItemDocuments as p')
+      .innerJoin('documents as d', 'd.id', 'p.documentId')
+      .innerJoin('documentVersions as v', 'v.id', 'd.currentVersionId')
+      .select('p.documentId')
+      .where('p.inspectionItemId', '=', itemId)
+      .where('v.scanStatus', '=', 'clean')
+      .where('v.mimeType', 'like', 'image/%')
+      .where('d.archivedAt', 'is', null)
+      .orderBy('p.createdAt')
+      .execute();
+    if (photos.length === 0) return;
+    const member = actingMembership(ctx);
+    await tx
+      .insertInto('documentLinks')
+      .values(photos.map((photo) => ({ companyId: ctx.companyId, documentId: photo.documentId, entityType: 'maintenance_request', entityId: requestId, linkedBy: member })))
+      .execute();
+    await tx
+      .insertInto('maintenanceRequestDocuments')
+      .values(photos.map((photo) => ({ companyId: ctx.companyId, requestId, documentId: photo.documentId, stage: 'before', createdBy: member })))
+      .execute();
+    await this.audit.record(tx, ctx, { action: 'maintenance.photo_added', entityType: 'maintenance_request', entityId: requestId, metadata: { documentIds: photos.map((photo) => photo.documentId), stage: 'before', fromInspectionItem: itemId } });
   }
 
   // ----------------------------------------------------------------- triage (MR-4)
@@ -552,6 +596,7 @@ function summaryQuery(tx: Tx) {
       'r.propertyId',
       'p.name as propertyName',
       'p.officeId',
+      'p.timezone',
       'r.unitId',
       'u.unitLabel',
       'r.leaseId',
@@ -583,6 +628,7 @@ function toSummary(row: SummaryRow, assignee: string | null): WorkOrderSummaryDt
     unit: row.unitId ? { id: row.unitId, name: row.unitLabel ?? '' } : null,
     lease: row.leaseId ? { id: row.leaseId, name: row.leaseReference ?? '' } : null,
     officeId: row.officeId,
+    timezone: row.timezone,
     source: row.source,
     reportedAt: row.reportedAt.toISOString(),
     due: running && at ? { kind, at: at.toISOString(), breached: at.getTime() < Date.now() } : null,

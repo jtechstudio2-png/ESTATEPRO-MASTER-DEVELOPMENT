@@ -131,7 +131,9 @@
     "home": "الرئيسية",
     "lease": "عقدي",
     "payments": "المدفوعات",
-    "documents": "المستندات"
+    "documents": "المستندات",
+    "repairs": "الإصلاحات",
+    "approvals": "الموافقات"
   },
   "receipt": {
     "heading": "إيصال",

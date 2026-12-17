@@ -138,6 +138,7 @@ export class WorkOrderSummaryDto {
   @ApiProperty({ type: RefLabelDto, nullable: true, description: 'Null for common areas' }) unit!: RefLabelDto | null;
   @ApiProperty({ type: RefLabelDto, nullable: true }) lease!: RefLabelDto | null;
   @ApiProperty({ format: 'uuid' }) officeId!: string;
+  @ApiProperty({ example: 'Africa/Accra', description: "The property's time zone: SLA and visit times are shown in it (M6)" }) timezone!: string;
   @ApiProperty({ example: 'phone' }) source!: string;
   @ApiProperty({ format: 'date-time' }) reportedAt!: string;
   @ApiProperty({ type: WorkOrderDueDto, nullable: true, description: 'The running SLA clock; null until triaged and once completed, closed or cancelled' }) due!: WorkOrderDueDto | null;
@@ -241,6 +242,10 @@ export class ReportWorkOrderBody {
   @ApiPropertyOptional({ type: String, nullable: true, maxLength: 1000, description: TEXT_GUIDANCE }) @IsOptional() @ValidateIf(notNull) @Transform(trim) @IsString() @MaxLength(1000) accessInstructions?: string | null;
   @ApiPropertyOptional({ type: String, nullable: true, maxLength: 500 }) @IsOptional() @ValidateIf(notNull) @Transform(trim) @IsString() @MaxLength(500) tenantAvailability?: string | null;
   @ApiPropertyOptional({ type: Boolean, nullable: true }) @IsOptional() @ValidateIf(notNull) @IsBoolean() permissionToEnter?: boolean | null;
+  @ApiPropertyOptional({ format: 'uuid', description: "From an inspection item (X-I4; source inspection): the item's clean photos become the work order's \"before\" photos" })
+  @IsOptional()
+  @IsUUID()
+  inspectionItemId?: string;
 }
 
 export class TriageWorkOrderBody {

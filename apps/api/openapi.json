@@ -19137,6 +19137,13 @@
             }
           },
           {
+            "name": "filter[contactId]",
+            "required": false,
+            "in": "query",
+            "description": "These contacts only (the supplier panel of a contact record, X-C4)",
+            "schema": {}
+          },
+          {
             "name": "filter[insurance]",
             "required": false,
             "in": "query",
@@ -43814,6 +43821,11 @@
             "type": "string",
             "format": "uuid"
           },
+          "timezone": {
+            "type": "string",
+            "example": "Africa/Accra",
+            "description": "The property's time zone: SLA and visit times are shown in it (M6)"
+          },
           "source": {
             "type": "string",
             "example": "phone"
@@ -43860,6 +43872,7 @@
           "unit",
           "lease",
           "officeId",
+          "timezone",
           "source",
           "reportedAt",
           "due",
@@ -43970,6 +43983,11 @@
               "boolean",
               "null"
             ]
+          },
+          "inspectionItemId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "From an inspection item (X-I4; source inspection): the item's clean photos become the work order's \"before\" photos"
           }
         },
         "required": [
@@ -44431,6 +44449,11 @@
             "type": "string",
             "format": "uuid"
           },
+          "timezone": {
+            "type": "string",
+            "example": "Africa/Accra",
+            "description": "The property's time zone: SLA and visit times are shown in it (M6)"
+          },
           "source": {
             "type": "string",
             "example": "phone"
@@ -44779,6 +44802,7 @@
           "unit",
           "lease",
           "officeId",
+          "timezone",
           "source",
           "reportedAt",
           "due",
@@ -46705,6 +46729,11 @@
               }
             ]
           },
+          "timezone": {
+            "type": "string",
+            "example": "Africa/Accra",
+            "description": "The property's time zone (M6)"
+          },
           "visit": {
             "anyOf": [
               {
@@ -46737,6 +46766,7 @@
           "title",
           "property",
           "unit",
+          "timezone",
           "visit",
           "dueAt",
           "overdue"
@@ -46872,6 +46902,11 @@
               }
             ]
           },
+          "timezone": {
+            "type": "string",
+            "example": "Africa/Accra",
+            "description": "The property's time zone (M6)"
+          },
           "visit": {
             "anyOf": [
               {
@@ -46970,6 +47005,7 @@
           "title",
           "property",
           "unit",
+          "timezone",
           "visit",
           "dueAt",
           "overdue",

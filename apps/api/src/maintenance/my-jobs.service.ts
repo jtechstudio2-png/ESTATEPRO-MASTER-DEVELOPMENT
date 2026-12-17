@@ -90,7 +90,7 @@ function jobQuery(tx: Tx, ctx: TenantContext) {
     .leftJoin('units as u', 'u.id', 'r.unitId')
     .leftJoin('slaPolicies as sp', 'sp.id', 'r.slaPolicyId')
     .select([
-      'r.id', 'r.reference', 'r.status', 'r.priorityCode', 'sp.name as priorityName', 'r.categoryCode', 'r.title', 'r.propertyId', 'p.name as propertyName',
+      'r.id', 'r.reference', 'r.status', 'r.priorityCode', 'sp.name as priorityName', 'r.categoryCode', 'r.title', 'r.propertyId', 'p.name as propertyName', 'p.timezone',
       'r.unitId', 'u.unitLabel', 'a.scheduledStart', 'a.scheduledEnd', 'r.firstRespondedAt', 'r.responseDueAt', 'r.resolutionDueAt', 'r.completedAt',
     ])
     .where('a.status', '=', 'active')
@@ -110,6 +110,7 @@ function toSummary(row: JobRow): JobSummaryDto {
     title: row.title,
     property: { id: row.propertyId, name: row.propertyName ?? '' },
     unit: row.unitId ? { id: row.unitId, name: row.unitLabel ?? '' } : null,
+    timezone: row.timezone,
     visit: row.scheduledStart || row.scheduledEnd ? { start: row.scheduledStart?.toISOString() ?? null, end: row.scheduledEnd?.toISOString() ?? null } : null,
     dueAt: due?.toISOString() ?? null,
     overdue: due !== null && due.getTime() < Date.now(),

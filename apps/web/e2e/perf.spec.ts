@@ -98,6 +98,14 @@ test('main screens load within budget', { tag: '@performance' }, async ({ page, 
     ['Arrears (AR-1)', '/rent/arrears', (p) => p.getByRole('heading', { level: 1 })],
     // Phase 7 L7: the rent dashboard.
     ['Rent dashboard (RD-1)', '/dashboards/rent', (p) => p.getByRole('heading', { name: 'Leases ending' })],
+    // Phase 8 M6: maintenance screens.
+    ['Work orders (MR-1)', '/work-orders', (p) => p.getByRole('heading', { level: 1, name: 'Work orders' })],
+    ['Report a problem (MR-2)', `/work-orders/new?leaseId=${lettings.lease.id}`, (p) => p.getByRole('button', { name: 'Report and triage' })],
+    ['Lease maintenance (X-L8)', `/leases/${lettings.lease.id}?tab=maintenance`, (p) => p.getByRole('heading', { name: 'Maintenance' })],
+    ['Planned maintenance (PM-1)', '/planned-maintenance', (p) => p.getByRole('heading', { level: 1, name: 'Planned maintenance' })],
+    ['Suppliers (SU-1)', '/suppliers', (p) => p.getByRole('heading', { level: 1, name: 'Suppliers' })],
+    ['Maintenance settings (ST-3)', '/settings/maintenance', (p) => p.getByRole('button', { name: 'Save' })],
+    ['My jobs (TJ-1)', '/my-jobs', (p) => p.getByRole('heading', { level: 1, name: 'My jobs' })],
   ];
   const results: Array<Measure & { map: boolean }> = [];
   for (const [name, url, ready, map = false] of screens) results.push({ ...(await measure(page, name, url, ready)), map });
@@ -115,6 +123,8 @@ test('main screens load within budget', { tag: '@performance' }, async ({ page, 
     ['Tenant lease (PT-2)', `/portal/tenant/leases/${lettings.lease.id}`, (p) => p.getByRole('heading', { name: 'Parties' })],
     ['Tenant statement (PT-3)', `/portal/tenant/leases/${lettings.lease.id}/payments`, (p) => p.getByRole('table')],
     ['Tenant receipt (PT-3)', `/portal/tenant/receipts/${lettings.payment.id}`, (p) => p.getByRole('heading', { level: 1, name: new RegExp(lettings.payment.reference) })],
+    ['Tenant repairs (PT-6)', '/portal/tenant/repairs', (p) => p.getByRole('heading', { level: 1, name: 'Repairs' })],
+    ['Tenant report (PT-5)', '/portal/tenant/repairs/new', (p) => p.getByRole('button', { name: 'Send' })],
   ];
   for (const [name, url, ready] of portalScreens) results.push({ ...(await measure(portal, name, url, ready)), map: false });
   await tenant.close();

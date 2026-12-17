@@ -264,8 +264,15 @@ describe('M5: portal repairs, landlord approvals and technician jobs', () => {
       expect(staffPhotos[0]).toMatchObject({ document: { id: documentId }, addedBy: { id: contacts['abena'] } });
       // The landlord sees it only once the scan has passed.
       expect((await as('kofi').get(`/api/v1/portal/landlord/repairs/${repair.id}`).expect(200)).body.photos).toEqual([]);
+      // M6: a repair photo opens from the portal only once clean, for those who see the repair.
+      expect((await as('kofi').post(`/api/v1/portal/documents/${documentId}/download`)).status).toBe(404);
       await fx.db.updateTable('documentVersions').set({ scanStatus: 'clean', scannedAt: new Date() }).where('documentId', '=', documentId).execute();
       expect((await as('kofi').get(`/api/v1/portal/landlord/repairs/${repair.id}`).expect(200)).body.photos).toEqual([expect.objectContaining({ mine: false, caption: 'Behind the wardrobe' })]);
+      expect((await as('kofi').post(`/api/v1/portal/documents/${documentId}/download`).expect(201)).body.url).toEqual(expect.any(String));
+      expect((await as('abena').post(`/api/v1/portal/documents/${documentId}/download`).expect(201)).body.url).toEqual(expect.any(String));
+      expect((await as('ama').post(`/api/v1/portal/documents/${documentId}/download`)).status).toBe(404);
+      expect((await as('efua').post(`/api/v1/portal/documents/${documentId}/download`)).status).toBe(404);
+      expect(await fx.db.selectFrom('auditLogs').select('action').where('entityId', '=', documentId).where('action', '=', 'document.viewed').execute()).toHaveLength(2);
     });
   });
 
@@ -310,6 +317,8 @@ describe('M5: portal repairs, landlord approvals and technician jobs', () => {
       const item = list.find((row) => row.workOrder.id === first.id)!;
       expect(item).toMatchObject({ amount: { amount: '900.00' }, limit: { amount: '200.00' }, basis: 'quote', supplier: expect.stringContaining('Supplier') });
       expect(item.quoteDocument).not.toBeNull();
+      expect((await as('kofi').post(`/api/v1/portal/documents/${item.quoteDocument.id}/download`).expect(201)).body.url).toEqual(expect.any(String));
+      expect((await as('abena').post(`/api/v1/portal/documents/${item.quoteDocument.id}/download`)).status).toBe(404);
       expect((await as('ama').get('/api/v1/portal/landlord/approvals').expect(200)).body.map((row: Body) => row.workOrder.id)).not.toContain(first.id);
       expect((await as('ama').post(`/api/v1/portal/landlord/approvals/${first.id}`, { decision: 'approved' })).status).toBe(404);
       expect((await as('abena').post(`/api/v1/portal/landlord/approvals/${first.id}`, { decision: 'approved' })).status).toBe(403);

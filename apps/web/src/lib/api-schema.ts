@@ -11229,6 +11229,11 @@ export interface components {
             lease: components["schemas"]["RefLabelDto"] | null;
             /** Format: uuid */
             officeId: string;
+            /**
+             * @description The property's time zone: SLA and visit times are shown in it (M6)
+             * @example Africa/Accra
+             */
+            timezone: string;
             /** @example phone */
             source: string;
             /** Format: date-time */
@@ -11284,6 +11289,11 @@ export interface components {
             accessInstructions?: string | null;
             tenantAvailability?: string | null;
             permissionToEnter?: boolean | null;
+            /**
+             * Format: uuid
+             * @description From an inspection item (X-I4; source inspection): the item's clean photos become the work order's "before" photos
+             */
+            inspectionItemId?: string;
         };
         WorkOrderReporterDto: {
             /** @enum {string} */
@@ -11391,6 +11401,11 @@ export interface components {
             lease: components["schemas"]["RefLabelDto"] | null;
             /** Format: uuid */
             officeId: string;
+            /**
+             * @description The property's time zone: SLA and visit times are shown in it (M6)
+             * @example Africa/Accra
+             */
+            timezone: string;
             /** @example phone */
             source: string;
             /** Format: date-time */
@@ -12062,6 +12077,11 @@ export interface components {
             title: string;
             property: components["schemas"]["RefLabelDto"];
             unit: components["schemas"]["RefLabelDto"] | null;
+            /**
+             * @description The property's time zone (M6)
+             * @example Africa/Accra
+             */
+            timezone: string;
             visit: components["schemas"]["PortalVisitDto"] | null;
             /**
              * Format: date-time
@@ -12103,6 +12123,11 @@ export interface components {
             title: string;
             property: components["schemas"]["RefLabelDto"];
             unit: components["schemas"]["RefLabelDto"] | null;
+            /**
+             * @description The property's time zone (M6)
+             * @example Africa/Accra
+             */
+            timezone: string;
             visit: components["schemas"]["PortalVisitDto"] | null;
             /**
              * Format: date-time
@@ -21753,6 +21778,8 @@ export interface operations {
     WorkOrderDispatch_suppliers: {
         parameters: {
             query?: {
+                /** @description These contacts only (the supplier panel of a contact record, X-C4) */
+                "filter[contactId]"?: unknown;
                 /** @description Any of valid, expiring, expired, missing */
                 "filter[insurance]"?: unknown;
                 sort?: "name" | "-name";

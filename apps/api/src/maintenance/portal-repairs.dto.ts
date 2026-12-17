@@ -161,6 +161,7 @@ export class JobSummaryDto {
   @ApiProperty() title!: string;
   @ApiProperty({ type: RefLabelDto }) property!: RefLabelDto;
   @ApiProperty({ type: RefLabelDto, nullable: true }) unit!: RefLabelDto | null;
+  @ApiProperty({ example: 'Africa/Accra', description: "The property's time zone (M6)" }) timezone!: string;
   @ApiProperty({ type: PortalVisitDto, nullable: true }) visit!: PortalVisitDto | null;
   @ApiProperty({ type: String, nullable: true, format: 'date-time', description: 'The running SLA due time: response, then resolution' }) dueAt!: string | null;
   @ApiProperty() overdue!: boolean;

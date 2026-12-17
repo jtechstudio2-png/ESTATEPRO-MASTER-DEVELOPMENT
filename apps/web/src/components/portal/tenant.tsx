@@ -32,6 +32,7 @@ import { useDocumentTitle } from '@/lib/hooks/document-title';
 import { useFormat } from '@/lib/hooks/format';
 
 import { methodKey, openPortalDocument, usePortal, useTenantHome } from './portal-context';
+import { OpenRepairsCard } from './repairs';
 import styles from './portal.module.css';
 
 const DEPOSIT_STATUSES: readonly DepositStatus[] = ['expected', 'held', 'protected', 'return_pending', 'partially_returned', 'returned', 'forfeited', 'disputed'];
@@ -219,6 +220,7 @@ export function TenantHome() {
           {home.data.leases.map((card) => (
             <LeaseCard key={card.id} card={card} />
           ))}
+          {home.data.leases.length > 0 ? <OpenRepairsCard capacity="tenant" /> : null}
           {home.data.sharedDocuments > 0 ? (
             <Panel title={t('tenant.sharedDocuments', { count: home.data.sharedDocuments })}>
               <LinkButton href="/portal/tenant/documents">{t('tenant.openDocuments')}</LinkButton>
