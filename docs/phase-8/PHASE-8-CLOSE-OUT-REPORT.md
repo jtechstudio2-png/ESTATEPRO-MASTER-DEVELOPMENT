@@ -56,9 +56,23 @@
 | M2-R1 | Landlords of agreements cannot be erased until retention is set, so their approval reasons stay | Low | #20 |
 | P80-R4, M1-R2, M1-R3, M2-R2 to M2-R4, M3-R2 to M3-R4, M4-R3, M5-R2, M5-R4, M6-R3 to M6-R5, M7-R1, M7-R3, W8-R5 | Accepted by design in their milestone reports | Low | As accepted |
 | Phase 7 carried risks (L4-R1, L5-R1, L7-R5 and the rest of its §3) | Unchanged by Phase 8 | As in Phase 7 | Their phases |
-| #6, #20, #21, #23, #24, #25, #28 and other launch blockers | Unchanged by Phase 8 | High (launch) | Their phases |
+| Issues labelled `launch-blocker`: #19 (support-access grants), #20 (data residency), #21 (penetration test), #27 (load testing), #28 (infrastructure and observability) | Unchanged by Phase 8 | High / Critical (launch) | Their phases (14 to 16) |
+| Other open High or Critical issues needed before external users: #6 (identity provider), #17 (field-encryption keys), #23 (legal and finance reference data, including public holidays), #24 (accessibility verification), #25 (Arabic native review), #26 (audit-log partitions) | Unchanged by Phase 8 | High / Critical | Their phases |
 
 No High or Critical risk was introduced by Phase 8 beyond the launch-track items it was given (readiness §8).
+
+## 3a. Functionality deferred by design
+
+| Item | Where | Source |
+|---|---|---|
+| Landlord ledger postings of maintenance costs, supplier invoice approval and payment, payouts, statements | Phase 9 Finance | P8-D3; readiness §2.2; M3-R1 |
+| Notification delivery (email, SMS, push) to tenants, landlords, technicians and staff; Phase 8 writes outbox events | Phase 12 | Readiness §2.2; W8-R4, M5-R1 |
+| Full SLA performance report with drill-down and longer periods (MD-1 shows the last 90 days, not linked) | Phase 11 Reporting | Readiness §2.2; M7-D5 |
+| Public holidays in SLA and planned due times | #23 | P8-D6; M1-R1, M4-R4, M7-R2 |
+| Offline capture for technicians | Not planned; revisit after field use | P8-D11; M6-R1 |
+| Supplier portal or supplier self-service quotes | Not in the specification; suppliers with system access use the Maintenance Staff role | P8-D8 |
+| Sensitive-data detection in free text and photos | #35 | Readiness §2.2, R3 |
+| Configurable "about to breach" threshold | On request, with Phase 11 | M7-R1 |
 
 ## 4. Standards maintained across Phase 8
 

@@ -46,6 +46,8 @@ The lease record loads the work-order list only when the Maintenance tab opens (
 | GHSA-c859-jr93-m5j4 exception | ESLint's `minimatch` 10.2.6 | **Removed**: no affected copy remains |
 | GHSA-g3hv-75wg-m249 exception | ESLint and Redocly | **Narrowed** to `@redocly/openapi-core` 1.x, which pins `minimatch` 5.1.9 exactly; `openapi-typescript` 7.13.0 (the latest) still requires Redocly 1.x, and there is no patched 5.x release. Development tooling only; still expires **31 December 2026**. An extension is proposed for your approval (§9 M7-D9) and is not applied |
 
+**Why the remaining exception is safe to extend (checked in the installed code, 17 December 2026).** The advisory is a regular-expression denial of service: a crafted glob pattern makes `minimatch` slow. In `@redocly/openapi-core` 1.34.22, `minimatch` is called in one place only, `match()` in `lib/utils.js`, which `readFileFromUrl()` uses to pick HTTP headers from `resolve.http.headers[].matches` patterns when a spec is fetched over HTTP. EstatePro runs it only as `openapi-typescript ../api/openapi.json` (`api:types`, a manual development command, not run in CI or any build), on a local file it generates itself, with no Redocly configuration file, so neither the pattern nor the URL can come from outside and the call is not reached. Nothing in the API, worker or web runtime loads the package (development dependency of `apps/web` only). The worst case, if it were reached, is a slow developer command. The extension keeps the scan failing on every other advisory, and the exception is removed as soon as `openapi-typescript` or Redocly move to `minimatch` 11.
+
 ## 2. Requirement checklist
 
 | Item | Source | Result | Evidence |
@@ -184,4 +186,4 @@ M6-R6 is carried as M7-R4. M6-R2 (no dashboard or SLA reporting on screen) is cl
 | M7 | Pending | |
 | M7-D1 to M7-D9 | Pending, each individually | |
 | M7-R1 to M7-R5 | Pending | |
-| Scope change: `at_risk` list queue | Pending | |
+| Scope change: `at_risk` list queue | **Approved** | 17 December 2026 |
