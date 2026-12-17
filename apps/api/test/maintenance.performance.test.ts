@@ -35,6 +35,9 @@ import { settleDatabase } from './support/settle.js';
  * and a schedule in the API set; and, apart, the daily planned-maintenance
  * job (2,000 work orders raised, then an idempotent re-run) and the SLA-breach
  * job over the open work orders, each within 60 s (readiness §10).
+ * M7 adds no data. Measured (M7): the maintenance dashboard (MD-1) as owner
+ * (all) and property manager (office), with a priority filter, and the
+ * at-risk queue its SLA figure opens.
  */
 const PROPERTIES = 2_000;
 const UNITS_PER_PROPERTY = 10;
