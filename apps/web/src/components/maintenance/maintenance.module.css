@@ -144,3 +144,12 @@
   gap: var(--ep-space-2) var(--ep-space-3);
   align-items: end;
 }
+
+/* Long names, phone numbers and captions wrap on a 320 px phone instead of widening the page. */
+.bigActions :is(a, button),
+.photos :is(a, button) {
+  white-space: normal;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+  text-align: center;
+}

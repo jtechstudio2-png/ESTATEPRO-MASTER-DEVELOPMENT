@@ -572,7 +572,7 @@ function PhotosTab({ record, onAdd }: { record: WorkOrderDto; onAdd: () => void 
   const open = !['completed', 'closed', 'cancelled'].includes(record.status);
   const canAdd = record.canUpdate && !readOnly && record.status !== 'closed' && record.status !== 'cancelled';
   return (
-    <Panel title={t('tab.photos')} actions={canAdd ? <Button onPress={onAdd}>{t('addPhotoFor', { reference: record.reference })}</Button> : undefined}>
+    <Panel title={t('tab.photos')} actions={canAdd ? <Button onPress={onAdd} aria-label={t('addPhotoFor', { reference: record.reference })}>{t('addPhoto')}</Button> : undefined}>
       <FormProblem error={action.error} fields={{}} />
       {record.photosRequired ? <p>{t('photosRequiredHere')}</p> : null}
       {photos.isPending ? <Skeleton /> : photos.isError ? <ErrorNotice error={photos.error} /> : photos.data.length === 0 ? <p>{t('noPhotos')}</p> : null}

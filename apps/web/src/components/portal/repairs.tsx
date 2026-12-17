@@ -271,8 +271,8 @@ function PhotoUpload({ capacity, repair }: { capacity: Capacity; repair: PortalR
         }}
       />
       <span>
-        <Button onPress={() => input.current?.click()} isDisabled={action.busy}>
-          {t('addPhotoFor', { reference: repair.reference })}
+        <Button onPress={() => input.current?.click()} isDisabled={action.busy} aria-label={t('addPhotoFor', { reference: repair.reference })}>
+          {t('addPhoto')}
         </Button>
       </span>
       <p role="status" aria-live="polite" className={fieldStyles.description}>

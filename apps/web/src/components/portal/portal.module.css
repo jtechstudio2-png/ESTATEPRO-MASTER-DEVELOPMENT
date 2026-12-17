@@ -320,3 +320,10 @@ ul.cards {
   margin: 0;
   padding: 0;
 }
+
+/* Long captions and labels in repair cards wrap on a 320 px phone. */
+ul.cards :is(a, button) {
+  white-space: normal;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}

@@ -22,7 +22,7 @@
   "addMessage": "Add a message",
   "addPhoto": "Add photo",
   "addPhotoConsequence": "The photo is scanned first; it is added once the scan is clean.",
-  "addPhotoFor": "Add a photo for {reference}",
+  "addPhotoFor": "Add photo for {reference}",
   "addPhotoTitle": "Add {stage} photo for {reference}",
   "addQuote": "Add quote",
   "addQuoteConsequence": "The supplier's quote is recorded on the work order. Accept it before the work starts.",

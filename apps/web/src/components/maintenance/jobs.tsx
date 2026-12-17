@@ -229,7 +229,7 @@ export function JobDetail({ id }: { id: string }) {
           </a>
         ) : null}
         {write && working ? <Button onPress={() => setSheet('update')}>{t('addUpdate')}</Button> : null}
-        {write && working ? <Button onPress={() => setSheet('photo')}>{t('addPhotoFor', { reference: record.reference })}</Button> : null}
+        {write && working ? <Button onPress={() => setSheet('photo')} aria-label={t('addPhotoFor', { reference: record.reference })}>{t('addPhoto')}</Button> : null}
         {write && working ? <Button onPress={() => setSheet('log')}>{t('recordTimeMaterials')}</Button> : null}
         {write && record.canHold ? <Button onPress={() => setSheet('hold')}>{t('holdAction')}</Button> : null}
       </div>
