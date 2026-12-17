@@ -166,7 +166,7 @@ Every earlier screen and API file stayed within budget in the same run. `bb6718f
 |---|---|---|---|
 | M7-R1 | The "about to breach" threshold (a quarter of the target left) is the same for every company and priority | Low | Phase 11 Reporting if companies ask for their own |
 | M7-R2 | SLA times for business-hours priorities count public holidays as working days until a reviewed calendar exists, so performance can read slightly better or worse than reality | Low | #23 (M1-R1, M4-R4); stated on screen |
-| M7-R3 | Work orders closed without a target (reported before triage existed, or never triaged) count as jobs but not in "met of measured" | Low | By design; the panel shows both numbers |
+| M7-R3 | Closed work orders with a priority but no stored target (prioritised before M1 recorded due times) count as jobs but not in "met of measured"; closed work orders that were never triaged (no priority) are not in the panel at all | Low | By design; the panel shows jobs and "met of measured" side by side; owner: Phase 11 report to show unprioritised work |
 | M7-R4 | The lease Maintenance tab transfers 291 KB of script against 300 KB (was 289 KB, M6-R6); the lease record itself is 287 KB | Low | Watch each phase; if it grows, load the lease record's tab bodies on demand |
 | M7-R5 | One dependency-scan exception (Redocly's `minimatch` 5.1.9, development tooling only) expires 31 December 2026 | Low (fails CI, not runtime) | M7-D9 for approval before 31 December 2026 |
 
