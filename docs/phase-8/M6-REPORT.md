@@ -85,7 +85,7 @@ All additive (OpenAPI checked against the previous document).
 | API performance | **19 files, 24 tests passed** (performance run 63); maintenance p95 93 ms, portals p95 126 ms |
 | Web unit, messages | 23 files, 138 tests (new: `test/maintenance/maintenance.test.ts`, 8); 4,986 keys × 2 languages (+579) |
 | Browser | **126 tests passed, none flaky** (CI run 295). New: `work-orders.spec.ts` (7) |
-| Web performance | **Passed** (performance run 63): 57 screens within budget, nine of them new (§8) |
+| Web performance | **Passed** (performance run 63): 48 screens within budget, nine of them new (§8) |
 | Lint and typecheck | API and web clean (9 existing web warnings) |
 
 ### 4.1 What the new tests cover
