@@ -61,11 +61,26 @@ export class WorkOrdersService {
   // ----------------------------------------------------------------- reading
 
   async list(tx: Tx, ctx: TenantContext, query: ParsedListQuery<WorkOrderSortField>): Promise<Page<WorkOrderSummaryDto>> {
-    const f = query.filters;
     const column = query.sort.field === 'due' ? DUE_SQL : sql`r.reported_at`;
-    let qb = summaryQuery(tx)
-      .select(sortValueSql(column, 'timestamp').as('cursorValue'))
-      .where(workOrderScopeSql(ctx.permissions.get('maintenance.view')?.scope, ctx));
+    let qb = this.filtered(tx, ctx, query.filters, query.q).select(sortValueSql(column, 'timestamp').as('cursorValue'));
+    if (query.cursor) qb = qb.where(keysetCondition(column, 'r.id', query.sort, query.cursor));
+    const rows = await qb.orderBy(column, query.sort.direction).orderBy('r.id', query.sort.direction).limit(query.limit + 1).execute();
+    const assignees = await assigneeNames(tx, rows.map((row) => row.id));
+    return toPage(rows, query.limit, (row) => row.cursorValue, (row) => row.id, (row) => toSummary(row, assignees.get(row.id) ?? null));
+  }
+
+  /** How many work orders the list shows for these filters (the dashboard's figures, M7: each equals its list). */
+  async count(tx: Tx, ctx: TenantContext, filters: ParsedListQuery<WorkOrderSortField>['filters']): Promise<number> {
+    const row = await this.filtered(tx, ctx, filters, null)
+      .clearSelect()
+      .select((eb) => eb.fn.countAll<number>().as('n'))
+      .executeTakeFirstOrThrow();
+    return Number(row.n);
+  }
+
+  /** The list's rows in the member's scope with its filters and search applied (no order, no paging). */
+  private filtered(tx: Tx, ctx: TenantContext, f: ParsedListQuery<WorkOrderSortField>['filters'], q: string | null | undefined) {
+    let qb = summaryQuery(tx).where(workOrderScopeSql(ctx.permissions.get('maintenance.view')?.scope, ctx));
     for (const [filter, col] of [
       ['status', 'r.status'],
       ['priority', 'r.priorityCode'],
@@ -98,6 +113,13 @@ export class WorkOrdersService {
                 ]);
               case 'breaching':
                 return eb.and([eb('r.status', 'in', ['reported', 'assigned', 'awaiting_approval', 'in_progress', 'on_hold']), eb(sql`case when r.first_responded_at is null then r.response_due_at else r.resolution_due_at end`, '<', sql`now()`)]);
+              case 'at_risk':
+                // MD-1 SLA risk (Phase 3 06 §7): breached, or a quarter or less of the target left (counted from triage).
+                return eb.and([
+                  eb('r.status', 'in', ['reported', 'assigned', 'awaiting_approval', 'in_progress', 'on_hold']),
+                  eb('r.triagedAt', 'is not', null),
+                  eb(sql`case when r.first_responded_at is null then r.response_due_at else r.resolution_due_at end`, '<=', sql`now() + (case when r.first_responded_at is null then r.response_due_at else r.resolution_due_at end - r.triaged_at) * 0.25`),
+                ]);
               case 'awaiting_approval':
                 return eb('r.status', '=', 'awaiting_approval');
               case 'on_hold':
@@ -109,14 +131,11 @@ export class WorkOrdersService {
         ),
       );
     }
-    if (query.q) {
-      const like = `%${query.q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+    if (q) {
+      const like = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
       qb = qb.where((eb) => eb.or([eb('r.reference', 'ilike', like), eb('r.title', 'ilike', like)]));
     }
-    if (query.cursor) qb = qb.where(keysetCondition(column, 'r.id', query.sort, query.cursor));
-    const rows = await qb.orderBy(column, query.sort.direction).orderBy('r.id', query.sort.direction).limit(query.limit + 1).execute();
-    const assignees = await assigneeNames(tx, rows.map((row) => row.id));
-    return toPage(rows, query.limit, (row) => row.cursorValue, (row) => row.id, (row) => toSummary(row, assignees.get(row.id) ?? null));
+    return qb;
   }
 
   async get(tx: Tx, ctx: TenantContext, id: string): Promise<WorkOrderDto> {

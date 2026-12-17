@@ -24,6 +24,7 @@ const ICONS: Record<string, string> = {
   'admin-dashboard': '▤',
   'crm-dashboard': '▥',
   'rent-dashboard': '▧',
+  'maintenance-dashboard': '⚒',
   dashboard: '▦',
   contacts: '☺',
   'contacts-buyer': '›',

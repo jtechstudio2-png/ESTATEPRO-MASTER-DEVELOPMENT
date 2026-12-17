@@ -384,6 +384,12 @@ describe('maintenance performance (100,000 work orders)', () => {
       const jobs = await time('my-jobs tech', () => http('tech').get('/api/v1/me/jobs'));
       expect(jobs.body.jobs).toHaveLength(200);
       await time('my-job tech', () => http('tech').get(`/api/v1/me/jobs/${jobs.body.jobs[run].id}`));
+      // M7: the maintenance dashboard (MD-1) and the at-risk queue it opens.
+      const board = await time('dashboard owner', () => http('owner').get('/api/v1/dashboards/maintenance'));
+      expect(board.body.performance.days).toBe(90);
+      await time('dashboard pm', () => http('pm').get('/api/v1/dashboards/maintenance'));
+      await time('dashboard-filtered pm', () => http('pm').get('/api/v1/dashboards/maintenance?priority=urgent'));
+      await time('at-risk pm', () => http('pm').get('/api/v1/work-orders?limit=50&filter[queue]=at_risk'));
     }
     // Writes: report, triage (business hours with working hours set), post an update, cancel.
     await t.http

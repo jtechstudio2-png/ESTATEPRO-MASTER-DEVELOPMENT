@@ -5095,6 +5095,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dashboards/maintenance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Maintenance dashboard (MD-1): SLA risk, unassigned, awaiting approval, on hold, completed not closed, SLA performance of the last 90 days */
+        get: operations["MaintenanceDashboard_maintenance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/portal/me": {
         parameters: {
             query?: never;
@@ -12213,6 +12230,54 @@ export interface components {
             resolutionMinutes: number;
             businessHoursOnly: boolean;
         };
+        MaintenanceRiskDto: {
+            /** @description Work orders breaching or within a quarter of their SLA target (the list filter[queue]=at_risk) */
+            count: number;
+            /** @description The first ten: breached first, then the soonest due */
+            rows: components["schemas"]["WorkOrderSummaryDto"][];
+        };
+        MaintenanceQueuesDto: {
+            /** @description filter[queue]=unassigned */
+            unassigned: number;
+            /** @description filter[queue]=awaiting_approval */
+            awaitingApproval: number;
+            /** @description filter[queue]=on_hold */
+            onHold: number;
+            /** @description filter[queue]=to_close (completed, not closed) */
+            toClose: number;
+        };
+        SlaPerformanceRowDto: {
+            priority: components["schemas"]["WorkOrderPriorityDto"];
+            /** @description Work orders closed in the period with this priority */
+            jobs: number;
+            /** @description Of those with a response target, how many had their first response by it */
+            responseMet: number;
+            responseMeasured: number;
+            /** @description Of those with a resolution target, how many were completed by it */
+            resolutionMet: number;
+            resolutionMeasured: number;
+            /** @description Median minutes from triage to completion */
+            medianResolutionMinutes: number | null;
+        };
+        SlaPerformanceDto: {
+            /** @example 90 */
+            days: number;
+            /**
+             * Format: date-time
+             * @description Closed on or after this time
+             */
+            from: string;
+            rows: components["schemas"]["SlaPerformanceRowDto"][];
+            /** @description False while public holidays are not applied to due times (P8-D6, #23): business-hours targets are approximate */
+            publicHolidaysApplied: boolean;
+        };
+        MaintenanceDashboardDto: {
+            /** Format: date-time */
+            generatedAt: string;
+            slaRisk: components["schemas"]["MaintenanceRiskDto"];
+            queues: components["schemas"]["MaintenanceQueuesDto"];
+            performance: components["schemas"]["SlaPerformanceDto"];
+        };
         PortalCompanyDto: {
             id: string;
             name: string;
@@ -13118,6 +13183,11 @@ export type MaintenanceSettingsDto = components['schemas']['MaintenanceSettingsD
 export type OfficeHoursInput = components['schemas']['OfficeHoursInput'];
 export type MaintenanceSettingsBody = components['schemas']['MaintenanceSettingsBody'];
 export type SlaPolicyBody = components['schemas']['SlaPolicyBody'];
+export type MaintenanceRiskDto = components['schemas']['MaintenanceRiskDto'];
+export type MaintenanceQueuesDto = components['schemas']['MaintenanceQueuesDto'];
+export type SlaPerformanceRowDto = components['schemas']['SlaPerformanceRowDto'];
+export type SlaPerformanceDto = components['schemas']['SlaPerformanceDto'];
+export type MaintenanceDashboardDto = components['schemas']['MaintenanceDashboardDto'];
 export type PortalCompanyDto = components['schemas']['PortalCompanyDto'];
 export type PortalContactDto = components['schemas']['PortalContactDto'];
 export type PortalMeDto = components['schemas']['PortalMeDto'];
@@ -21335,7 +21405,7 @@ export interface operations {
                 "filter[propertyId]"?: unknown;
                 "filter[categoryCode]"?: unknown;
                 "filter[priority]"?: unknown;
-                /** @description Any of untriaged, unassigned, breaching, awaiting_approval, on_hold, to_close */
+                /** @description Any of untriaged, unassigned, breaching, at_risk, awaiting_approval, on_hold, to_close */
                 "filter[queue]"?: unknown;
                 "filter[status]"?: unknown;
                 sort?: "due" | "-due" | "reportedAt" | "-reportedAt";
@@ -22860,6 +22930,31 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SlaPolicyDto"];
+                };
+            };
+        };
+    };
+    MaintenanceDashboard_maintenance: {
+        parameters: {
+            query?: {
+                /** @description A priority code; every figure counts only work orders of that priority */
+                priority?: unknown;
+                officeId?: unknown;
+            };
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenanceDashboardDto"];
                 };
             };
         };

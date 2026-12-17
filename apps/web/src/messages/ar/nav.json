@@ -84,5 +84,6 @@
   "maintenanceSettings": "الصيانة",
   "createWorkOrder": "أمر عمل",
   "workOrdersUnassigned": "{count, plural, zero {لا توجد أوامر عمل غير مسندة} one {أمر عمل واحد غير مسند} two {أمرا عمل غير مسندين} few {# أوامر عمل غير مسندة} many {# أمر عمل غير مسند} other {# أمر عمل غير مسند}}",
-  "workOrdersAwaitingApproval": "{count, plural, zero {لا توجد أوامر عمل بانتظار الموافقة} one {أمر عمل واحد بانتظار الموافقة} two {أمرا عمل بانتظار الموافقة} few {# أوامر عمل بانتظار الموافقة} many {# أمر عمل بانتظار الموافقة} other {# أمر عمل بانتظار الموافقة}}"
+  "workOrdersAwaitingApproval": "{count, plural, zero {لا توجد أوامر عمل بانتظار الموافقة} one {أمر عمل واحد بانتظار الموافقة} two {أمرا عمل بانتظار الموافقة} few {# أوامر عمل بانتظار الموافقة} many {# أمر عمل بانتظار الموافقة} other {# أمر عمل بانتظار الموافقة}}",
+  "maintenanceDashboard": "لوحة الصيانة"
 }

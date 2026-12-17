@@ -67,6 +67,7 @@ async function acceptInvitation(browser: Browser, token: string, email: string):
 function staffScreens(): string[] {
   const record = `/work-orders/${data.started.id}`;
   return [
+    '/dashboards/maintenance',
     '/work-orders',
     '/work-orders?filter[queue]=awaiting_approval',
     '/work-orders/new',
@@ -125,6 +126,32 @@ test.describe('M6 maintenance screens (staff)', () => {
     await page.goto(`/work-orders/${data.awaiting.id}`);
     await settled(page);
     await expect(page.getByText(/Waiting for .+ to decide on the cost/)).toBeVisible();
+  });
+
+  test('the maintenance dashboard (MD-1): each figure opens the list it counts, with the same filter', async ({ page, state }) => {
+    await signIn(page, state.users.owner.email, { company: state.companies.accra.name });
+    await page.goto('/dashboards/maintenance');
+    await settled(page);
+    await expect(page.getByRole('heading', { level: 1, name: 'Maintenance dashboard' })).toBeVisible();
+    for (const [label, heading] of [
+      [/^Awaiting landlord approval: \d+$/, 'Awaiting approval'],
+      [/^Unassigned: \d+$/, 'Work orders'],
+    ] as const) {
+      await page.goto('/dashboards/maintenance');
+      await settled(page);
+      const figure = page.getByRole('link', { name: label });
+      const count = Number((await figure.getAttribute('aria-label'))!.match(/\d+$/)![0]);
+      await figure.click();
+      await page.waitForURL(/\/work-orders\?/);
+      await settled(page);
+      await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
+      await expect(page.getByRole('table').getByRole('rowheader')).toHaveCount(count);
+    }
+    // The SLA risk panel names the risk in words, and the performance panel the period and the Phase 11 report.
+    await page.goto('/dashboards/maintenance');
+    await settled(page);
+    await expect(page.getByRole('heading', { name: /SLA performance \(last 90 days\)/ })).toBeVisible();
+    await expect(page.getByText('The full SLA report comes with Reporting (Phase 11).')).toBeVisible();
   });
 
   test('every maintenance screen is right to left in Arabic and passes axe', async ({ page, state }) => {

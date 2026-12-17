@@ -14,7 +14,7 @@ export type PhotoStage = 'before' | 'after' | 'evidence';
 
 export const WORK_ORDER_STATUSES: readonly WorkOrderStatus[] = ['reported', 'assigned', 'awaiting_approval', 'in_progress', 'on_hold', 'completed', 'closed', 'cancelled'];
 export const OPEN_STATUSES: readonly WorkOrderStatus[] = ['reported', 'assigned', 'awaiting_approval', 'in_progress', 'on_hold', 'completed'];
-export const QUEUES = ['untriaged', 'unassigned', 'breaching', 'awaiting_approval', 'on_hold', 'to_close'] as const;
+export const QUEUES = ['untriaged', 'unassigned', 'breaching', 'at_risk', 'awaiting_approval', 'on_hold', 'to_close'] as const;
 export type Queue = (typeof QUEUES)[number];
 /** The audiences staff choose from (MR-3); internal is the default (P8-D10). */
 export const AUDIENCES: readonly Audience[] = ['internal', 'tenant', 'landlord', 'all_parties'];

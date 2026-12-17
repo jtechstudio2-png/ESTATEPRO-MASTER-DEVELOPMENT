@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
+import { share } from '@/components/maintenance/dashboard';
 import { durationParts } from '@/components/maintenance/labels';
 import { fromUnit, toUnit } from '@/components/maintenance/settings';
 import { workOrderQuery } from '@/components/maintenance/work-orders';
-import { buildNavigation, buildQuickCreate, hasMaintenance, hasMyJobs, isCurrent, landingPath } from '@/components/shell/navigation';
+import { buildNavigation, buildQuickCreate, hasMaintenance, hasMaintenanceDashboard, hasMyJobs, isCurrent, landingPath } from '@/components/shell/navigation';
 import type { Grant } from '@/lib/session-types';
 
 /** Maintenance grants of the system roles (migration 0014), plus what the shell reads. */
@@ -48,6 +49,19 @@ describe('maintenance navigation (SH-4)', () => {
     expect(hasMyJobs(can('tenant'))).toBe(false);
   });
 
+  it('offers the maintenance dashboard (MD-1) to staff with office or company scope only (M7)', () => {
+    for (const role of ['company_owner', 'property_manager', 'accountant']) {
+      expect(hasMaintenanceDashboard(can(role)), role).toBe(true);
+      expect(ids(role), role).toContain('maintenance-dashboard');
+    }
+    for (const role of ['agent', 'maintenance_staff', 'tenant']) {
+      expect(hasMaintenanceDashboard(can(role)), role).toBe(false);
+      expect(ids(role), role).not.toContain('maintenance-dashboard');
+    }
+    // The property manager's start page stays the rent dashboard (RD-1); MD-1 is added to their home section.
+    expect(landingPath(can('property_manager'))).toBe('/dashboards/rent');
+  });
+
   it('starts Maintenance Staff on My jobs, with only My jobs on the phone bar', async () => {
     expect(landingPath(can('maintenance_staff'))).toBe('/my-jobs');
     expect(landingPath(can('company_owner'))).toBe('/dashboards/admin');
@@ -76,6 +90,12 @@ describe('maintenance navigation (SH-4)', () => {
 });
 
 describe('maintenance helpers', () => {
+  it('shows SLA performance as a share of what was measured, nothing when nothing was', () => {
+    expect(share(12, 15)).toEqual({ percent: 0.8, met: 12, measured: 15 });
+    expect(share(0, 3)).toEqual({ percent: 0, met: 0, measured: 3 });
+    expect(share(0, 0)).toBeNull();
+  });
+
   it('words an SLA clock in the largest sensible unit, never zero', () => {
     expect(durationParts(0)).toEqual({ value: 1, unit: 'minute' });
     expect(durationParts(40)).toEqual({ value: 40, unit: 'minute' });

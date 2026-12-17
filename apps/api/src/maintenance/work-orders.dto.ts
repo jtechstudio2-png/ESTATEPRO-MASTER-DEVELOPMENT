@@ -28,7 +28,7 @@ import { PageDto } from '../properties/dto.js';
 
 export const WORK_ORDER_STATUSES = ['reported', 'assigned', 'awaiting_approval', 'in_progress', 'on_hold', 'completed', 'closed', 'cancelled'] as const;
 export const OPEN_STATUSES = ['reported', 'assigned', 'awaiting_approval', 'in_progress', 'on_hold', 'completed'] as const;
-export const WORK_ORDER_QUEUES = ['untriaged', 'unassigned', 'breaching', 'awaiting_approval', 'on_hold', 'to_close'] as const;
+export const WORK_ORDER_QUEUES = ['untriaged', 'unassigned', 'breaching', 'at_risk', 'awaiting_approval', 'on_hold', 'to_close'] as const;
 export const STAFF_SOURCES = ['staff', 'phone', 'email', 'inspection'] as const;
 export const UPDATE_AUDIENCES = ['internal', 'tenant', 'landlord', 'all_parties'] as const;
 export const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;

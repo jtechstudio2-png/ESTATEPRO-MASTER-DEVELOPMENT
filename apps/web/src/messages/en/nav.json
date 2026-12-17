@@ -84,5 +84,6 @@
   "maintenanceSettings": "Maintenance",
   "createWorkOrder": "Work order",
   "workOrdersUnassigned": "{count, plural, one {# work order unassigned} other {# work orders unassigned}}",
-  "workOrdersAwaitingApproval": "{count, plural, one {# work order awaiting approval} other {# work orders awaiting approval}}"
+  "workOrdersAwaitingApproval": "{count, plural, one {# work order awaiting approval} other {# work orders awaiting approval}}",
+  "maintenanceDashboard": "Maintenance dashboard"
 }

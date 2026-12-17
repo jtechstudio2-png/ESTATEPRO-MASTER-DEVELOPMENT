@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import NextLink from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -7,7 +8,6 @@ import { useState } from 'react';
 
 import { useAnnounce } from '@/components/announcer';
 import { Ltr } from '@/components/crm/labels';
-import { WorkOrderList } from '@/components/maintenance/work-orders';
 import { MoneyText } from '@/components/sales/sales-labels';
 import { useSession } from '@/components/session';
 import { hasMaintenance } from '@/components/shell/navigation';
@@ -45,6 +45,9 @@ import styles from './lettings.module.css';
 import { PortalAccessPanel } from './portal-access';
 import { ReviewsTab } from './reviews';
 import { useLease, useLeaseDeposit, useLedger } from './use-lettings';
+
+/** The Maintenance tab's code loads with the tab (M6-R6: the lease record's script budget). */
+const WorkOrderList = dynamic(() => import('@/components/maintenance/work-orders').then((module) => module.WorkOrderList), { loading: () => <Skeleton /> });
 
 const TABS = ['overview', 'parties', 'ledger', 'reviews', 'deposit', 'inspections', 'maintenance', 'arrears', 'documents', 'activity'] as const;
 type Tab = (typeof TABS)[number];

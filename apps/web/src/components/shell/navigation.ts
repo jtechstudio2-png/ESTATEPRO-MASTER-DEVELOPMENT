@@ -46,6 +46,12 @@ export function hasMaintenance(can: Can): boolean {
   return scope !== undefined && scope !== 'assigned' && scope !== 'linked';
 }
 
+/** The maintenance dashboard (MD-1): `maintenance.view` in an office or the company (not agents' own work, technicians or portal users). */
+export function hasMaintenanceDashboard(can: Can): boolean {
+  const scope = can('maintenance.view')?.scope;
+  return scope === 'all' || scope === 'office';
+}
+
 /** My jobs (TJ-1): Maintenance Staff, and any staff member who can be assigned work (`maintenance.update`). */
 export function hasMyJobs(can: Can): boolean {
   const scope = can('maintenance.view')?.scope;
@@ -82,6 +88,8 @@ export function buildNavigation(can: Can): NavSection[] {
   if (leads === 'own') home.push({ id: 'my-day', href: '/my-day', label: 'myDay', match: ['/my-day'] });
   if (can('user.manage')) home.push({ id: 'admin-dashboard', href: '/dashboards/admin', label: 'adminDashboard', match: ['/dashboards/admin'] });
   if (hasRentDashboard(can)) home.push({ id: 'rent-dashboard', href: '/dashboards/rent', label: 'rentDashboard', match: ['/dashboards/rent'] });
+  // MD-1 (M7): staff who see maintenance in an office or the company.
+  if (hasMaintenanceDashboard(can)) home.push({ id: 'maintenance-dashboard', href: '/dashboards/maintenance', label: 'maintenanceDashboard', match: ['/dashboards/maintenance'] });
   if (leads !== undefined) home.push({ id: 'crm-dashboard', href: '/dashboards/crm', label: 'crmDashboard', match: ['/dashboards/crm'] });
   // D-1 for those who run the book (listing.approve_price: Own, Adm, SM, PM); D-2 for key holders.
   if (can('listing.approve_price') || can('key.view')) home.push({ id: 'dashboard', href: '/dashboard', label: 'dashboard', match: ['/dashboard'] });

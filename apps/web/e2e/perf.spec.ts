@@ -106,6 +106,8 @@ test('main screens load within budget', { tag: '@performance' }, async ({ page, 
     ['Suppliers (SU-1)', '/suppliers', (p) => p.getByRole('heading', { level: 1, name: 'Suppliers' })],
     ['Maintenance settings (ST-3)', '/settings/maintenance', (p) => p.getByRole('button', { name: 'Save' })],
     ['My jobs (TJ-1)', '/my-jobs', (p) => p.getByRole('heading', { level: 1, name: 'My jobs' })],
+    // Phase 8 M7: the maintenance dashboard.
+    ['Maintenance dashboard (MD-1)', '/dashboards/maintenance', (p) => p.getByRole('heading', { name: /SLA performance/ })],
   ];
   const results: Array<Measure & { map: boolean }> = [];
   for (const [name, url, ready, map = false] of screens) results.push({ ...(await measure(page, name, url, ready)), map });
