@@ -88,7 +88,7 @@ export function AdminDashboard() {
       ) : null}
       <RefreshBar active={fetching > 0 && dashboard.dataUpdatedAt > 0} />
       {dashboard.isPending ? (
-        <div aria-busy="true" aria-label={t('title')}>
+        <div role="status" aria-busy="true" aria-label={t('title')}>
           <Skeleton />
           <Skeleton />
           <Skeleton />

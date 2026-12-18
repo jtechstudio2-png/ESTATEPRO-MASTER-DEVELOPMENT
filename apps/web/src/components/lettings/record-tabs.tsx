@@ -66,7 +66,7 @@ function UnitOccupancy({ propertyId }: { propertyId: string }) {
   return (
     <Panel title={t('occupancyTitle')} headingLevel={2}>
       {loading ? (
-        <div aria-busy="true" aria-label={t('occupancyTitle')}>
+        <div role="status" aria-busy="true" aria-label={t('occupancyTitle')}>
           <Skeleton />
           <Skeleton />
         </div>
@@ -153,7 +153,7 @@ function ContactRentPanel({ contactId }: { contactId: string }) {
   return (
     <Panel title={t('rentBalanceTitle')} headingLevel={2}>
       {balance.isPending ? (
-        <div aria-busy="true" aria-label={t('rentBalanceTitle')}>
+        <div role="status" aria-busy="true" aria-label={t('rentBalanceTitle')}>
           <Skeleton />
         </div>
       ) : balance.isError ? (

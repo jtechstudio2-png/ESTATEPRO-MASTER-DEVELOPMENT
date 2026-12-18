@@ -63,7 +63,7 @@ export function SupplierList() {
       </FilterBar>
       <RefreshBar active={result.isFetching && !result.isPending} />
       {result.isPending ? (
-        <div aria-busy="true" aria-label={t('suppliersTitle')}>
+        <div role="status" aria-busy="true" aria-label={t('suppliersTitle')}>
           <Skeleton />
         </div>
       ) : result.isError ? (

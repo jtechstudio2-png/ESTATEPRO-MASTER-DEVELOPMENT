@@ -92,7 +92,7 @@ export function RepairList({ capacity }: { capacity: Capacity }) {
       {capacity === 'tenant' && options.isSuccess && !canReport ? <Notice tone="neutral" title={t('tenancyEnded')} /> : null}
       {capacity === 'landlord' ? <p>{t('tenantNamesHidden')}</p> : null}
       {repairs.isPending ? (
-        <div aria-busy="true" aria-label={t('repairsTitle')}>
+        <div role="status" aria-busy="true" aria-label={t('repairsTitle')}>
           <Skeleton />
         </div>
       ) : repairs.isError ? (
@@ -471,7 +471,7 @@ export function LandlordApprovals() {
     <Page>
       <PageHeader title={t('approvalsTitle')} />
       {approvals.isPending ? (
-        <div aria-busy="true" aria-label={t('approvalsTitle')}>
+        <div role="status" aria-busy="true" aria-label={t('approvalsTitle')}>
           <Skeleton />
         </div>
       ) : approvals.isError ? (

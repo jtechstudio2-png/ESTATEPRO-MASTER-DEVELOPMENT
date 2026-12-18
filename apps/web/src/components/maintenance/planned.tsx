@@ -68,7 +68,7 @@ export function PlannedList({ propertyId }: { propertyId?: string }) {
   if (!embedded && params.get('filter[active]')) chips.push({ key: 'active', label: `${t('show')}: ${t(`activeOption.${active as 'true'}`)}`, onRemove: () => params.set({ 'filter[active]': null }) });
 
   const body = result.isPending ? (
-    <div aria-busy="true" aria-label={t('plannedTitle')}>
+    <div role="status" aria-busy="true" aria-label={t('plannedTitle')}>
       <Skeleton />
     </div>
   ) : result.isError ? (

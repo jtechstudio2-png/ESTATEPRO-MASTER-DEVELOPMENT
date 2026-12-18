@@ -98,7 +98,7 @@ export function MyJobs() {
       <PageHeader title={t('myJobs')} subtitle={format.date(new Date(now).toISOString())} />
       <OfflineNotice />
       {jobs.isPending ? (
-        <div aria-busy="true" aria-label={t('myJobs')}>
+        <div role="status" aria-busy="true" aria-label={t('myJobs')}>
           <Skeleton />
           <Skeleton />
         </div>

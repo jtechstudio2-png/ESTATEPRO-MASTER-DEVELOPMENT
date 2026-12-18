@@ -97,7 +97,7 @@ export function WorkOrderList({ propertyId, leaseId, unitId }: { propertyId?: st
   ) : undefined;
 
   const body = result.isPending ? (
-    <div aria-busy="true" aria-label={title}>
+    <div role="status" aria-busy="true" aria-label={title}>
       <Skeleton />
       <Skeleton />
     </div>

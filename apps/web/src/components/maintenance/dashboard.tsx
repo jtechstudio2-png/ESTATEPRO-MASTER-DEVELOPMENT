@@ -92,7 +92,7 @@ export function MaintenanceDashboard() {
       </div>
       <RefreshBar active={dashboard.isFetching && !dashboard.isPending} />
       {dashboard.isPending ? (
-        <div aria-busy="true" aria-label={t('dashboardTitle')}>
+        <div role="status" aria-busy="true" aria-label={t('dashboardTitle')}>
           <Skeleton />
           <Skeleton />
         </div>

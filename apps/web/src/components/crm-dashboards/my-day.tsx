@@ -78,7 +78,7 @@ export function MyDay() {
       <RefreshBar active={fetching > 0 && day.dataUpdatedAt > 0} />
       {error ? <ErrorNotice error={error} /> : null}
       {day.isPending ? (
-        <div aria-busy="true" aria-label={t('titlePlain')}>
+        <div role="status" aria-busy="true" aria-label={t('titlePlain')}>
           <Skeleton />
           <Skeleton />
         </div>

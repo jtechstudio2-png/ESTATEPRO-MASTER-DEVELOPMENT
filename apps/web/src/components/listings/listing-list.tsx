@@ -146,7 +146,7 @@ export function ListingList({ propertyId }: { propertyId?: string }) {
   );
 
   const body = result.isPending ? (
-    <div aria-busy="true" aria-label={t('list')}>
+    <div role="status" aria-busy="true" aria-label={t('list')}>
       {Array.from({ length: 5 }, (_, index) => (
         <Skeleton key={index} />
       ))}

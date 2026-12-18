@@ -243,7 +243,7 @@ export function KeyRegister() {
       </div>
       <RefreshBar active={result.isFetching && !result.isPending} />
       {result.isPending ? (
-        <div aria-busy="true" aria-label={t('list')}>
+        <div role="status" aria-busy="true" aria-label={t('list')}>
           {Array.from({ length: 4 }, (_, index) => (
             <Skeleton key={index} />
           ))}

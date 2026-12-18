@@ -75,7 +75,7 @@ export function IdentityChecks() {
       </div>
       <RefreshBar active={result.isFetching && !result.isPending} />
       {result.isPending ? (
-        <div aria-busy="true" aria-label={t('queueTitle')}>
+        <div role="status" aria-busy="true" aria-label={t('queueTitle')}>
           <Skeleton />
           <Skeleton />
         </div>

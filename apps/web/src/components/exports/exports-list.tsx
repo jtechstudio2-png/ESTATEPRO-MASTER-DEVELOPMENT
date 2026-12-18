@@ -51,7 +51,7 @@ export function ExportsList() {
       {error ? <ErrorNotice error={error} /> : null}
       <RefreshBar active={exports.isFetching && !exports.isPending} />
       {exports.isPending ? (
-        <div aria-busy="true" aria-label={t('title')}>
+        <div role="status" aria-busy="true" aria-label={t('title')}>
           <Skeleton />
           <Skeleton />
         </div>

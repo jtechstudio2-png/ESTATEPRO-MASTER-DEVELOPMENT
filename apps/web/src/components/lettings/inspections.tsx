@@ -79,7 +79,7 @@ export function InspectionList({ lease }: { lease?: LeaseDto }) {
   const scheduleButton = canSchedule ? <Button onPress={() => setScheduling(true)}>{t('scheduleInspection')}</Button> : undefined;
 
   const body = result.isPending ? (
-    <div aria-busy="true" aria-label={t('inspectionsTitle')}>
+    <div role="status" aria-busy="true" aria-label={t('inspectionsTitle')}>
       <Skeleton />
       <Skeleton />
     </div>

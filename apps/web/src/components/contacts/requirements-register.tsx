@@ -105,7 +105,7 @@ export function RequirementsRegister() {
       </div>
       <RefreshBar active={result.isFetching && !result.isPending} />
       {result.isPending ? (
-        <div aria-busy="true" aria-label={t('registerTitle')}>
+        <div role="status" aria-busy="true" aria-label={t('registerTitle')}>
           <Skeleton />
           <Skeleton />
         </div>
