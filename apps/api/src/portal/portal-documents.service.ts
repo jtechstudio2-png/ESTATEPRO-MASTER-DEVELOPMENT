@@ -69,8 +69,11 @@ export class PortalDocumentsService {
    */
   async download(tx: Tx, ctx: TenantContext, documentId: string): Promise<DocumentDownloadDto> {
     portalContact(ctx);
-    const document = (await this.list(tx, ctx)).find((candidate) => candidate.id === documentId);
-    if (!document) throw Problems.notFound();
+    const shared = (await this.list(tx, ctx)).find((candidate) => candidate.id === documentId);
+    // M6: photos and quote documents of repairs the contact sees (app.portal_document_ids, M5) open for viewing
+    // once clean; row-level security decides which documents a portal member can read at all.
+    const permission = shared?.permission ?? ((await this.repairDocumentClean(tx, documentId)) ? 'view' : null);
+    if (permission === null) throw Problems.notFound();
     const version = await tx
       .selectFrom('documents as d')
       .innerJoin('documentVersions as v', 'v.id', 'd.currentVersionId')
@@ -78,7 +81,7 @@ export class PortalDocumentsService {
       .where('d.id', '=', documentId)
       .executeTakeFirstOrThrow();
     const ttl = this.config.MEDIA_DOWNLOAD_URL_TTL_SECONDS;
-    const download = document.permission === 'download';
+    const download = permission === 'download';
     const url = await this.storage.signDownload(version.storageKey, ttl, download ? { downloadName: version.fileName } : {});
     await this.audit.record(tx, ctx, {
       action: download ? 'document.downloaded' : 'document.viewed',
@@ -87,6 +90,18 @@ export class PortalDocumentsService {
       metadata: { versionId: version.id, portal: true },
     });
     return { url, expiresAt: new Date(Date.now() + ttl * 1000).toISOString() };
+  }
+
+  /** A document of a repair the portal member sees (under row-level security) whose current version passed the scan. */
+  private async repairDocumentClean(tx: Tx, documentId: string): Promise<boolean> {
+    const row = await tx
+      .selectFrom('documents as d')
+      .innerJoin('documentVersions as v', 'v.id', 'd.currentVersionId')
+      .select('v.scanStatus')
+      .where('d.id', '=', documentId)
+      .where('d.archivedAt', 'is', null)
+      .executeTakeFirst();
+    return row?.scanStatus === 'clean';
   }
 
   // ------------------------------------------------------------- staff

@@ -145,7 +145,7 @@ export function PipelineBoard() {
     return (
       <Page>
         {header}
-        <div aria-busy="true" aria-label={t('pipelineTitle')}>
+        <div role="status" aria-busy="true" aria-label={t('pipelineTitle')}>
           <Skeleton />
           <Skeleton />
         </div>

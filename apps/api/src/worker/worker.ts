@@ -13,6 +13,7 @@ import { ARREARS_BATCH, arrearsWorkflowBatch } from '../lettings/arrears-workflo
 import { ARREARS_STEPS_KEY, arrearsSteps } from '../lettings/arrears.service.js';
 import { RENEWAL_BATCH, renewalReminderBatch } from '../lettings/renewal-workflow.js';
 import { ACCESS_END_BATCH, portalAccessEndBatch } from '../portal/portal-invitations.service.js';
+import { BREACH_BATCH, PLANNED_BATCH, plannedMaintenanceBatch, slaBreachBatch } from '../maintenance/planned-maintenance.service.js';
 import { CHARGE_LEAD_DAYS_KEY, chargeLeadDays, notifyReviewsDue, postRentBatch, postScheduledDue, RENT_POSTING_BATCH } from '../lettings/rent-schedule.js';
 import type { MediaProcessor } from '../media/media-processor.js';
 import { expireOffers } from '../offers/offers.service.js';
@@ -37,6 +38,8 @@ export const JOBS = {
   arrearsWorkflow: 'arrears.workflow',
   leaseRenewals: 'lease.renewals',
   portalAccess: 'portal.access',
+  maintenancePlanned: 'maintenance.planned',
+  maintenanceSla: 'maintenance.sla_breaches',
 } as const;
 
 /** Batches (of 200 rows) one key-rotation job handles before handing over to a follow-up job. */
@@ -243,6 +246,24 @@ export class Worker {
         where membership_type = 'portal' and status <> 'ended'`,
     );
 
+    // Planned maintenance (Phase 8 M4, P8-D12): daily (local), for companies with an active schedule whose work order is due to be raised.
+    enqueued += await discoverLocal(
+      JOBS.maintenancePlanned,
+      sql<{ companyId: string }>`select distinct company_id as "companyId" from planned_maintenance
+        where is_active and next_due_on - lead_time_days <= (${now}::timestamptz at time zone 'UTC')::date + 1`,
+    );
+    // SLA breaches (Phase 8 M4, P8-D5): every 15 minutes, for companies with running work past a due time not yet recorded.
+    enqueued += await discover(
+      JOBS.maintenanceSla,
+      quarter,
+      sql<{ companyId: string }>`select company_id as "companyId" from maintenance_requests
+          where response_breached_at is null and first_responded_at is null and status in ('reported', 'assigned', 'awaiting_approval', 'in_progress', 'on_hold')
+            and response_due_at <= ${now}::timestamptz
+        union select company_id from maintenance_requests
+          where resolution_breached_at is null and status in ('reported', 'assigned', 'awaiting_approval', 'in_progress', 'on_hold')
+            and resolution_due_at <= ${now}::timestamptz`,
+    );
+
     // Field-key rotation (ADR-007 §10): yearly per company, then every quarter
     // hour while a rotation is in progress (rewriting or settling).
     for (const companyId of await this.deps.rotation.dueCompanies(now)) {
@@ -400,6 +421,46 @@ export class Worker {
     }
     if (ended > 0) this.deps.logger.info('portal access ended', { companyId, ended });
     return { ended };
+  }
+
+  /**
+   * The daily planned-maintenance job of one company (Phase 8 M4): schedules
+   * in batches of PLANNED_BATCH, one tenant transaction each, renewing the
+   * job's lock after every batch (#42). Idempotent per schedule and due date.
+   */
+  async runPlannedMaintenance(companyId: string, requestId = `maintenance-planned:${companyId}`, job?: ClaimedJob): Promise<{ schedules: number; raised: number }> {
+    const scope = { companyId, userId: '' };
+    const ctx = systemContext(companyId, requestId);
+    const now = this.now();
+    let afterId: string | null = null;
+    let schedules = 0;
+    let raised = 0;
+    for (;;) {
+      const batch = await this.deps.tenantDb.run(scope, (tx) => plannedMaintenanceBatch(tx, ctx, this.deps.audit, { afterId, now }));
+      schedules += batch.schedules;
+      raised += batch.raised;
+      if (job && !(await this.deps.queue.renewLock(job))) throw new LockLostError(job.id);
+      if (batch.lastId === null || batch.schedules < PLANNED_BATCH) break;
+      afterId = batch.lastId;
+    }
+    if (raised > 0) this.deps.logger.info('planned work orders raised', { companyId, schedules, raised });
+    return { schedules, raised };
+  }
+
+  /** Records SLA breaches of one company (Phase 8 M4, P8-D5) in batches of BREACH_BATCH, renewing the job's lock after every batch. */
+  async runSlaBreaches(companyId: string, requestId = `maintenance-sla:${companyId}`, job?: ClaimedJob): Promise<{ flagged: number }> {
+    const scope = { companyId, userId: '' };
+    const ctx = systemContext(companyId, requestId);
+    const now = this.now();
+    let flagged = 0;
+    for (;;) {
+      const batch = await this.deps.tenantDb.run(scope, (tx) => slaBreachBatch(tx, ctx, this.deps.audit, { now }));
+      flagged += batch.flagged;
+      if (job && !(await this.deps.queue.renewLock(job))) throw new LockLostError(job.id);
+      if (batch.flagged < BREACH_BATCH) break;
+    }
+    if (flagged > 0) this.deps.logger.info('SLA breaches recorded', { companyId, flagged });
+    return { flagged };
   }
 
   private async execute(job: ClaimedJob): Promise<boolean> {
@@ -586,6 +647,14 @@ export class Worker {
 
       case JOBS.portalAccess:
         await this.runPortalAccess(job.companyId, requestId, job);
+        return;
+
+      case JOBS.maintenancePlanned:
+        await this.runPlannedMaintenance(job.companyId, requestId, job);
+        return;
+
+      case JOBS.maintenanceSla:
+        await this.runSlaBreaches(job.companyId, requestId, job);
         return;
 
       case JOBS.offerExpire:

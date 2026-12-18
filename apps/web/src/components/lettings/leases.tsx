@@ -130,7 +130,7 @@ export function LeaseList({ contactId, propertyId, unitId }: { contactId?: strin
   }
 
   const body = result.isPending ? (
-    <div aria-busy="true" aria-label={t('leasesTitle')}>
+    <div role="status" aria-busy="true" aria-label={t('leasesTitle')}>
       <Skeleton />
       <Skeleton />
       <Skeleton />
@@ -222,7 +222,7 @@ export function RenewalList() {
       <PageHeader title={t('renewalsTitle')} subtitle={t('renewalsSubtitle')} />
       <RefreshBar active={result.isFetching && !result.isPending} />
       {result.isPending ? (
-        <div aria-busy="true" aria-label={t('renewalsTitle')}>
+        <div role="status" aria-busy="true" aria-label={t('renewalsTitle')}>
           <Skeleton />
           <Skeleton />
         </div>

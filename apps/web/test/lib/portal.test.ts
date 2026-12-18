@@ -18,10 +18,11 @@ describe('portal shell (PS-1)', () => {
 
   it('links My lease and Payments only with exactly one lease; guarantors get no payments (P7-D13)', () => {
     expect(tenantNavigation(undefined).map((item) => item.id)).toEqual(['home', 'documents']);
-    expect(tenantNavigation([{ id: 'l1', capacity: 'tenant' }]).map((item) => item.href)).toEqual(['/portal/tenant', '/portal/tenant/leases/l1', '/portal/tenant/leases/l1/payments', '/portal/tenant/documents']);
+    expect(tenantNavigation([{ id: 'l1', capacity: 'tenant' }]).map((item) => item.href)).toEqual(['/portal/tenant', '/portal/tenant/leases/l1', '/portal/tenant/leases/l1/payments', '/portal/tenant/repairs', '/portal/tenant/documents']);
     expect(tenantNavigation([{ id: 'l1', capacity: 'guarantor' }]).map((item) => item.id)).toEqual(['home', 'lease', 'documents']);
-    expect(tenantNavigation([{ id: 'l1', capacity: 'tenant' }, { id: 'l2', capacity: 'tenant' }]).map((item) => item.id)).toEqual(['home', 'documents']);
-    expect(landlordNavigation().map((item) => item.href)).toEqual(['/portal/landlord', '/portal/landlord/documents']);
+    expect(tenantNavigation([{ id: 'l1', capacity: 'tenant' }, { id: 'l2', capacity: 'tenant' }]).map((item) => item.id)).toEqual(['home', 'repairs', 'documents']);
+    // M6: repairs for tenants (not guarantors); approvals and repairs for landlords.
+    expect(landlordNavigation().map((item) => item.href)).toEqual(['/portal/landlord', '/portal/landlord/approvals', '/portal/landlord/repairs', '/portal/landlord/documents']);
   });
 
   it('names known payment methods and falls back for a company’s own', () => {

@@ -2,11 +2,11 @@
 
 | | |
 |---|---|
-| Status | **Accepted** (approved 22 November 2026 with P7-0, decisions P70-D1 to P70-D9) |
+| Status | **Accepted** (approved 22 November 2026 with P7-0, decisions P70-D1 to P70-D9). **Extended to maintenance records** by P8-D13 (Phase 8 readiness, approved 13 December 2026), implemented in P8-0 (§7) |
 | Date | 22 November 2026 |
 | Context | Phase 7 builds lettings: leases, rent, receipts, arrears, deposits, statements and portals (readiness report, approved 22 November 2026). The lettings and finance tables have existed since migrations 0008 and 0010 and hold no data yet. The readiness audit found five money-integrity gaps (#1, #2, #3, #13, #22). It also found that a tenancy party could only be refused erasure as a generic "referenced record". P7-0 closes all of these before any lettings screen or job writes data |
 | Builds on | ADR-003 (API conventions), ADR-007 (field encryption, erasure §8), ADR-008 (sales records: the same retention and erasure pattern), Phase 1 specification §5.5 (LET), §5.7 (FIN), §12.3 (lease life cycle) |
-| Implemented by | Migration 0035; SQL suites `17_money_integrity_p7_0.sql` and `18_concurrency_p7_0.sql`; erasure blocker messages in `apps/api/src/privacy/requests.service.ts` and `apps/web/src/components/privacy/request-record.tsx` (en, ar) |
+| Implemented by | Migration 0035; SQL suites `17_money_integrity_p7_0.sql` and `18_concurrency_p7_0.sql`; erasure blocker messages in `apps/api/src/privacy/requests.service.ts` and `apps/web/src/components/privacy/request-record.tsx` (en, ar). Maintenance extension: migration 0042, SQL suite `25_maintenance_controls_p8_0.sql` |
 
 ## 1. Decision summary
 
@@ -80,3 +80,23 @@ Tables are owned by the migration superuser, which bypasses row-level security w
 - Imports of historical charges insert them as posted. Corrections to imported data follow the same rules.
 - The tenant (or landlord) of a live or unsettled tenancy cannot be erased. The privacy request screen gives the specific reason in English and Arabic.
 - Until #20 sets `tenancy_records_retention_years` for a jurisdiction, no past tenant can be erased there. This is the same position as completed sales under ADR-008 (#20).
+
+## 7. Maintenance records (P8-D13, migration 0042)
+
+Work orders are records about a property: what was wrong, who did the work, what it cost and who paid. Phase 8 keeps them, as Phase 7 keeps tenancy records, and removes the words of a person who asks to be erased.
+
+| ID | Decision |
+|---|---|
+| T-D12 | **Work orders are kept as property records.** A request is never deleted; it is cancelled. Its reference, place, source and reporter are fixed once reported. Its status history is append-only and written only by the database, in the same statement as the status change |
+| T-D13 | **Blocker `open_maintenance`**: a person is not erased while a request they reported is open (not closed or cancelled), or while they hold an active assignment as a supplier. Merged-away records of the person count as theirs |
+| T-D14 | **Erasure of maintenance records** keeps the facts and removes the person's words (table below), in the same `app.erase_contact` transaction. Only that transaction may change these fields on a closed or cancelled request |
+| T-D15 | **Photos are evidence.** Photos of a job are kept when a person is erased; their captions are erased (as inspection photos, L4-R3). The photo link of a work order is added in M3 under this rule |
+
+| Record | Erased | Kept |
+|---|---|---|
+| Requests the person reported | Description (`[Erased]`), access instructions, availability | Title, category, unit, lease, priority, dates, status, costs, who paid, approvals |
+| Updates the person wrote | Body (`[Erased]`) | Audience, time |
+| Status history, work logs, quotes, assignments | Nothing of the person's own words is stored there | All |
+| Audit rows and outbox events about these records | Text values (as ADR-007 §8, through the touched ids) | Shape, numbers, dates |
+
+The privacy request screen explains `open_maintenance` in English and Arabic. The L5 blocker `portal_access`, which had no explanation of its own, gets one at the same time.

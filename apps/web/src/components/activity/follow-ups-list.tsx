@@ -119,7 +119,7 @@ export function FollowUpsList() {
       </nav>
       <RefreshBar active={result.isFetching && !result.isPending} />
       {result.isPending ? (
-        <div aria-busy="true" aria-label={t('title')}>
+        <div role="status" aria-busy="true" aria-label={t('title')}>
           <Skeleton />
           <Skeleton />
         </div>

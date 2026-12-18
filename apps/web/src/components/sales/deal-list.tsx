@@ -68,7 +68,7 @@ export function DealList({ contactId, listingId }: { contactId?: string; listing
   const filtered = chips.length > 0;
 
   const body = result.isPending ? (
-    <div aria-busy="true" aria-label={t('dealsTitle')}>
+    <div role="status" aria-busy="true" aria-label={t('dealsTitle')}>
       {Array.from({ length: 4 }, (_, index) => (
         <Skeleton key={index} />
       ))}

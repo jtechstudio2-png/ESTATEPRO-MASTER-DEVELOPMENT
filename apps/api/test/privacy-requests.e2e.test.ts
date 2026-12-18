@@ -326,6 +326,57 @@ describe('data-subject request register (gap G3)', () => {
       // Another company's member sees nothing of it.
       await as('otherOwner').get(`/api/v1/privacy-requests/${created.id}`).expect(404);
     });
+
+    it('blocks erasure while the person has an open maintenance request, then keeps the job and erases their words (P8-D13)', async () => {
+      const caller = await contact();
+      const typeId = (await fx.db.selectFrom('propertyTypes').select('id').where('companyId', 'is', null).where('code', '=', 'apartment').executeTakeFirstOrThrow()).id;
+      const property = await as('owner')
+        .post('/api/v1/properties', {
+          name: `Maintenance ${randomUUID().slice(0, 6)}`,
+          propertyTypeId: typeId,
+          officeId: company.officeId,
+          address: { countryCode: 'GH', addressLine1: '5 Oxford Street', locality: 'Osu', adminArea1: 'Greater Accra' },
+          createWholePropertyUnit: true,
+        })
+        .expect(201);
+      const sla = await fx.db.selectFrom('slaPolicies').select('id').where('companyId', 'is', null).where('priorityCode', '=', 'routine').executeTakeFirstOrThrow();
+      const job = await fx.db
+        .insertInto('maintenanceRequests')
+        .values({
+          companyId: company.companyId,
+          reference: `WO-T-${fx.uniqueSuffix()}`,
+          propertyId: property.body.id,
+          source: 'phone',
+          reportedByContactId: caller.id,
+          categoryCode: 'plumbing',
+          title: 'Burst pipe',
+          description: 'Caller says the pipe burst; call back on 024 555 0101.',
+          accessInstructions: 'Ring the caller first',
+          slaPolicyId: sla.id,
+          priorityCode: 'routine',
+          responseDueAt: new Date(Date.now() + 3 * 86_400_000),
+          resolutionDueAt: new Date(Date.now() + 14 * 86_400_000),
+        })
+        .returning('id')
+        .executeTakeFirstOrThrow();
+
+      const created = await request(caller.id);
+      const working = await started(created.id, created.version);
+      expect(working).toMatchObject({ erasureBlockers: ['open_maintenance'], canFulfil: false });
+      const blocked = await as('owner').action(`/api/v1/privacy-requests/${created.id}/erase`, working.version, { confirm: 'ERASE' }).expect(422);
+      expect(blocked.body.errors).toEqual([
+        expect.objectContaining({ code: 'erasure-blocked:open_maintenance', message: expect.stringContaining('maintenance request that is still open') }),
+      ]);
+
+      await fx.db.updateTable('maintenanceRequests').set({ status: 'cancelled', cancelledReason: 'Fixed by the caller' }).where('id', '=', job.id).execute();
+      const ready = (await as('owner').get(`/api/v1/privacy-requests/${created.id}`).expect(200)).body as { version: number; erasureBlockers: string[] };
+      expect(ready.erasureBlockers).toEqual([]);
+      await as('owner').action(`/api/v1/privacy-requests/${created.id}/erase`, ready.version, { confirm: 'ERASE' }).expect(200);
+      const kept = await fx.db.selectFrom('maintenanceRequests').select(['title', 'description', 'accessInstructions', 'status']).where('id', '=', job.id).executeTakeFirstOrThrow();
+      expect(kept).toEqual({ title: 'Burst pipe', description: '[Erased]', accessInstructions: null, status: 'cancelled' });
+      const history = await fx.db.selectFrom('maintenanceStatusHistory').select('toStatus').where('requestId', '=', job.id).orderBy('changedAt').execute();
+      expect(history.map((row) => row.toStatus)).toEqual(['reported', 'cancelled']);
+    });
   });
 
   describe('dashboard, permissions and isolation', () => {

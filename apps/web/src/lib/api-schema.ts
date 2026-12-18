@@ -3038,6 +3038,39 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/work-orders/{workOrderId}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Documents_forWorkOrder"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/{contactId}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A supplier's insurance documents (P8-D7) */
+        get: operations["Documents_forSupplier"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/management-agreements": {
         parameters: {
             query?: never;
@@ -4228,6 +4261,857 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/work-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Work orders in your scope; the running SLA clock first (untriaged by report time) */
+        get: operations["WorkOrders_list"];
+        put?: never;
+        /** Report a problem (staff): Reported, without a priority until triage */
+        post: operations["WorkOrders_report"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-orders/{workOrderId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["WorkOrders_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-orders/{workOrderId}/triage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Set the priority and start the SLA clock (P8-D5), or cancel as a duplicate; optionally mark the unit "Under maintenance" */
+        post: operations["WorkOrders_triage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-orders/{workOrderId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel with a reason, or as a duplicate of another work order (final) */
+        post: operations["WorkOrders_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-orders/{workOrderId}/updates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Updates, oldest first, with their audience */
+        get: operations["WorkOrders_updates"];
+        put?: never;
+        /** Post an update to an audience; the first update tenants see is the first response (P8-D5) */
+        post: operations["WorkOrders_postUpdate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-orders/{workOrderId}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Status history, oldest first (written by the database, P8-0) */
+        get: operations["WorkOrders_history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-orders/{workOrderId}/assignments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Assignments, oldest first: the active one and those it replaced */
+        get: operations["WorkOrderDispatch_assignments"];
+        put?: never;
+        /** Assign (or reassign) to a staff member or an insured supplier; a supplier without valid insurance needs a reason and maintenance.approve (P8-D7) */
+        post: operations["WorkOrderDispatch_assign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-orders/{workOrderId}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Book or move the visit of the active assignment (those who assign, or the assignee) */
+        post: operations["WorkOrderDispatch_schedule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-orders/{workOrderId}/quotes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["WorkOrderDispatch_quotes"];
+        put?: never;
+        /** Record a supplier's quote, with the quote document uploaded to the work order */
+        post: operations["WorkOrderDispatch_addQuote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-orders/{workOrderId}/quotes/{quoteId}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept a quote before the work starts: its total becomes the cost the landlord is asked about */
+        post: operations["WorkOrderDispatch_acceptQuote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-orders/{workOrderId}/quotes/{quoteId}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["WorkOrderDispatch_rejectQuote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-orders/{workOrderId}/approval-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask the landlord to approve the cost when it is above the agreement's limit, or the agreement sets none (P8-D9) */
+        post: operations["WorkOrderDispatch_requestApproval"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-orders/{workOrderId}/approval": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record the landlord's written decision, with its evidence uploaded to the work order (MR-7) */
+        post: operations["WorkOrderDispatch_recordDecision"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Suppliers with their insurance on file, open jobs and last assignment (SU-1) */
+        get: operations["WorkOrderDispatch_suppliers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/suppliers/{contactId}/insurance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record when a supplier's insurance document ends (P8-D7) */
+        post: operations["WorkOrderDispatch_recordInsurance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-orders/{workOrderId}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start the work: someone is assigned and the landlord's approval does not hold it up (P8-D9) */
+        post: operations["WorkOrderExecution_start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-orders/{workOrderId}/hold": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Put work in progress on hold with a reason; the SLA clock keeps running (P8-D5) */
+        post: operations["WorkOrderExecution_hold"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-orders/{workOrderId}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["WorkOrderExecution_resume"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-orders/{workOrderId}/work-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Time, labour and materials recorded, oldest first */
+        get: operations["WorkOrderExecution_workLogs"];
+        put?: never;
+        /** Record time, labour and materials on started work (corrections are further entries) */
+        post: operations["WorkOrderExecution_addWorkLog"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-orders/{workOrderId}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["WorkOrderExecution_photos"];
+        put?: never;
+        /** Add a photo uploaded to the work order, with its stage and a caption (W8-S1) */
+        post: operations["WorkOrderExecution_addPhoto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-orders/{workOrderId}/photos/{documentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a photo while the work is open (kept as evidence once completed) */
+        delete: operations["WorkOrderExecution_removePhoto"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-orders/{workOrderId}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Complete with what was done, the "after" photo where the category needs one, and a supplier's invoice (P8-D16) */
+        post: operations["WorkOrderExecution_complete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-orders/{workOrderId}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** "Not fixed": back to In progress with the reason (P8-D4) */
+        post: operations["WorkOrderExecution_reopen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-orders/{workOrderId}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close with the actual cost and who pays; recharge the tenant (rent.manage); make the unit available (property.update) */
+        post: operations["WorkOrderExecution_close"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/planned-maintenance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Schedules in your offices, next due first; inactive ones hidden unless asked for */
+        get: operations["PlannedMaintenance_list"];
+        put?: never;
+        /** Plan recurring work: weekly, monthly or yearly every n from the first due date (P8-D12) */
+        post: operations["PlannedMaintenance_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/planned-maintenance/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The next three due dates of a recurrence from today (PM-2), in the property's time zone when given */
+        get: operations["PlannedMaintenance_preview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/planned-maintenance/{scheduleId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PlannedMaintenance_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change a schedule; a new recurrence or first due date counts the next due date again from today */
+        patch: operations["PlannedMaintenance_update"];
+        trace?: never;
+    };
+    "/api/v1/planned-maintenance/{scheduleId}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop raising work orders (work orders already raised stay) */
+        post: operations["PlannedMaintenance_deactivate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/planned-maintenance/{scheduleId}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Raise work orders again, from the next due date on or after today */
+        post: operations["PlannedMaintenance_activate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/tenant/repairs/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Where the tenant may report a problem (running tenancies), the categories and the emergency guidance */
+        get: operations["PortalRepairs_tenantOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/tenant/repairs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Repairs on the contact's tenancies and those they reported, newest first */
+        get: operations["PortalRepairs_tenantList"];
+        put?: never;
+        /** Report a problem on a running tenancy (§7.3 step 1) */
+        post: operations["PortalRepairs_tenantReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/tenant/repairs/{workOrderId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A repair: status, visit, updates for tenants, photos; no costs, quotes or internal notes (P8-D10) */
+        get: operations["PortalRepairs_tenantGet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/tenant/repairs/{workOrderId}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PortalRepairs_tenantMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/tenant/repairs/{workOrderId}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** "It's fixed", or "Not fixed" with what is still wrong (reopens the work, P8-D4) */
+        post: operations["PortalRepairs_tenantConfirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/tenant/repairs/{workOrderId}/photo-uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start a photo upload (JPEG or PNG) for the repair: upload to the signed URL, then confirm */
+        post: operations["PortalRepairs_tenantStartPhoto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/tenant/repairs/{workOrderId}/photo-uploads/{uploadId}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm the uploaded photo: added to the repair, scanned before others see it */
+        post: operations["PortalRepairs_tenantConfirmPhoto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/landlord/repairs/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The properties and units the landlord owns or manages, the categories and the emergency guidance */
+        get: operations["PortalRepairs_landlordOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/landlord/repairs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Repairs on the landlord's properties, newest first; tenants are not named (W8-D5) */
+        get: operations["PortalRepairs_landlordList"];
+        put?: never;
+        /** Report a problem on a unit or the common areas of a property the landlord owns or manages */
+        post: operations["PortalRepairs_landlordReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/landlord/repairs/{workOrderId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A repair: status, updates for landlords, approval, and the cost once closed (P8-D10) */
+        get: operations["PortalRepairs_landlordGet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/landlord/repairs/{workOrderId}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PortalRepairs_landlordMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/landlord/repairs/{workOrderId}/photo-uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PortalRepairs_landlordStartPhoto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/landlord/repairs/{workOrderId}/photo-uploads/{uploadId}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PortalRepairs_landlordConfirmPhoto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/landlord/approvals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Repairs waiting for the landlord's approval: the amount, the limit, who quoted and the quote document (PL-3) */
+        get: operations["PortalRepairs_approvals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/landlord/approvals/{workOrderId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve, or reject with a reason (P8-D9); the agency is told */
+        post: operations["PortalRepairs_decide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Work orders actively assigned to you, by booked visit then due time; and those you completed today */
+        get: operations["MyJobs_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/jobs/{workOrderId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A job assigned to you: access details and who to call while assigned, the address, internal and tenant updates; no costs or quotes */
+        get: operations["MyJobs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settings/maintenance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Priorities and SLA targets, working hours per office, emergency categories and guidance, photo-required categories */
+        get: operations["MaintenanceSettings_get"];
+        /** Save the settings given (others unchanged); applies to work orders triaged afterwards */
+        put: operations["MaintenanceSettings_save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sla-policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The SLA policies in force: the company's own targets, else the platform defaults */
+        get: operations["MaintenanceSettings_policies"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sla-policies/{priorityCode}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set the company's targets for a priority; triaged work orders keep their due times */
+        put: operations["MaintenanceSettings_savePolicy"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dashboards/maintenance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Maintenance dashboard (MD-1): SLA risk, unassigned, awaiting approval, on hold, completed not closed, SLA performance of the last 90 days */
+        get: operations["MaintenanceDashboard_maintenance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/portal/me": {
         parameters: {
             query?: never;
@@ -4919,6 +5803,11 @@ export interface components {
             availabilityNote: string | null;
             /** Format: date */
             availabilityUntil: string | null;
+            /**
+             * Format: uuid
+             * @description The work order the unit is "Under maintenance" for (Phase 8 W8-S4)
+             */
+            availabilityWorkOrderId: string | null;
             featureCodes: string[];
             /** Format: date-time */
             archivedAt: string | null;
@@ -5074,6 +5963,11 @@ export interface components {
              * @description Expected end of the restriction
              */
             until?: string | null;
+            /**
+             * Format: uuid
+             * @description With under_maintenance: the open work order on this unit it is for (P8-D14, W8-S4); left out keeps the current link; null removes it. Cleared when the unit leaves under_maintenance
+             */
+            workOrderId?: string | null;
         };
         GeocodeSuggestionDto: {
             label: string;
@@ -5652,6 +6546,7 @@ export interface components {
             sortOrder?: number;
         };
         ReasonBody: {
+            /** @description Kept in the status history note */
             reason: string;
         };
         LegalHoldBody: {
@@ -8867,7 +9762,7 @@ export interface components {
         };
         CreateDocumentUploadBody: {
             /** @enum {string} */
-            entityType: "lease" | "management_agreement" | "bank_account" | "inspection";
+            entityType: "lease" | "management_agreement" | "bank_account" | "inspection" | "maintenance_request" | "contact";
             /** Format: uuid */
             entityId: string;
             /** @description Shown in lists. Do not type identity or bank numbers */
@@ -8902,7 +9797,7 @@ export interface components {
         };
         DocumentLinkDto: {
             /** @enum {string} */
-            entityType: "lease" | "management_agreement" | "bank_account" | "inspection";
+            entityType: "lease" | "management_agreement" | "bank_account" | "inspection" | "maintenance_request" | "contact";
             /** Format: uuid */
             entityId: string;
         };
@@ -10307,6 +11202,1082 @@ export interface components {
             /** @description One line per currency; amounts in different currencies are never added together (ADR-003) */
             balances: components["schemas"]["ContactRentBalanceDto"][];
         };
+        WorkOrderPriorityDto: {
+            /** @example urgent */
+            code: string;
+            /** @example Urgent */
+            name: string;
+            /** @description 1 is the most urgent */
+            rank: number;
+        };
+        WorkOrderDueDto: {
+            /**
+             * @description The response clock runs until the first response, then the resolution clock
+             * @enum {string}
+             */
+            kind: "response" | "resolution";
+            /** Format: date-time */
+            at: string;
+            /** @description Past due and still open */
+            breached: boolean;
+        };
+        WorkOrderBreachDto: {
+            response: boolean;
+            resolution: boolean;
+        };
+        WorkOrderSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example WO-2026-000044 */
+            reference: string;
+            /** @enum {string} */
+            status: "reported" | "assigned" | "awaiting_approval" | "in_progress" | "on_hold" | "completed" | "closed" | "cancelled";
+            /** @description Null until triaged (§7.3 step 2) */
+            priority: components["schemas"]["WorkOrderPriorityDto"] | null;
+            /**
+             * @description Picklist maintenance_category
+             * @example plumbing
+             */
+            categoryCode: string;
+            title: string;
+            property: components["schemas"]["RefLabelDto"];
+            /** @description Null for common areas */
+            unit: components["schemas"]["RefLabelDto"] | null;
+            lease: components["schemas"]["RefLabelDto"] | null;
+            /** Format: uuid */
+            officeId: string;
+            /**
+             * @description The property's time zone: SLA and visit times are shown in it (M6)
+             * @example Africa/Accra
+             */
+            timezone: string;
+            /** @example phone */
+            source: string;
+            /** Format: date-time */
+            reportedAt: string;
+            /** @description The running SLA clock; null until triaged and once completed, closed or cancelled */
+            due: components["schemas"]["WorkOrderDueDto"] | null;
+            /** @description The active assignee (member or supplier) */
+            assignee: string | null;
+            /** @description Response or resolution recorded as breached (P8-D5, M4) */
+            slaBreached: components["schemas"]["WorkOrderBreachDto"];
+        };
+        WorkOrderPageDto: {
+            data: components["schemas"]["WorkOrderSummaryDto"][];
+            page: components["schemas"]["PageDto"];
+        };
+        ReportedByInput: {
+            /**
+             * @description tenant: the primary tenant of the lease; contact: someone else
+             * @enum {string}
+             */
+            kind: "me" | "tenant" | "contact";
+            /**
+             * Format: uuid
+             * @description With kind contact
+             */
+            contactId?: string;
+        };
+        ReportWorkOrderBody: {
+            /** Format: uuid */
+            propertyId: string;
+            /**
+             * Format: uuid
+             * @description Left out: the common areas
+             */
+            unitId?: string;
+            /**
+             * Format: uuid
+             * @description Left out: the unit's live lease, when it has one
+             */
+            leaseId?: string;
+            reportedBy: components["schemas"]["ReportedByInput"];
+            /**
+             * @description The channel (portal reports come with M5)
+             * @enum {string}
+             */
+            source: "staff" | "phone" | "email" | "inspection";
+            /** @example plumbing */
+            categoryCode: string;
+            title: string;
+            /** @description Only what the job needs: no identity, bank or medical details (#35). Erased with the reporter (ADR-009 §7) */
+            description: string;
+            /** @description Only what the job needs: no identity, bank or medical details (#35). Erased with the reporter (ADR-009 §7) */
+            accessInstructions?: string | null;
+            tenantAvailability?: string | null;
+            permissionToEnter?: boolean | null;
+            /**
+             * Format: uuid
+             * @description From an inspection item (X-I4; source inspection): the item's clean photos become the work order's "before" photos
+             */
+            inspectionItemId?: string;
+        };
+        WorkOrderReporterDto: {
+            /** @enum {string} */
+            kind: "contact" | "member";
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        WorkOrderUnitStateDto: {
+            /** @enum {string} */
+            availability: "available" | "under_maintenance" | "owner_occupied" | "unavailable";
+            /** @description The work order the unit is "Under maintenance" for (W8-S4) */
+            forWorkOrder: components["schemas"]["RefLabelDto"] | null;
+            version: number;
+        };
+        ApprovalStateDto: {
+            /** @description Landlord approval is needed before work starts (P8-D9) */
+            required: boolean;
+            /** @enum {string} */
+            reason: "no-agreement" | "no-limit" | "above-limit" | "within-limit" | "other-currency" | "no-cost-yet";
+            /** @enum {string|null} */
+            basis: "quote" | "estimate" | null;
+            /** @description The accepted quote, else the estimate */
+            amount: components["schemas"]["MoneyDto"] | null;
+            /** @description The agreement's expense approval limit */
+            limit: components["schemas"]["MoneyDto"] | null;
+            /** @description The amount the landlord was asked about in the current or last round; an approval covers up to it */
+            asked: components["schemas"]["MoneyDto"] | null;
+            /** @description Approval does not hold the work up: not needed for the cost, or approved for at least the cost (P8-D9) */
+            cleared: boolean;
+            agreement: components["schemas"]["RefLabelDto"] | null;
+            landlord: components["schemas"]["RefLabelDto"] | null;
+            /** @enum {string} */
+            status: "not_required" | "pending" | "approved" | "rejected";
+            /** Format: date-time */
+            decidedAt: string | null;
+            /** @description The member who recorded a written decision */
+            recordedBy: components["schemas"]["RefLabelDto"] | null;
+            decisionReason: string | null;
+            evidence: components["schemas"]["RefLabelDto"] | null;
+        };
+        InsuranceOverrideDto: {
+            reason: string;
+            by: components["schemas"]["RefLabelDto"];
+        };
+        WorkOrderAssignmentDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "member" | "supplier";
+            assignee: components["schemas"]["RefLabelDto"];
+            /** @enum {string} */
+            status: "active" | "completed" | "reassigned" | "declined";
+            /** Format: date-time */
+            scheduledStart: string | null;
+            /** Format: date-time */
+            scheduledEnd: string | null;
+            /** Format: date-time */
+            assignedAt: string;
+            assignedBy: components["schemas"]["RefLabelDto"] | null;
+            /** Format: date-time */
+            endedAt: string | null;
+            /** @description A supplier assigned without valid insurance on file (P8-D7) */
+            insuranceOverride: components["schemas"]["InsuranceOverrideDto"] | null;
+        };
+        WorkOrderCostSummaryDto: {
+            /** @description The accepted quote, tax included */
+            acceptedQuote: components["schemas"]["MoneyDto"] | null;
+            /** @description Labour and materials recorded in work logs, in the work order currency */
+            workLogged: components["schemas"]["MoneyDto"] | null;
+        };
+        WorkOrderRechargeDto: {
+            /**
+             * Format: uuid
+             * @description The repair recharge charge on the lease (W8-S3)
+             */
+            id: string;
+            amount: components["schemas"]["MoneyDto"];
+            /** @enum {string} */
+            status: "scheduled" | "posted" | "waived" | "cancelled";
+        };
+        WorkOrderPlannedDto: {
+            schedule: components["schemas"]["RefLabelDto"];
+            /** Format: date */
+            dueOn: string;
+        };
+        WorkOrderDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example WO-2026-000044 */
+            reference: string;
+            /** @enum {string} */
+            status: "reported" | "assigned" | "awaiting_approval" | "in_progress" | "on_hold" | "completed" | "closed" | "cancelled";
+            /** @description Null until triaged (§7.3 step 2) */
+            priority: components["schemas"]["WorkOrderPriorityDto"] | null;
+            /**
+             * @description Picklist maintenance_category
+             * @example plumbing
+             */
+            categoryCode: string;
+            title: string;
+            property: components["schemas"]["RefLabelDto"];
+            /** @description Null for common areas */
+            unit: components["schemas"]["RefLabelDto"] | null;
+            lease: components["schemas"]["RefLabelDto"] | null;
+            /** Format: uuid */
+            officeId: string;
+            /**
+             * @description The property's time zone: SLA and visit times are shown in it (M6)
+             * @example Africa/Accra
+             */
+            timezone: string;
+            /** @example phone */
+            source: string;
+            /** Format: date-time */
+            reportedAt: string;
+            /** @description The running SLA clock; null until triaged and once completed, closed or cancelled */
+            due: components["schemas"]["WorkOrderDueDto"] | null;
+            /** @description The active assignee (member or supplier) */
+            assignee: string | null;
+            /** @description Response or resolution recorded as breached (P8-D5, M4) */
+            slaBreached: components["schemas"]["WorkOrderBreachDto"];
+            description: string;
+            /** @description Shown to staff and the active assignee only (P8-D10) */
+            accessInstructions: string | null;
+            tenantAvailability: string | null;
+            permissionToEnter: boolean | null;
+            reportedBy: components["schemas"]["WorkOrderReporterDto"] | null;
+            /**
+             * Format: date-time
+             * @description First triage: the SLA clock started
+             */
+            triagedAt: string | null;
+            triagedBy: components["schemas"]["RefLabelDto"] | null;
+            /** Format: date-time */
+            responseDueAt: string | null;
+            /** Format: date-time */
+            resolutionDueAt: string | null;
+            /** Format: date-time */
+            firstRespondedAt: string | null;
+            /** @description The priority runs on the clock, or within the office working hours (P8-D6) */
+            businessHoursOnly: boolean;
+            onHoldReason: string | null;
+            cancelledReason: string | null;
+            duplicateOf: components["schemas"]["RefLabelDto"] | null;
+            /** Format: date-time */
+            completedAt: string | null;
+            /** Format: date-time */
+            closedAt: string | null;
+            /** @enum {string} */
+            approvalStatus: "not_required" | "pending" | "approved" | "rejected";
+            /** @description A company emergency category (P8-D15) */
+            emergencyCategory: boolean;
+            /** @description Open work orders on the same unit (or common areas) and category */
+            possibleDuplicates: components["schemas"]["RefLabelDto"][];
+            unitState: components["schemas"]["WorkOrderUnitStateDto"] | null;
+            /** @description The estimate, or the accepted quote once there is one */
+            estimate: components["schemas"]["MoneyDto"] | null;
+            approval: components["schemas"]["ApprovalStateDto"];
+            activeAssignment: components["schemas"]["WorkOrderAssignmentDto"] | null;
+            canAssign: boolean;
+            canRecordDecision: boolean;
+            canTriage: boolean;
+            canCancel: boolean;
+            canUpdate: boolean;
+            /** @description What was done (P8-D16) */
+            completionNote: string | null;
+            /** @description The supplier's invoice (P8-D16) */
+            supplierInvoice: components["schemas"]["RefLabelDto"] | null;
+            /** @description Why the last completion was "not fixed" */
+            reopenReason: string | null;
+            /** Format: date-time */
+            tenantConfirmedAt: string | null;
+            /** @enum {string|null} */
+            costResponsibility: "landlord" | "tenant" | "agency" | "insurance" | "warranty" | "none" | null;
+            actualCost: components["schemas"]["MoneyDto"] | null;
+            costSummary: components["schemas"]["WorkOrderCostSummaryDto"];
+            recharge: components["schemas"]["WorkOrderRechargeDto"] | null;
+            /** @description The category needs an "after" photo to complete (ST-3, P8-D16) */
+            photosRequired: boolean;
+            canStart: boolean;
+            canHold: boolean;
+            canResume: boolean;
+            canComplete: boolean;
+            canReopen: boolean;
+            canClose: boolean;
+            /**
+             * Format: date-time
+             * @description When the response due time passed without a response (M4)
+             */
+            responseBreachedAt: string | null;
+            /**
+             * Format: date-time
+             * @description When the resolution due time passed before completion (M4)
+             */
+            resolutionBreachedAt: string | null;
+            /** @description The planned-maintenance schedule and due date this work order was raised for (W8-S5) */
+            planned: components["schemas"]["WorkOrderPlannedDto"] | null;
+            version: number;
+        };
+        TriageWorkOrderBody: {
+            /**
+             * @description Sets the SLA (P8-D5); required unless duplicateOfId is given
+             * @example urgent
+             */
+            priorityCode?: string;
+            /**
+             * Format: uuid
+             * @description Cancels this request as a duplicate of that one
+             */
+            duplicateOfId?: string;
+            /** @description Mark the unit "Under maintenance" for this work order (P8-D14; needs property.update) */
+            unitUnderMaintenance?: boolean;
+        };
+        CancelWorkOrderBody: {
+            /** @description Kept on the request and in its history */
+            reason: string;
+            /** Format: uuid */
+            duplicateOfId?: string;
+        };
+        WorkOrderUpdateDto: {
+            /** Format: uuid */
+            id: string;
+            body: string;
+            /** @enum {string} */
+            visibility: "internal" | "tenant" | "landlord" | "all_parties";
+            author: components["schemas"]["WorkOrderReporterDto"];
+            /** Format: date-time */
+            createdAt: string;
+        };
+        PostWorkOrderUpdateBody: {
+            /** @description Only what the job needs: no identity, bank or medical details (#35). Erased with the reporter (ADR-009 §7) */
+            body: string;
+            /**
+             * @description Who sees it; internal is staff only (P8-D10)
+             * @enum {string}
+             */
+            visibility: "internal" | "tenant" | "landlord" | "all_parties";
+        };
+        WorkOrderHistoryDto: {
+            fromStatus: string | null;
+            toStatus: string;
+            /** Format: date-time */
+            changedAt: string;
+            changedBy: components["schemas"]["RefLabelDto"] | null;
+            /** @description Hold or cancellation reason */
+            note: string | null;
+        };
+        AssignWorkOrderBody: {
+            /**
+             * Format: uuid
+             * @description A staff member who can do maintenance work (exactly one of membershipId and supplierContactId)
+             */
+            membershipId?: string;
+            /**
+             * Format: uuid
+             * @description A supplier contact
+             */
+            supplierContactId?: string;
+            /** Format: date-time */
+            scheduledStart?: string;
+            /** Format: date-time */
+            scheduledEnd?: string;
+            /** @description Assign a supplier without valid insurance on file: why (needs maintenance.approve; P8-D7) */
+            insuranceOverrideReason?: string;
+        };
+        ScheduleVisitBody: {
+            /** Format: date-time */
+            scheduledStart: string;
+            /** Format: date-time */
+            scheduledEnd: string;
+        };
+        QuoteDto: {
+            /** Format: uuid */
+            id: string;
+            supplier: components["schemas"]["RefLabelDto"];
+            amount: components["schemas"]["MoneyDto"];
+            tax: components["schemas"]["MoneyDto"];
+            total: components["schemas"]["MoneyDto"];
+            /** Format: date */
+            validUntil: string | null;
+            document: components["schemas"]["RefLabelDto"] | null;
+            /** @enum {string} */
+            status: "requested" | "submitted" | "accepted" | "rejected" | "expired";
+            notes: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        AddQuoteBody: {
+            /** Format: uuid */
+            supplierContactId: string;
+            /** @description Before tax */
+            amount: components["schemas"]["MoneyInput"];
+            /**
+             * @description Tax in the same currency
+             * @example 0.00
+             */
+            taxAmount?: string;
+            /** Format: date */
+            validUntil?: string;
+            /**
+             * Format: uuid
+             * @description The supplier's quote, a document of this work order
+             */
+            documentId?: string;
+            notes?: string;
+        };
+        RejectQuoteBody: {
+            /** @description Added to the quote notes */
+            reason?: string;
+        };
+        RequestApprovalBody: {
+            /** @description Without an accepted quote: the estimate the landlord approves */
+            estimate?: components["schemas"]["MoneyInput"];
+        };
+        RecordDecisionBody: {
+            /** @enum {string} */
+            decision: "approved" | "rejected";
+            /** @description Required to reject */
+            reason?: string;
+            /**
+             * Format: uuid
+             * @description The landlord's written decision, a document of this work order (scanned clean)
+             */
+            documentId: string;
+        };
+        SupplierInsuranceDto: {
+            /**
+             * Format: date
+             * @description The latest expiry of a clean insurance document on file
+             */
+            expiresOn: string | null;
+            /**
+             * @description expiring: valid for at most 30 more days
+             * @enum {string}
+             */
+            status: "valid" | "expiring" | "expired" | "missing";
+        };
+        SupplierDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            insurance: components["schemas"]["SupplierInsuranceDto"];
+            /** @description Work orders actively assigned to the supplier */
+            openJobs: number;
+            /** Format: date-time */
+            lastAssignedAt: string | null;
+        };
+        SupplierPageDto: {
+            data: components["schemas"]["SupplierDto"][];
+            page: components["schemas"]["PageDto"];
+        };
+        RecordInsuranceBody: {
+            /**
+             * Format: uuid
+             * @description An insurance document uploaded to the supplier contact, scanned clean
+             */
+            documentId: string;
+            /**
+             * Format: date
+             * @description When the cover ends
+             */
+            expiresOn: string;
+        };
+        WorkLogMaterialDto: {
+            description: string;
+            /** @example 2 */
+            quantity: string;
+            unitCost: components["schemas"]["MoneyDto"];
+            total: components["schemas"]["MoneyDto"];
+        };
+        WorkLogDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            startedAt: string | null;
+            /** Format: date-time */
+            endedAt: string | null;
+            labourMinutes: number | null;
+            labourCost: components["schemas"]["MoneyDto"] | null;
+            materials: components["schemas"]["WorkLogMaterialDto"][];
+            /** @description Labour cost plus materials */
+            cost: components["schemas"]["MoneyDto"] | null;
+            notes: string | null;
+            recordedBy: components["schemas"]["RefLabelDto"] | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        WorkLogMaterialInput: {
+            description: string;
+            /**
+             * @description Up to 3 decimals
+             * @example 2
+             */
+            quantity: string;
+            /**
+             * @description In the work log currency
+             * @example 60.00
+             */
+            unitCost: string;
+        };
+        AddWorkLogBody: {
+            /** Format: date-time */
+            startedAt?: string;
+            /** Format: date-time */
+            endedAt?: string;
+            labourMinutes?: number;
+            /**
+             * @description In the work log currency
+             * @example 120.00
+             */
+            labourCost?: string;
+            materials?: components["schemas"]["WorkLogMaterialInput"][];
+            /**
+             * @description Required with costs; the work order's currency once it has one
+             * @example GHS
+             */
+            currency?: string;
+            notes?: string;
+        };
+        WorkOrderPhotoDto: {
+            document: components["schemas"]["RefLabelDto"];
+            /** @enum {string} */
+            stage: "before" | "after" | "evidence";
+            caption: string | null;
+            /** @description The member or contact who added it */
+            addedBy: components["schemas"]["RefLabelDto"] | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        AddPhotoBody: {
+            /**
+             * Format: uuid
+             * @description An image uploaded to this work order (type maintenance_photo), scanned clean
+             */
+            documentId: string;
+            /** @enum {string} */
+            stage: "before" | "after" | "evidence";
+            caption?: string;
+        };
+        CompleteWorkOrderBody: {
+            /** @description What was done (P8-D16) */
+            note: string;
+            /**
+             * Format: uuid
+             * @description The supplier's invoice, uploaded to this work order; required for a supplier's job
+             */
+            invoiceDocumentId?: string;
+        };
+        RechargeInput: {
+            /**
+             * @description Before tax, in the lease currency; at most the actual cost
+             * @example 240.00
+             */
+            amount: string;
+        };
+        CloseWorkOrderBody: {
+            /** @description What the work cost; 0 with "none" (§7.3 step 7) */
+            actualCost: components["schemas"]["MoneyInput"];
+            /** @enum {string} */
+            costResponsibility: "landlord" | "tenant" | "agency" | "insurance" | "warranty" | "none";
+            /** @description The tenant pays: a repair recharge on the lease (needs rent.manage) */
+            recharge?: components["schemas"]["RechargeInput"];
+            /** @description Make the unit available again when it is "Under maintenance" for this work order (P8-D14; needs property.update) */
+            makeUnitAvailable?: boolean;
+        };
+        PlannedMaintenanceDto: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            description: string | null;
+            property: components["schemas"]["RefLabelDto"];
+            /** @description Null for the whole property or common areas */
+            unit: components["schemas"]["RefLabelDto"] | null;
+            /** @example electrical */
+            categoryCode: string;
+            /** @enum {string} */
+            frequency: "weekly" | "monthly" | "yearly";
+            interval: number;
+            /**
+             * Format: date
+             * @description The first due date; later ones are counted from it (P8-D12)
+             */
+            startsOn: string;
+            /**
+             * Format: date
+             * @description The next due date without a work order yet
+             */
+            nextDueOn: string;
+            leadTimeDays: number;
+            /**
+             * Format: date
+             * @description The day its work order is raised (next due date less the lead time), in the property's time zone
+             */
+            raisesOn: string;
+            /** @description The next three due dates (PM-2 preview) */
+            upcoming: string[];
+            /** @example planned */
+            priorityCode: string;
+            supplier: components["schemas"]["RefLabelDto"] | null;
+            isActive: boolean;
+            /** @description The latest work order it raised */
+            lastWorkOrder: components["schemas"]["RefLabelDto"] | null;
+            canManage: boolean;
+            version: number;
+        };
+        PlannedMaintenancePageDto: {
+            data: components["schemas"]["PlannedMaintenanceDto"][];
+            page: components["schemas"]["PageDto"];
+        };
+        RecurrencePreviewDto: {
+            /** @description The next due dates from today (P8-D12) */
+            dates: string[];
+        };
+        CreatePlannedMaintenanceBody: {
+            /** Format: uuid */
+            propertyId: string;
+            /**
+             * Format: uuid
+             * @description Left out: the whole property or common areas
+             */
+            unitId?: string;
+            title: string;
+            /** @description Copied to each work order it raises */
+            description?: string;
+            /** @example electrical */
+            categoryCode: string;
+            /** @enum {string} */
+            frequency: "weekly" | "monthly" | "yearly";
+            /** @description Every n weeks (up to 52), months (99) or years (10) */
+            interval: number;
+            /**
+             * Format: date
+             * @description The first due date, today or later
+             */
+            startsOn: string;
+            /** @default 14 */
+            leadTimeDays: number;
+            /**
+             * Format: uuid
+             * @description Assigned to each work order when their insurance is valid that day (P8-D7)
+             */
+            supplierContactId?: string;
+            /**
+             * @default planned
+             * @example planned
+             */
+            priorityCode: string;
+        };
+        UpdatePlannedMaintenanceBody: {
+            title?: string;
+            description?: string | null;
+            categoryCode?: string;
+            /** @enum {string} */
+            frequency?: "weekly" | "monthly" | "yearly";
+            interval?: number;
+            /**
+             * Format: date
+             * @description A new first due date: due dates are counted from it again
+             */
+            startsOn?: string;
+            leadTimeDays?: number;
+            /** Format: uuid */
+            supplierContactId?: string | null;
+            priorityCode?: string;
+        };
+        PortalPlaceDto: {
+            /**
+             * Format: uuid
+             * @description Tenants: the running lease
+             */
+            leaseId: string | null;
+            property: components["schemas"]["RefLabelDto"];
+            /** @description Null: common areas (landlords) */
+            unit: components["schemas"]["RefLabelDto"] | null;
+        };
+        PortalCategoryDto: {
+            code: string;
+            label: string;
+            /** @description A company emergency category (P8-D15) */
+            emergency: boolean;
+        };
+        PortalRepairOptionsDto: {
+            /** @description Where the contact may report a problem */
+            places: components["schemas"]["PortalPlaceDto"][];
+            categories: components["schemas"]["PortalCategoryDto"][];
+            /** @description The company's emergency guidance (P8-D15) */
+            emergencyGuidance: string | null;
+        };
+        PortalVisitDto: {
+            /** Format: date-time */
+            start: string | null;
+            /** Format: date-time */
+            end: string | null;
+        };
+        PortalRepairSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            reference: string;
+            title: string;
+            categoryCode: string;
+            /** @enum {string} */
+            status: "reported" | "assigned" | "awaiting_approval" | "in_progress" | "on_hold" | "completed" | "closed" | "cancelled";
+            property: components["schemas"]["RefLabelDto"];
+            /** @description Null for common areas */
+            unit: components["schemas"]["RefLabelDto"] | null;
+            /** Format: date-time */
+            reportedAt: string;
+            /** @description The booked visit of the active assignment */
+            visit: components["schemas"]["PortalVisitDto"] | null;
+            /** @description Who is assigned, by name (for access) */
+            assignee: string | null;
+            /** Format: date-time */
+            completedAt: string | null;
+            /** Format: date-time */
+            closedAt: string | null;
+        };
+        PortalRepairPageDto: {
+            data: components["schemas"]["PortalRepairSummaryDto"][];
+            page: components["schemas"]["PageDto"];
+        };
+        PortalTimelineDto: {
+            /** @enum {string} */
+            status: "reported" | "assigned" | "awaiting_approval" | "in_progress" | "on_hold" | "completed" | "closed" | "cancelled";
+            /** Format: date-time */
+            at: string;
+        };
+        PortalRepairUpdateDto: {
+            /** Format: uuid */
+            id: string;
+            body: string;
+            /** @enum {string} */
+            author: "you" | "agency" | "tenant" | "landlord";
+            /** Format: date-time */
+            createdAt: string;
+        };
+        PortalRepairPhotoDto: {
+            document: components["schemas"]["RefLabelDto"];
+            /** @enum {string} */
+            stage: "before" | "after" | "evidence";
+            caption: string | null;
+            /** @description Added by the signed-in contact */
+            mine: boolean;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        PortalRepairCostDto: {
+            actualCost: components["schemas"]["MoneyDto"];
+            /** @enum {string} */
+            responsibility: "landlord" | "tenant" | "agency" | "insurance" | "warranty" | "none";
+        };
+        PortalRepairApprovalDto: {
+            /** @enum {string} */
+            status: "not_required" | "pending" | "approved" | "rejected";
+            /** @description The amount asked in the current or last round */
+            amount: components["schemas"]["MoneyDto"] | null;
+        };
+        PortalRepairDto: {
+            /** Format: uuid */
+            id: string;
+            reference: string;
+            title: string;
+            categoryCode: string;
+            /** @enum {string} */
+            status: "reported" | "assigned" | "awaiting_approval" | "in_progress" | "on_hold" | "completed" | "closed" | "cancelled";
+            property: components["schemas"]["RefLabelDto"];
+            /** @description Null for common areas */
+            unit: components["schemas"]["RefLabelDto"] | null;
+            /** Format: date-time */
+            reportedAt: string;
+            /** @description The booked visit of the active assignment */
+            visit: components["schemas"]["PortalVisitDto"] | null;
+            /** @description Who is assigned, by name (for access) */
+            assignee: string | null;
+            /** Format: date-time */
+            completedAt: string | null;
+            /** Format: date-time */
+            closedAt: string | null;
+            description: string;
+            /**
+             * @description Who reported it; tenants are not named to landlords (W8-D5)
+             * @enum {string}
+             */
+            reportedBy: "you" | "tenant" | "landlord" | "agency";
+            /** @description Shown to the person who reported it */
+            accessInstructions: string | null;
+            tenantAvailability: string | null;
+            permissionToEnter: boolean | null;
+            timeline: components["schemas"]["PortalTimelineDto"][];
+            /** @description Updates whose audience includes the viewer, and their own */
+            updates: components["schemas"]["PortalRepairUpdateDto"][];
+            /** @description Photos that passed the scan, and the viewer's own */
+            photos: components["schemas"]["PortalRepairPhotoDto"][];
+            /** Format: date-time */
+            tenantConfirmedAt: string | null;
+            /** @description Landlords, once closed (P8-D10) */
+            cost: components["schemas"]["PortalRepairCostDto"] | null;
+            /** @description Landlords */
+            approval: components["schemas"]["PortalRepairApprovalDto"] | null;
+            canMessage: boolean;
+            canAddPhoto: boolean;
+            /** @description Tenants: the work is completed and not yet confirmed */
+            canConfirm: boolean;
+        };
+        PortalReportRepairBody: {
+            /**
+             * Format: uuid
+             * @description Tenants: the running lease of the unit
+             */
+            leaseId?: string;
+            /**
+             * Format: uuid
+             * @description Landlords: the property
+             */
+            propertyId?: string;
+            /**
+             * Format: uuid
+             * @description Landlords: the unit; left out for common areas
+             */
+            unitId?: string;
+            /** @example plumbing */
+            categoryCode: string;
+            title: string;
+            /** @description Only what is needed for the repair: no identity or bank numbers (#35) */
+            description: string;
+            /** @description Only what is needed for the repair: no identity or bank numbers (#35) */
+            accessInstructions?: string | null;
+            tenantAvailability?: string | null;
+            permissionToEnter?: boolean | null;
+        };
+        PortalMessageBody: {
+            /** @description Only what is needed for the repair: no identity or bank numbers (#35) */
+            body: string;
+        };
+        PortalConfirmBody: {
+            /** @description true: it is fixed; false: not fixed (reopens the work, P8-D4) */
+            fixed: boolean;
+            /** @description Required when not fixed: what is still wrong */
+            reason?: string;
+        };
+        PortalPhotoUploadBody: {
+            fileName: string;
+            /** @enum {string} */
+            contentType: "image/jpeg" | "image/png";
+            size: number;
+            /** @description SHA-256 of the file, hex */
+            sha256: string;
+        };
+        PortalPhotoConfirmBody: {
+            /** @description Only what is needed for the repair: no identity or bank numbers (#35) */
+            caption?: string;
+        };
+        PortalApprovalDto: {
+            workOrder: components["schemas"]["PortalRepairSummaryDto"];
+            /** @description The amount asked (the accepted quote, else the estimate) */
+            amount: components["schemas"]["MoneyDto"] | null;
+            /** @description Your agreement's approval limit */
+            limit: components["schemas"]["MoneyDto"] | null;
+            /** @enum {string|null} */
+            basis: "quote" | "estimate" | null;
+            /** @description Who quoted, by name */
+            supplier: string | null;
+            /** @description The quote document (download it from the documents area) */
+            quoteDocument: components["schemas"]["RefLabelDto"] | null;
+        };
+        PortalDecisionBody: {
+            /** @enum {string} */
+            decision: "approved" | "rejected";
+            /** @description Required to reject */
+            reason?: string;
+        };
+        JobSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            reference: string;
+            /** @enum {string} */
+            status: "reported" | "assigned" | "awaiting_approval" | "in_progress" | "on_hold" | "completed" | "closed" | "cancelled";
+            priorityCode: string | null;
+            priorityName: string | null;
+            categoryCode: string;
+            title: string;
+            property: components["schemas"]["RefLabelDto"];
+            unit: components["schemas"]["RefLabelDto"] | null;
+            /**
+             * @description The property's time zone (M6)
+             * @example Africa/Accra
+             */
+            timezone: string;
+            visit: components["schemas"]["PortalVisitDto"] | null;
+            /**
+             * Format: date-time
+             * @description The running SLA due time: response, then resolution
+             */
+            dueAt: string | null;
+            overdue: boolean;
+        };
+        MyJobsDto: {
+            /** @description Active assignments, by booked visit then due time */
+            jobs: components["schemas"]["JobSummaryDto"][];
+            /** @description Completed today (the property's day), still assigned until closed */
+            doneToday: components["schemas"]["JobSummaryDto"][];
+        };
+        JobContactDto: {
+            name: string;
+            /** @description E.164, while the job is assigned to you */
+            phone: string | null;
+        };
+        JobUpdateDto: {
+            /** Format: uuid */
+            id: string;
+            body: string;
+            /** @enum {string} */
+            visibility: "internal" | "tenant" | "all_parties";
+            author: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        JobDto: {
+            /** Format: uuid */
+            id: string;
+            reference: string;
+            /** @enum {string} */
+            status: "reported" | "assigned" | "awaiting_approval" | "in_progress" | "on_hold" | "completed" | "closed" | "cancelled";
+            priorityCode: string | null;
+            priorityName: string | null;
+            categoryCode: string;
+            title: string;
+            property: components["schemas"]["RefLabelDto"];
+            unit: components["schemas"]["RefLabelDto"] | null;
+            /**
+             * @description The property's time zone (M6)
+             * @example Africa/Accra
+             */
+            timezone: string;
+            visit: components["schemas"]["PortalVisitDto"] | null;
+            /**
+             * Format: date-time
+             * @description The running SLA due time: response, then resolution
+             */
+            dueAt: string | null;
+            overdue: boolean;
+            description: string;
+            /** @description Shown while the job is assigned to you (P8-D10) */
+            accessInstructions: string | null;
+            tenantAvailability: string | null;
+            permissionToEnter: boolean | null;
+            /** @description The property address (Directions) */
+            address: string | null;
+            /** @description Who to call for access (the person who reported it) */
+            contactForAccess: components["schemas"]["JobContactDto"] | null;
+            /** @description Internal and tenant-audience updates */
+            updates: components["schemas"]["JobUpdateDto"][];
+            /** @description The category needs an "after" photo to complete */
+            photosRequired: boolean;
+            canStart: boolean;
+            canHold: boolean;
+            canResume: boolean;
+            canComplete: boolean;
+            version: number;
+        };
+        SlaPolicyDto: {
+            /** @example urgent */
+            priorityCode: string;
+            name: string;
+            rank: number;
+            responseMinutes: number;
+            resolutionMinutes: number;
+            businessHoursOnly: boolean;
+            /** @description The company changed the platform default */
+            companyOverride: boolean;
+        };
+        DayHoursDto: {
+            /** @example 08:00 */
+            start: string;
+            /** @example 17:00 */
+            end: string;
+        };
+        WeekHoursDto: {
+            mon?: components["schemas"]["DayHoursDto"] | null;
+            tue?: components["schemas"]["DayHoursDto"] | null;
+            wed?: components["schemas"]["DayHoursDto"] | null;
+            thu?: components["schemas"]["DayHoursDto"] | null;
+            fri?: components["schemas"]["DayHoursDto"] | null;
+            sat?: components["schemas"]["DayHoursDto"] | null;
+            sun?: components["schemas"]["DayHoursDto"] | null;
+        };
+        OfficeHoursDto: {
+            office: components["schemas"]["RefLabelDto"];
+            /** @description Null: not set; business-hours priorities run on the clock (P8-D6) */
+            hours: components["schemas"]["WeekHoursDto"] | null;
+        };
+        MaintenanceSettingsDto: {
+            priorities: components["schemas"]["SlaPolicyDto"][];
+            workingHours: components["schemas"]["OfficeHoursDto"][];
+            /** @description Always false until reviewed public holidays exist (#23, P8-D6); company closures are applied */
+            publicHolidaysApplied: boolean;
+            /** @description Categories reported as emergencies (P8-D15) */
+            emergencyCategories: string[];
+            /** @description The company's guidance shown with an emergency category; none until set */
+            emergencyGuidance: string | null;
+            /** @description Categories that need a photo at completion (P8-D16) */
+            photoRequiredCategories: string[];
+        };
+        OfficeHoursInput: {
+            /** Format: uuid */
+            officeId: string;
+            hours: components["schemas"]["WeekHoursDto"] | null;
+        };
+        MaintenanceSettingsBody: {
+            workingHours?: components["schemas"]["OfficeHoursInput"][];
+            emergencyCategories?: string[];
+            emergencyGuidance?: string | null;
+            photoRequiredCategories?: string[];
+        };
+        SlaPolicyBody: {
+            responseMinutes: number;
+            resolutionMinutes: number;
+            businessHoursOnly: boolean;
+        };
+        MaintenanceRiskDto: {
+            /** @description Work orders breaching or within a quarter of their SLA target (the list filter[queue]=at_risk) */
+            count: number;
+            /** @description The first ten: breached first, then the soonest due */
+            rows: components["schemas"]["WorkOrderSummaryDto"][];
+        };
+        MaintenanceQueuesDto: {
+            /** @description filter[queue]=unassigned */
+            unassigned: number;
+            /** @description filter[queue]=awaiting_approval */
+            awaitingApproval: number;
+            /** @description filter[queue]=on_hold */
+            onHold: number;
+            /** @description filter[queue]=to_close (completed, not closed) */
+            toClose: number;
+        };
+        SlaPerformanceRowDto: {
+            priority: components["schemas"]["WorkOrderPriorityDto"];
+            /** @description Work orders closed in the period with this priority */
+            jobs: number;
+            /** @description Of those with a response target, how many had their first response by it */
+            responseMet: number;
+            responseMeasured: number;
+            /** @description Of those with a resolution target, how many were completed by it */
+            resolutionMet: number;
+            resolutionMeasured: number;
+            /** @description Median minutes from triage to completion */
+            medianResolutionMinutes: number | null;
+        };
+        SlaPerformanceDto: {
+            /** @example 90 */
+            days: number;
+            /**
+             * Format: date-time
+             * @description Closed on or after this time
+             */
+            from: string;
+            rows: components["schemas"]["SlaPerformanceRowDto"][];
+            /** @description False while public holidays are not applied to due times (P8-D6, #23): business-hours targets are approximate */
+            publicHolidaysApplied: boolean;
+        };
+        MaintenanceDashboardDto: {
+            /** Format: date-time */
+            generatedAt: string;
+            slaRisk: components["schemas"]["MaintenanceRiskDto"];
+            queues: components["schemas"]["MaintenanceQueuesDto"];
+            performance: components["schemas"]["SlaPerformanceDto"];
+        };
         PortalCompanyDto: {
             id: string;
             name: string;
@@ -11134,6 +13105,89 @@ export type BankAccountListDto = components['schemas']['BankAccountListDto'];
 export type LedgerExportBody = components['schemas']['LedgerExportBody'];
 export type ContactRentBalanceDto = components['schemas']['ContactRentBalanceDto'];
 export type ContactRentBalancesDto = components['schemas']['ContactRentBalancesDto'];
+export type WorkOrderPriorityDto = components['schemas']['WorkOrderPriorityDto'];
+export type WorkOrderDueDto = components['schemas']['WorkOrderDueDto'];
+export type WorkOrderBreachDto = components['schemas']['WorkOrderBreachDto'];
+export type WorkOrderSummaryDto = components['schemas']['WorkOrderSummaryDto'];
+export type WorkOrderPageDto = components['schemas']['WorkOrderPageDto'];
+export type ReportedByInput = components['schemas']['ReportedByInput'];
+export type ReportWorkOrderBody = components['schemas']['ReportWorkOrderBody'];
+export type WorkOrderReporterDto = components['schemas']['WorkOrderReporterDto'];
+export type WorkOrderUnitStateDto = components['schemas']['WorkOrderUnitStateDto'];
+export type ApprovalStateDto = components['schemas']['ApprovalStateDto'];
+export type InsuranceOverrideDto = components['schemas']['InsuranceOverrideDto'];
+export type WorkOrderAssignmentDto = components['schemas']['WorkOrderAssignmentDto'];
+export type WorkOrderCostSummaryDto = components['schemas']['WorkOrderCostSummaryDto'];
+export type WorkOrderRechargeDto = components['schemas']['WorkOrderRechargeDto'];
+export type WorkOrderPlannedDto = components['schemas']['WorkOrderPlannedDto'];
+export type WorkOrderDto = components['schemas']['WorkOrderDto'];
+export type TriageWorkOrderBody = components['schemas']['TriageWorkOrderBody'];
+export type CancelWorkOrderBody = components['schemas']['CancelWorkOrderBody'];
+export type WorkOrderUpdateDto = components['schemas']['WorkOrderUpdateDto'];
+export type PostWorkOrderUpdateBody = components['schemas']['PostWorkOrderUpdateBody'];
+export type WorkOrderHistoryDto = components['schemas']['WorkOrderHistoryDto'];
+export type AssignWorkOrderBody = components['schemas']['AssignWorkOrderBody'];
+export type ScheduleVisitBody = components['schemas']['ScheduleVisitBody'];
+export type QuoteDto = components['schemas']['QuoteDto'];
+export type AddQuoteBody = components['schemas']['AddQuoteBody'];
+export type RejectQuoteBody = components['schemas']['RejectQuoteBody'];
+export type RequestApprovalBody = components['schemas']['RequestApprovalBody'];
+export type RecordDecisionBody = components['schemas']['RecordDecisionBody'];
+export type SupplierInsuranceDto = components['schemas']['SupplierInsuranceDto'];
+export type SupplierDto = components['schemas']['SupplierDto'];
+export type SupplierPageDto = components['schemas']['SupplierPageDto'];
+export type RecordInsuranceBody = components['schemas']['RecordInsuranceBody'];
+export type WorkLogMaterialDto = components['schemas']['WorkLogMaterialDto'];
+export type WorkLogDto = components['schemas']['WorkLogDto'];
+export type WorkLogMaterialInput = components['schemas']['WorkLogMaterialInput'];
+export type AddWorkLogBody = components['schemas']['AddWorkLogBody'];
+export type WorkOrderPhotoDto = components['schemas']['WorkOrderPhotoDto'];
+export type AddPhotoBody = components['schemas']['AddPhotoBody'];
+export type CompleteWorkOrderBody = components['schemas']['CompleteWorkOrderBody'];
+export type RechargeInput = components['schemas']['RechargeInput'];
+export type CloseWorkOrderBody = components['schemas']['CloseWorkOrderBody'];
+export type PlannedMaintenanceDto = components['schemas']['PlannedMaintenanceDto'];
+export type PlannedMaintenancePageDto = components['schemas']['PlannedMaintenancePageDto'];
+export type RecurrencePreviewDto = components['schemas']['RecurrencePreviewDto'];
+export type CreatePlannedMaintenanceBody = components['schemas']['CreatePlannedMaintenanceBody'];
+export type UpdatePlannedMaintenanceBody = components['schemas']['UpdatePlannedMaintenanceBody'];
+export type PortalPlaceDto = components['schemas']['PortalPlaceDto'];
+export type PortalCategoryDto = components['schemas']['PortalCategoryDto'];
+export type PortalRepairOptionsDto = components['schemas']['PortalRepairOptionsDto'];
+export type PortalVisitDto = components['schemas']['PortalVisitDto'];
+export type PortalRepairSummaryDto = components['schemas']['PortalRepairSummaryDto'];
+export type PortalRepairPageDto = components['schemas']['PortalRepairPageDto'];
+export type PortalTimelineDto = components['schemas']['PortalTimelineDto'];
+export type PortalRepairUpdateDto = components['schemas']['PortalRepairUpdateDto'];
+export type PortalRepairPhotoDto = components['schemas']['PortalRepairPhotoDto'];
+export type PortalRepairCostDto = components['schemas']['PortalRepairCostDto'];
+export type PortalRepairApprovalDto = components['schemas']['PortalRepairApprovalDto'];
+export type PortalRepairDto = components['schemas']['PortalRepairDto'];
+export type PortalReportRepairBody = components['schemas']['PortalReportRepairBody'];
+export type PortalMessageBody = components['schemas']['PortalMessageBody'];
+export type PortalConfirmBody = components['schemas']['PortalConfirmBody'];
+export type PortalPhotoUploadBody = components['schemas']['PortalPhotoUploadBody'];
+export type PortalPhotoConfirmBody = components['schemas']['PortalPhotoConfirmBody'];
+export type PortalApprovalDto = components['schemas']['PortalApprovalDto'];
+export type PortalDecisionBody = components['schemas']['PortalDecisionBody'];
+export type JobSummaryDto = components['schemas']['JobSummaryDto'];
+export type MyJobsDto = components['schemas']['MyJobsDto'];
+export type JobContactDto = components['schemas']['JobContactDto'];
+export type JobUpdateDto = components['schemas']['JobUpdateDto'];
+export type JobDto = components['schemas']['JobDto'];
+export type SlaPolicyDto = components['schemas']['SlaPolicyDto'];
+export type DayHoursDto = components['schemas']['DayHoursDto'];
+export type WeekHoursDto = components['schemas']['WeekHoursDto'];
+export type OfficeHoursDto = components['schemas']['OfficeHoursDto'];
+export type MaintenanceSettingsDto = components['schemas']['MaintenanceSettingsDto'];
+export type OfficeHoursInput = components['schemas']['OfficeHoursInput'];
+export type MaintenanceSettingsBody = components['schemas']['MaintenanceSettingsBody'];
+export type SlaPolicyBody = components['schemas']['SlaPolicyBody'];
+export type MaintenanceRiskDto = components['schemas']['MaintenanceRiskDto'];
+export type MaintenanceQueuesDto = components['schemas']['MaintenanceQueuesDto'];
+export type SlaPerformanceRowDto = components['schemas']['SlaPerformanceRowDto'];
+export type SlaPerformanceDto = components['schemas']['SlaPerformanceDto'];
+export type MaintenanceDashboardDto = components['schemas']['MaintenanceDashboardDto'];
 export type PortalCompanyDto = components['schemas']['PortalCompanyDto'];
 export type PortalContactDto = components['schemas']['PortalContactDto'];
 export type PortalMeDto = components['schemas']['PortalMeDto'];
@@ -17060,6 +19114,52 @@ export interface operations {
             };
         };
     };
+    Documents_forWorkOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentListDto"];
+                };
+            };
+        };
+    };
+    Documents_forSupplier: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                contactId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentListDto"];
+                };
+            };
+        };
+    };
     Agreements_list: {
         parameters: {
             query?: {
@@ -19288,6 +21388,1573 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HistoryPageDto"];
+                };
+            };
+        };
+    };
+    WorkOrders_list: {
+        parameters: {
+            query?: {
+                /** @description true: the response or resolution was recorded as breached (M4) */
+                "filter[breached]"?: unknown;
+                /** @description true: not closed or cancelled; false: closed or cancelled */
+                "filter[open]"?: unknown;
+                "filter[officeId]"?: unknown;
+                "filter[leaseId]"?: unknown;
+                "filter[unitId]"?: unknown;
+                "filter[propertyId]"?: unknown;
+                "filter[categoryCode]"?: unknown;
+                "filter[priority]"?: unknown;
+                /** @description Any of untriaged, unassigned, breaching, at_risk, awaiting_approval, on_hold, to_close */
+                "filter[queue]"?: unknown;
+                "filter[status]"?: unknown;
+                sort?: "due" | "-due" | "reportedAt" | "-reportedAt";
+                /** @description Reference or title */
+                q?: unknown;
+                cursor?: unknown;
+                limit?: unknown;
+            };
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderPageDto"];
+                };
+            };
+        };
+    };
+    WorkOrders_report: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportWorkOrderBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderDto"];
+                };
+            };
+        };
+    };
+    WorkOrders_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderDto"];
+                };
+            };
+        };
+    };
+    WorkOrders_triage: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TriageWorkOrderBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderDto"];
+                };
+            };
+        };
+    };
+    WorkOrders_cancel: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelWorkOrderBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderDto"];
+                };
+            };
+        };
+    };
+    WorkOrders_updates: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderUpdateDto"][];
+                };
+            };
+        };
+    };
+    WorkOrders_postUpdate: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PostWorkOrderUpdateBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderUpdateDto"][];
+                };
+            };
+        };
+    };
+    WorkOrders_history: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderHistoryDto"][];
+                };
+            };
+        };
+    };
+    WorkOrderDispatch_assignments: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderAssignmentDto"][];
+                };
+            };
+        };
+    };
+    WorkOrderDispatch_assign: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignWorkOrderBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderDto"];
+                };
+            };
+        };
+    };
+    WorkOrderDispatch_schedule: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScheduleVisitBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderAssignmentDto"][];
+                };
+            };
+        };
+    };
+    WorkOrderDispatch_quotes: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteDto"][];
+                };
+            };
+        };
+    };
+    WorkOrderDispatch_addQuote: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddQuoteBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteDto"][];
+                };
+            };
+        };
+    };
+    WorkOrderDispatch_acceptQuote: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                workOrderId: string;
+                quoteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteDto"][];
+                };
+            };
+        };
+    };
+    WorkOrderDispatch_rejectQuote: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                workOrderId: string;
+                quoteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectQuoteBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteDto"][];
+                };
+            };
+        };
+    };
+    WorkOrderDispatch_requestApproval: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestApprovalBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderDto"];
+                };
+            };
+        };
+    };
+    WorkOrderDispatch_recordDecision: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordDecisionBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderDto"];
+                };
+            };
+        };
+    };
+    WorkOrderDispatch_suppliers: {
+        parameters: {
+            query?: {
+                /** @description These contacts only (the supplier panel of a contact record, X-C4) */
+                "filter[contactId]"?: unknown;
+                /** @description Any of valid, expiring, expired, missing */
+                "filter[insurance]"?: unknown;
+                sort?: "name" | "-name";
+                /** @description Name */
+                q?: unknown;
+                cursor?: unknown;
+                limit?: unknown;
+            };
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierPageDto"];
+                };
+            };
+        };
+    };
+    WorkOrderDispatch_recordInsurance: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                contactId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordInsuranceBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierInsuranceDto"];
+                };
+            };
+        };
+    };
+    WorkOrderExecution_start: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderDto"];
+                };
+            };
+        };
+    };
+    WorkOrderExecution_hold: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderDto"];
+                };
+            };
+        };
+    };
+    WorkOrderExecution_resume: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderDto"];
+                };
+            };
+        };
+    };
+    WorkOrderExecution_workLogs: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkLogDto"][];
+                };
+            };
+        };
+    };
+    WorkOrderExecution_addWorkLog: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddWorkLogBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkLogDto"][];
+                };
+            };
+        };
+    };
+    WorkOrderExecution_photos: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderPhotoDto"][];
+                };
+            };
+        };
+    };
+    WorkOrderExecution_addPhoto: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddPhotoBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderPhotoDto"][];
+                };
+            };
+        };
+    };
+    WorkOrderExecution_removePhoto: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                workOrderId: string;
+                documentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderPhotoDto"][];
+                };
+            };
+        };
+    };
+    WorkOrderExecution_complete: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompleteWorkOrderBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderDto"];
+                };
+            };
+        };
+    };
+    WorkOrderExecution_reopen: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderDto"];
+                };
+            };
+        };
+    };
+    WorkOrderExecution_close: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseWorkOrderBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderDto"];
+                };
+            };
+        };
+    };
+    PlannedMaintenance_list: {
+        parameters: {
+            query?: {
+                "filter[active]"?: "true" | "false" | "all";
+                "filter[categoryCode]"?: unknown;
+                "filter[unitId]"?: unknown;
+                "filter[propertyId]"?: unknown;
+                sort?: "nextDueOn" | "-nextDueOn" | "title" | "-title";
+                /** @description Title */
+                q?: unknown;
+                cursor?: unknown;
+                limit?: unknown;
+            };
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlannedMaintenancePageDto"];
+                };
+            };
+        };
+    };
+    PlannedMaintenance_create: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePlannedMaintenanceBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlannedMaintenanceDto"];
+                };
+            };
+        };
+    };
+    PlannedMaintenance_preview: {
+        parameters: {
+            query: {
+                frequency: "weekly" | "monthly" | "yearly";
+                interval: string;
+                /** @description yyyy-mm-dd */
+                startsOn: string;
+                propertyId?: string;
+            };
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurrencePreviewDto"];
+                };
+            };
+        };
+    };
+    PlannedMaintenance_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                scheduleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlannedMaintenanceDto"];
+                };
+            };
+        };
+    };
+    PlannedMaintenance_update: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                scheduleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePlannedMaintenanceBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlannedMaintenanceDto"];
+                };
+            };
+        };
+    };
+    PlannedMaintenance_deactivate: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                scheduleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlannedMaintenanceDto"];
+                };
+            };
+        };
+    };
+    PlannedMaintenance_activate: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                scheduleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlannedMaintenanceDto"];
+                };
+            };
+        };
+    };
+    PortalRepairs_tenantOptions: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalRepairOptionsDto"];
+                };
+            };
+        };
+    };
+    PortalRepairs_tenantList: {
+        parameters: {
+            query?: {
+                "filter[open]"?: unknown;
+                cursor?: unknown;
+                limit?: unknown;
+            };
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalRepairPageDto"];
+                };
+            };
+        };
+    };
+    PortalRepairs_tenantReport: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalReportRepairBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalRepairDto"];
+                };
+            };
+        };
+    };
+    PortalRepairs_tenantGet: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalRepairDto"];
+                };
+            };
+        };
+    };
+    PortalRepairs_tenantMessage: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalMessageBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalRepairDto"];
+                };
+            };
+        };
+    };
+    PortalRepairs_tenantConfirm: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalConfirmBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalRepairDto"];
+                };
+            };
+        };
+    };
+    PortalRepairs_tenantStartPhoto: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalPhotoUploadBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentUploadTicketDto"];
+                };
+            };
+        };
+    };
+    PortalRepairs_tenantConfirmPhoto: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                workOrderId: string;
+                uploadId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalPhotoConfirmBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalRepairPhotoDto"][];
+                };
+            };
+        };
+    };
+    PortalRepairs_landlordOptions: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalRepairOptionsDto"];
+                };
+            };
+        };
+    };
+    PortalRepairs_landlordList: {
+        parameters: {
+            query?: {
+                "filter[open]"?: unknown;
+                cursor?: unknown;
+                limit?: unknown;
+            };
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalRepairPageDto"];
+                };
+            };
+        };
+    };
+    PortalRepairs_landlordReport: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalReportRepairBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalRepairDto"];
+                };
+            };
+        };
+    };
+    PortalRepairs_landlordGet: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalRepairDto"];
+                };
+            };
+        };
+    };
+    PortalRepairs_landlordMessage: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalMessageBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalRepairDto"];
+                };
+            };
+        };
+    };
+    PortalRepairs_landlordStartPhoto: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalPhotoUploadBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentUploadTicketDto"];
+                };
+            };
+        };
+    };
+    PortalRepairs_landlordConfirmPhoto: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                workOrderId: string;
+                uploadId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalPhotoConfirmBody"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalRepairPhotoDto"][];
+                };
+            };
+        };
+    };
+    PortalRepairs_approvals: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalApprovalDto"][];
+                };
+            };
+        };
+    };
+    PortalRepairs_decide: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalDecisionBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalRepairDto"];
+                };
+            };
+        };
+    };
+    MyJobs_list: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyJobsDto"];
+                };
+            };
+        };
+    };
+    MyJobs_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                workOrderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobDto"];
+                };
+            };
+        };
+    };
+    MaintenanceSettings_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenanceSettingsDto"];
+                };
+            };
+        };
+    };
+    MaintenanceSettings_save: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MaintenanceSettingsBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenanceSettingsDto"];
+                };
+            };
+        };
+    };
+    MaintenanceSettings_policies: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SlaPolicyDto"][];
+                };
+            };
+        };
+    };
+    MaintenanceSettings_savePolicy: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Company-Id": string;
+            };
+            path: {
+                priorityCode: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SlaPolicyBody"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SlaPolicyDto"];
+                };
+            };
+        };
+    };
+    MaintenanceDashboard_maintenance: {
+        parameters: {
+            query?: {
+                /** @description A priority code; every figure counts only work orders of that priority */
+                priority?: unknown;
+                officeId?: unknown;
+            };
+            header: {
+                "X-Company-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenanceDashboardDto"];
                 };
             };
         };

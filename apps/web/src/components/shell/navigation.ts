@@ -40,6 +40,24 @@ function hasRentDashboard(can: Can): boolean {
   return scope !== undefined && scope !== 'linked';
 }
 
+/** Staff who work maintenance beyond their own assignments: the Maintenance section (SH-4; not MS or portal users). */
+export function hasMaintenance(can: Can): boolean {
+  const scope = can('maintenance.view')?.scope;
+  return scope !== undefined && scope !== 'assigned' && scope !== 'linked';
+}
+
+/** The maintenance dashboard (MD-1): `maintenance.view` in an office or the company (not agents' own work, technicians or portal users). */
+export function hasMaintenanceDashboard(can: Can): boolean {
+  const scope = can('maintenance.view')?.scope;
+  return scope === 'all' || scope === 'office';
+}
+
+/** My jobs (TJ-1): Maintenance Staff, and any staff member who can be assigned work (`maintenance.update`). */
+export function hasMyJobs(can: Can): boolean {
+  const scope = can('maintenance.view')?.scope;
+  return scope === 'assigned' || (scope !== undefined && scope !== 'linked' && can('maintenance.update') !== undefined);
+}
+
 /**
  * The start page for a member (SH-1): agents land on My day, owners and
  * administrators on the admin dashboard, property managers and accountants
@@ -53,6 +71,8 @@ export function landingPath(can: Can): string {
   if (can('user.manage')) return '/dashboards/admin';
   if (hasRentDashboard(can)) return '/dashboards/rent';
   if (leads !== undefined) return '/dashboards/crm';
+  // Maintenance Staff start on their jobs (SH-4, TJ-1).
+  if (can('maintenance.view')?.scope === 'assigned') return '/my-jobs';
   return '/dashboard';
 }
 
@@ -68,6 +88,8 @@ export function buildNavigation(can: Can): NavSection[] {
   if (leads === 'own') home.push({ id: 'my-day', href: '/my-day', label: 'myDay', match: ['/my-day'] });
   if (can('user.manage')) home.push({ id: 'admin-dashboard', href: '/dashboards/admin', label: 'adminDashboard', match: ['/dashboards/admin'] });
   if (hasRentDashboard(can)) home.push({ id: 'rent-dashboard', href: '/dashboards/rent', label: 'rentDashboard', match: ['/dashboards/rent'] });
+  // MD-1 (M7): staff who see maintenance in an office or the company.
+  if (hasMaintenanceDashboard(can)) home.push({ id: 'maintenance-dashboard', href: '/dashboards/maintenance', label: 'maintenanceDashboard', match: ['/dashboards/maintenance'] });
   if (leads !== undefined) home.push({ id: 'crm-dashboard', href: '/dashboards/crm', label: 'crmDashboard', match: ['/dashboards/crm'] });
   // D-1 for those who run the book (listing.approve_price: Own, Adm, SM, PM); D-2 for key holders.
   if (can('listing.approve_price') || can('key.view')) home.push({ id: 'dashboard', href: '/dashboard', label: 'dashboard', match: ['/dashboard'] });
@@ -130,6 +152,17 @@ export function buildNavigation(can: Can): NavSection[] {
     sections.push({ id: 'rent', label: 'rentSection', items: rent });
   }
 
+  // Maintenance (SH-4): work orders and their queues for staff in scope; My jobs for those who are assigned work.
+  const maintenance: NavItem[] = [];
+  if (hasMyJobs(can)) maintenance.push({ id: 'my-jobs', href: '/my-jobs', label: 'myJobs', match: ['/my-jobs'] });
+  if (hasMaintenance(can)) {
+    maintenance.push({ id: 'work-orders', href: '/work-orders', label: 'workOrders', match: ['/work-orders'] });
+    maintenance.push({ id: 'approvals', href: '/work-orders?filter[queue]=awaiting_approval', label: 'approvals', match: ['/work-orders'], query: { 'filter[queue]': 'awaiting_approval' } });
+    maintenance.push({ id: 'planned', href: '/planned-maintenance', label: 'planned', match: ['/planned-maintenance'] });
+    maintenance.push({ id: 'suppliers', href: '/suppliers', label: 'suppliers', match: ['/suppliers'] });
+  }
+  if (maintenance.length > 0) sections.push({ id: 'maintenance', label: 'maintenanceSection', items: maintenance });
+
   const properties: NavItem[] = [];
   if (can('property.view')) properties.push({ id: 'properties', href: '/properties', label: 'properties', match: ['/properties'] });
   if (can('listing.view')) properties.push({ id: 'listings', href: '/listings', label: 'listings', match: ['/listings'] });
@@ -144,6 +177,7 @@ export function buildNavigation(can: Can): NavSection[] {
   if (can('listing.view')) settings.push({ id: 'listing-rules', href: '/settings/listings', label: 'listingRules', match: ['/settings/listings'] });
   if (leads !== undefined && can('settings.manage')) settings.push({ id: 'crm-settings', href: '/settings/crm', label: 'crmSettings', match: ['/settings/crm'] });
   if (can('settings.manage') && can('lease.view')) settings.push({ id: 'lettings-settings', href: '/settings/lettings', label: 'lettingsSettings', match: ['/settings/lettings'] });
+  if (can('settings.manage') && hasMaintenance(can)) settings.push({ id: 'maintenance-settings', href: '/settings/maintenance', label: 'maintenanceSettings', match: ['/settings/maintenance'] });
   if (can('property.view')) settings.push({ id: 'storage', href: '/settings/storage', label: 'storage', match: ['/settings/storage'] });
   if (settings.length > 0) sections.push({ id: 'settings', label: 'settings', items: settings });
   return sections;
@@ -164,6 +198,7 @@ export function buildQuickCreate(can: Can): QuickCreateItem[] {
   if (can('deal.create')) items.push({ id: 'deal', href: '/deals?compose=1', label: 'createDeal' });
   if (can('viewing.manage')) items.push({ id: 'viewing', href: '/calendar?book=1', label: 'createViewing' });
   if (can('lease.create')) items.push({ id: 'lease', href: '/leases/new', label: 'createLease' });
+  if (can('maintenance.create') && hasMaintenance(can)) items.push({ id: 'work-order', href: '/work-orders/new', label: 'createWorkOrder' });
   if (can('payment.record')) items.push({ id: 'receipt', href: '/rent/receipts?compose=1', label: 'createReceipt' });
   if (can('property.create')) items.push({ id: 'property', href: '/properties/new', label: 'createProperty' });
   if (can('listing.create')) items.push({ id: 'listing', href: '/listings/new', label: 'createListing' });
@@ -178,5 +213,6 @@ export function isCurrent(item: NavItem, pathname: string, search: URLSearchPara
   // A saved view is current only on its own query; the register itself only without one.
   if (item.query) return Object.entries(item.query).every(([key, value]) => search?.get(key) === value);
   if (item.id === 'contacts' && pathname === '/contacts') return view === null;
+  if (item.id === 'work-orders' && pathname === '/work-orders') return search?.get('filter[queue]') !== 'awaiting_approval';
   return true;
 }

@@ -412,7 +412,7 @@ export function ArrearsList() {
         </Panel>
       ) : null}
       {result.isPending ? (
-        <div aria-busy="true" aria-label={t('arrearsTitle')}>
+        <div role="status" aria-busy="true" aria-label={t('arrearsTitle')}>
           <Skeleton />
           <Skeleton />
         </div>

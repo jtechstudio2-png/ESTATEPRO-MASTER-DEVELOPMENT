@@ -1,0 +1,155 @@
+/* Maintenance screens (M6): logical properties only, so the layout mirrors right to left. */
+
+.meta {
+  color: var(--ep-color-text-secondary);
+  font-size: var(--ep-font-size-200);
+  margin: 0;
+}
+
+.preLine {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ep-space-1) var(--ep-space-3);
+  margin-block-end: var(--ep-space-4);
+  border-block-end: var(--ep-border-width) solid var(--ep-color-border);
+}
+
+.tabLink {
+  display: inline-block;
+  padding-block: var(--ep-space-2);
+  color: var(--ep-color-text-secondary);
+  text-decoration: none;
+  border-block-end: 3px solid transparent;
+}
+
+.tabLink[aria-current='page'] {
+  color: var(--ep-color-text-primary);
+  font-weight: 600;
+  border-block-end-color: var(--ep-color-brand);
+}
+
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.timeline > li {
+  padding-block: var(--ep-space-3);
+  overflow-wrap: anywhere;
+}
+
+.timeline > li + li {
+  border-block-start: var(--ep-border-width) solid var(--ep-color-border);
+}
+
+.timeline p {
+  margin-block: var(--ep-space-1);
+}
+
+/* Tables scroll inside themselves, never the page (320 px). */
+.tableWrap {
+  position: relative;
+  overflow-x: auto;
+  max-inline-size: 100%;
+}
+
+.table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: var(--ep-font-size-200);
+}
+
+.table th,
+.table td {
+  padding: var(--ep-space-2);
+  text-align: start;
+  border-block-end: var(--ep-border-width) solid var(--ep-color-border);
+  vertical-align: top;
+}
+
+.photos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--ep-space-3);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+}
+
+.photos > li {
+  display: grid;
+  gap: var(--ep-space-1);
+  align-content: start;
+}
+
+/* My jobs (TJ-1): one card per job, phone first. */
+.jobs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--ep-space-3);
+}
+
+.job {
+  display: grid;
+  gap: var(--ep-space-1);
+  padding: var(--ep-space-4);
+  border: var(--ep-border-width) solid var(--ep-color-border);
+  border-radius: var(--ep-radius-panel);
+  background: var(--ep-color-surface);
+  overflow-wrap: anywhere;
+}
+
+.job p {
+  margin: 0;
+}
+
+.jobLink {
+  font-weight: 600;
+  min-block-size: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Phone targets of at least 44 px for the technician's actions (§10). */
+.bigActions {
+  display: grid;
+  gap: var(--ep-space-2);
+}
+
+.bigActions > * {
+  min-block-size: 44px;
+}
+
+.lifecycle > * {
+  min-block-size: 48px;
+  inline-size: 100%;
+}
+
+.hours {
+  display: grid;
+  gap: var(--ep-space-2);
+}
+
+.dayRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ep-space-2) var(--ep-space-3);
+  align-items: end;
+}
+
+/* Long names, phone numbers and captions wrap on a 320 px phone instead of widening the page. */
+.bigActions :is(a, button),
+.photos :is(a, button) {
+  white-space: normal;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+  text-align: center;
+}

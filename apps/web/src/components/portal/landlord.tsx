@@ -17,6 +17,7 @@ import { useFormat } from '@/lib/hooks/format';
 import { ApiError } from '@/lib/problem';
 
 import { useLandlordHome, usePortal } from './portal-context';
+import { ApprovalsCard, OpenRepairsCard } from './repairs';
 import styles from './portal.module.css';
 
 const AGREEMENT_STATUSES: readonly AgreementStatus[] = ['draft', 'active', 'suspended', 'ended'];
@@ -103,6 +104,12 @@ export function LandlordHome() {
         <ErrorNotice error={home.error} onRetry={() => void home.refetch()} />
       ) : (
         <Stack>
+          {home.data.properties.length > 0 ? (
+            <>
+              <ApprovalsCard />
+              <OpenRepairsCard capacity="landlord" />
+            </>
+          ) : null}
           <Panel title={t('landlord.properties')}>
             {home.data.properties.length === 0 ? (
               <EmptyState headingLevel={3} title={t('landlord.noProperties')}>

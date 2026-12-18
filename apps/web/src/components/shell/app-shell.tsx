@@ -16,7 +16,7 @@ import { chequesQuery, renewalsQuery, unallocatedQuery } from '@/lib/lettings';
 import { todayIn } from '@/lib/time';
 
 import styles from './app-shell.module.css';
-import { buildNavigation, buildQuickCreate, hasCrm, isCurrent, landingPath, type NavItem } from './navigation';
+import { buildNavigation, buildQuickCreate, hasCrm, hasMaintenance, isCurrent, landingPath, type NavItem } from './navigation';
 import { GlobalSearch } from './search';
 
 const ICONS: Record<string, string> = {
@@ -24,6 +24,7 @@ const ICONS: Record<string, string> = {
   'admin-dashboard': '▤',
   'crm-dashboard': '▥',
   'rent-dashboard': '▧',
+  'maintenance-dashboard': '⚒',
   dashboard: '▦',
   contacts: '☺',
   'contacts-buyer': '›',
@@ -54,6 +55,12 @@ const ICONS: Record<string, string> = {
   arrears: '⚠',
   cheques: '✉',
   'lettings-settings': '⚙',
+  'my-jobs': '⚒',
+  'work-orders': '⚒',
+  approvals: '✓',
+  planned: '↻',
+  suppliers: '☏',
+  'maintenance-settings': '⚙',
 };
 
 /** One queue count for a badge (SH-3): the first hundred rows in the member's scope. */
@@ -129,6 +136,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   const renewals = useQueue(['renewals', session.membershipId, today], 'leases', renewalsQuery(today), grant('lease.view') !== undefined);
   const toAllocate = useQueue(['to-allocate', session.membershipId], 'payments', unallocatedQuery(), grant('payment.allocate') !== undefined && grant('rent.view') !== undefined);
   const cheques = useQueue(['cheques', session.membershipId, today], 'payments', chequesQuery(today), grant('payment.record') !== undefined && grant('rent.view') !== undefined);
+  // Maintenance queues (SH-4): open and unassigned, and awaiting the landlord's approval, in the member's scope.
+  const maintenanceStaff = hasMaintenance(grant);
+  const unassigned = useQueue(['work-orders-unassigned', session.membershipId], 'work-orders', new URLSearchParams({ 'filter[queue]': 'unassigned' }), maintenanceStaff);
+  const awaitingApproval = useQueue(['work-orders-approval', session.membershipId], 'work-orders', new URLSearchParams({ 'filter[queue]': 'awaiting_approval' }), maintenanceStaff);
   const counted = (result: typeof renewals, label: string) => {
     const rows = result.data?.data.length ?? 0;
     return rows > 0 ? { text: badgeText(rows, result.data!.page.nextCursor !== null), label: t(label, { count: rows }) } : null;
@@ -138,6 +149,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     renewals: counted(renewals, 'renewalsDue'),
     'to-allocate': counted(toAllocate, 'receiptsToAllocate'),
     cheques: counted(cheques, 'chequesDue'),
+    'work-orders': counted(unassigned, 'workOrdersUnassigned'),
+    approvals: counted(awaitingApproval, 'workOrdersAwaitingApproval'),
     'viewings-follow-up':
       viewingsToFollow.data && viewingsToFollow.data.data.length > 0
         ? { text: badgeText(viewingsToFollow.data.data.length, viewingsToFollow.data.data.length >= 100), label: t('viewingsToFollowUp', { count: viewingsToFollow.data.data.length }) }
@@ -273,12 +286,14 @@ export function AppShell({ children }: { children: ReactNode }) {
 }
 
 /**
- * Mobile bottom bar (wireframes §8): CRM staff get My day or the CRM
+ * Mobile bottom bar (wireframes §8): Maintenance Staff get My jobs; CRM staff get My day or the CRM
  * dashboard, Leads and Contacts; everyone else keeps the property items.
  * Where the member's home is the rent dashboard (property managers, RD-1),
  * it takes the CRM dashboard's place.
  */
 export function bottomItems(items: NavItem[], home: string): NavItem[] {
+  // Maintenance Staff (SH-4): My jobs, then search and the menu.
+  if (home === '/my-jobs') return items.filter((item) => item.id === 'my-jobs');
   const crm = ['my-day', 'crm-dashboard', 'leads', 'contacts', 'follow-ups'];
   const rentHome = home === '/dashboards/rent' ? items.find((item) => item.id === 'rent-dashboard') : undefined;
   const chosen = items.filter((item) => crm.includes(item.id)).map((item) => (rentHome && item.id === 'crm-dashboard' ? rentHome : item));

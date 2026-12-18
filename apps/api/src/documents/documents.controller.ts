@@ -95,4 +95,21 @@ export class DocumentsController {
   async forInspection(@Tenant() ctx: TenantContext, @Param('inspectionId', UUID_PARAM) id: string): Promise<DocumentListDto> {
     return { data: await this.tenantDb.run(ctx, (tx) => this.documents.listFor(tx, ctx, 'inspection', id)) };
   }
+
+  @Get('work-orders/:workOrderId/documents')
+  @RequirePermission('document.view')
+  @ApiTags('Work orders')
+  @ApiOkResponse({ type: DocumentListDto })
+  async forWorkOrder(@Tenant() ctx: TenantContext, @Param('workOrderId', UUID_PARAM) id: string): Promise<DocumentListDto> {
+    return { data: await this.tenantDb.run(ctx, (tx) => this.documents.listFor(tx, ctx, 'maintenance_request', id)) };
+  }
+
+  @Get('suppliers/:contactId/documents')
+  @RequirePermission('document.view')
+  @ApiTags('Suppliers')
+  @ApiOperation({ summary: "A supplier's insurance documents (P8-D7)" })
+  @ApiOkResponse({ type: DocumentListDto })
+  async forSupplier(@Tenant() ctx: TenantContext, @Param('contactId', UUID_PARAM) id: string): Promise<DocumentListDto> {
+    return { data: await this.tenantDb.run(ctx, (tx) => this.documents.listFor(tx, ctx, 'contact', id)) };
+  }
 }

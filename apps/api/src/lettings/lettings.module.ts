@@ -69,5 +69,7 @@ import { RentReviewsService } from './rent-reviews.service.js';
     ContactBalanceService,
     IdempotencyService,
   ],
+  // Phase 8 M3: a work order's repair recharge goes through the same charge path (P8-D3).
+  exports: [ChargesService],
 })
 export class LettingsModule {}

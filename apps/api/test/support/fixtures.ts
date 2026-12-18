@@ -190,12 +190,13 @@ export class Fixtures {
         description: 'Kitchen tap leaking',
         slaPolicyId: sla.id,
         priorityCode: 'routine',
-        status: 'assigned',
         responseDueAt: new Date(Date.now() + 86_400_000),
         resolutionDueAt: new Date(Date.now() + 7 * 86_400_000),
       })
       .returning('id')
       .executeTakeFirstOrThrow();
+    // Reported, then assigned: the lifecycle the database enforces (P8-0).
+    await this.db.updateTable('maintenanceRequests').set({ status: 'assigned' }).where('id', '=', request.id).execute();
     await this.db
       .insertInto('maintenanceAssignments')
       .values({ companyId, requestId: request.id, assigneeMembershipId, status: 'active' })

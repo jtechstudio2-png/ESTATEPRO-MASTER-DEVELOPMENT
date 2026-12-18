@@ -13043,6 +13043,95 @@
         ]
       }
     },
+    "/api/v1/work-orders/{workOrderId}/documents": {
+      "get": {
+        "operationId": "Documents_forWorkOrder",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentListDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Documents",
+          "Work orders"
+        ]
+      }
+    },
+    "/api/v1/suppliers/{contactId}/documents": {
+      "get": {
+        "operationId": "Documents_forSupplier",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "contactId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentListDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A supplier's insurance documents (P8-D7)",
+        "tags": [
+          "Documents",
+          "Suppliers"
+        ]
+      }
+    },
     "/api/v1/management-agreements": {
       "get": {
         "operationId": "Agreements_list",
@@ -18035,6 +18124,3322 @@
         ]
       }
     },
+    "/api/v1/work-orders": {
+      "get": {
+        "operationId": "WorkOrders_list",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "filter[breached]",
+            "required": false,
+            "in": "query",
+            "description": "true: the response or resolution was recorded as breached (M4)",
+            "schema": {}
+          },
+          {
+            "name": "filter[open]",
+            "required": false,
+            "in": "query",
+            "description": "true: not closed or cancelled; false: closed or cancelled",
+            "schema": {}
+          },
+          {
+            "name": "filter[officeId]",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "filter[leaseId]",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "filter[unitId]",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "filter[propertyId]",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "filter[categoryCode]",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "filter[priority]",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "filter[queue]",
+            "required": false,
+            "in": "query",
+            "description": "Any of untriaged, unassigned, breaching, at_risk, awaiting_approval, on_hold, to_close",
+            "schema": {}
+          },
+          {
+            "name": "filter[status]",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "due",
+                "-due",
+                "reportedAt",
+                "-reportedAt"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Reference or title",
+            "schema": {}
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkOrderPageDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Work orders in your scope; the running SLA clock first (untriaged by report time)",
+        "tags": [
+          "Work orders"
+        ]
+      },
+      "post": {
+        "operationId": "WorkOrders_report",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportWorkOrderBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkOrderDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Report a problem (staff): Reported, without a priority until triage",
+        "tags": [
+          "Work orders"
+        ]
+      }
+    },
+    "/api/v1/work-orders/{workOrderId}": {
+      "get": {
+        "operationId": "WorkOrders_get",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkOrderDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Work orders"
+        ]
+      }
+    },
+    "/api/v1/work-orders/{workOrderId}/triage": {
+      "post": {
+        "operationId": "WorkOrders_triage",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TriageWorkOrderBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkOrderDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Set the priority and start the SLA clock (P8-D5), or cancel as a duplicate; optionally mark the unit \"Under maintenance\"",
+        "tags": [
+          "Work orders"
+        ]
+      }
+    },
+    "/api/v1/work-orders/{workOrderId}/cancel": {
+      "post": {
+        "operationId": "WorkOrders_cancel",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelWorkOrderBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkOrderDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Cancel with a reason, or as a duplicate of another work order (final)",
+        "tags": [
+          "Work orders"
+        ]
+      }
+    },
+    "/api/v1/work-orders/{workOrderId}/updates": {
+      "get": {
+        "operationId": "WorkOrders_updates",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WorkOrderUpdateDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Updates, oldest first, with their audience",
+        "tags": [
+          "Work orders"
+        ]
+      },
+      "post": {
+        "operationId": "WorkOrders_postUpdate",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostWorkOrderUpdateBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WorkOrderUpdateDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Post an update to an audience; the first update tenants see is the first response (P8-D5)",
+        "tags": [
+          "Work orders"
+        ]
+      }
+    },
+    "/api/v1/work-orders/{workOrderId}/history": {
+      "get": {
+        "operationId": "WorkOrders_history",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WorkOrderHistoryDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Status history, oldest first (written by the database, P8-0)",
+        "tags": [
+          "Work orders"
+        ]
+      }
+    },
+    "/api/v1/work-orders/{workOrderId}/assignments": {
+      "get": {
+        "operationId": "WorkOrderDispatch_assignments",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WorkOrderAssignmentDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Assignments, oldest first: the active one and those it replaced",
+        "tags": [
+          "Work orders"
+        ]
+      },
+      "post": {
+        "operationId": "WorkOrderDispatch_assign",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignWorkOrderBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkOrderDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Assign (or reassign) to a staff member or an insured supplier; a supplier without valid insurance needs a reason and maintenance.approve (P8-D7)",
+        "tags": [
+          "Work orders"
+        ]
+      }
+    },
+    "/api/v1/work-orders/{workOrderId}/schedule": {
+      "post": {
+        "operationId": "WorkOrderDispatch_schedule",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleVisitBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WorkOrderAssignmentDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Book or move the visit of the active assignment (those who assign, or the assignee)",
+        "tags": [
+          "Work orders"
+        ]
+      }
+    },
+    "/api/v1/work-orders/{workOrderId}/quotes": {
+      "get": {
+        "operationId": "WorkOrderDispatch_quotes",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/QuoteDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Work orders"
+        ]
+      },
+      "post": {
+        "operationId": "WorkOrderDispatch_addQuote",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddQuoteBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/QuoteDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Record a supplier's quote, with the quote document uploaded to the work order",
+        "tags": [
+          "Work orders"
+        ]
+      }
+    },
+    "/api/v1/work-orders/{workOrderId}/quotes/{quoteId}/accept": {
+      "post": {
+        "operationId": "WorkOrderDispatch_acceptQuote",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "quoteId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/QuoteDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Accept a quote before the work starts: its total becomes the cost the landlord is asked about",
+        "tags": [
+          "Work orders"
+        ]
+      }
+    },
+    "/api/v1/work-orders/{workOrderId}/quotes/{quoteId}/reject": {
+      "post": {
+        "operationId": "WorkOrderDispatch_rejectQuote",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "quoteId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectQuoteBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/QuoteDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Work orders"
+        ]
+      }
+    },
+    "/api/v1/work-orders/{workOrderId}/approval-requests": {
+      "post": {
+        "operationId": "WorkOrderDispatch_requestApproval",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestApprovalBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkOrderDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Ask the landlord to approve the cost when it is above the agreement's limit, or the agreement sets none (P8-D9)",
+        "tags": [
+          "Work orders"
+        ]
+      }
+    },
+    "/api/v1/work-orders/{workOrderId}/approval": {
+      "post": {
+        "operationId": "WorkOrderDispatch_recordDecision",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordDecisionBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkOrderDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Record the landlord's written decision, with its evidence uploaded to the work order (MR-7)",
+        "tags": [
+          "Work orders"
+        ]
+      }
+    },
+    "/api/v1/suppliers": {
+      "get": {
+        "operationId": "WorkOrderDispatch_suppliers",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "filter[contactId]",
+            "required": false,
+            "in": "query",
+            "description": "These contacts only (the supplier panel of a contact record, X-C4)",
+            "schema": {}
+          },
+          {
+            "name": "filter[insurance]",
+            "required": false,
+            "in": "query",
+            "description": "Any of valid, expiring, expired, missing",
+            "schema": {}
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "name",
+                "-name"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Name",
+            "schema": {}
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierPageDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Suppliers with their insurance on file, open jobs and last assignment (SU-1)",
+        "tags": [
+          "Work orders"
+        ]
+      }
+    },
+    "/api/v1/suppliers/{contactId}/insurance": {
+      "post": {
+        "operationId": "WorkOrderDispatch_recordInsurance",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "contactId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordInsuranceBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierInsuranceDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Record when a supplier's insurance document ends (P8-D7)",
+        "tags": [
+          "Work orders"
+        ]
+      }
+    },
+    "/api/v1/work-orders/{workOrderId}/start": {
+      "post": {
+        "operationId": "WorkOrderExecution_start",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkOrderDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Start the work: someone is assigned and the landlord's approval does not hold it up (P8-D9)",
+        "tags": [
+          "Work orders"
+        ]
+      }
+    },
+    "/api/v1/work-orders/{workOrderId}/hold": {
+      "post": {
+        "operationId": "WorkOrderExecution_hold",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkOrderDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Put work in progress on hold with a reason; the SLA clock keeps running (P8-D5)",
+        "tags": [
+          "Work orders"
+        ]
+      }
+    },
+    "/api/v1/work-orders/{workOrderId}/resume": {
+      "post": {
+        "operationId": "WorkOrderExecution_resume",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkOrderDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Work orders"
+        ]
+      }
+    },
+    "/api/v1/work-orders/{workOrderId}/work-logs": {
+      "get": {
+        "operationId": "WorkOrderExecution_workLogs",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WorkLogDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Time, labour and materials recorded, oldest first",
+        "tags": [
+          "Work orders"
+        ]
+      },
+      "post": {
+        "operationId": "WorkOrderExecution_addWorkLog",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddWorkLogBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WorkLogDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Record time, labour and materials on started work (corrections are further entries)",
+        "tags": [
+          "Work orders"
+        ]
+      }
+    },
+    "/api/v1/work-orders/{workOrderId}/photos": {
+      "get": {
+        "operationId": "WorkOrderExecution_photos",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WorkOrderPhotoDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Work orders"
+        ]
+      },
+      "post": {
+        "operationId": "WorkOrderExecution_addPhoto",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddPhotoBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WorkOrderPhotoDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add a photo uploaded to the work order, with its stage and a caption (W8-S1)",
+        "tags": [
+          "Work orders"
+        ]
+      }
+    },
+    "/api/v1/work-orders/{workOrderId}/photos/{documentId}": {
+      "delete": {
+        "operationId": "WorkOrderExecution_removePhoto",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "documentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WorkOrderPhotoDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove a photo while the work is open (kept as evidence once completed)",
+        "tags": [
+          "Work orders"
+        ]
+      }
+    },
+    "/api/v1/work-orders/{workOrderId}/complete": {
+      "post": {
+        "operationId": "WorkOrderExecution_complete",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteWorkOrderBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkOrderDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Complete with what was done, the \"after\" photo where the category needs one, and a supplier's invoice (P8-D16)",
+        "tags": [
+          "Work orders"
+        ]
+      }
+    },
+    "/api/v1/work-orders/{workOrderId}/reopen": {
+      "post": {
+        "operationId": "WorkOrderExecution_reopen",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkOrderDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "\"Not fixed\": back to In progress with the reason (P8-D4)",
+        "tags": [
+          "Work orders"
+        ]
+      }
+    },
+    "/api/v1/work-orders/{workOrderId}/close": {
+      "post": {
+        "operationId": "WorkOrderExecution_close",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseWorkOrderBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkOrderDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Close with the actual cost and who pays; recharge the tenant (rent.manage); make the unit available (property.update)",
+        "tags": [
+          "Work orders"
+        ]
+      }
+    },
+    "/api/v1/planned-maintenance": {
+      "get": {
+        "operationId": "PlannedMaintenance_list",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "filter[active]",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "true",
+                "false",
+                "all"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "filter[categoryCode]",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "filter[unitId]",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "filter[propertyId]",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "nextDueOn",
+                "-nextDueOn",
+                "title",
+                "-title"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Title",
+            "schema": {}
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlannedMaintenancePageDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Schedules in your offices, next due first; inactive ones hidden unless asked for",
+        "tags": [
+          "Planned maintenance"
+        ]
+      },
+      "post": {
+        "operationId": "PlannedMaintenance_create",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePlannedMaintenanceBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlannedMaintenanceDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Plan recurring work: weekly, monthly or yearly every n from the first due date (P8-D12)",
+        "tags": [
+          "Planned maintenance"
+        ]
+      }
+    },
+    "/api/v1/planned-maintenance/preview": {
+      "get": {
+        "operationId": "PlannedMaintenance_preview",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "frequency",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "weekly",
+                "monthly",
+                "yearly"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "interval",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "startsOn",
+            "required": true,
+            "in": "query",
+            "description": "yyyy-mm-dd",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "propertyId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecurrencePreviewDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The next three due dates of a recurrence from today (PM-2), in the property's time zone when given",
+        "tags": [
+          "Planned maintenance"
+        ]
+      }
+    },
+    "/api/v1/planned-maintenance/{scheduleId}": {
+      "get": {
+        "operationId": "PlannedMaintenance_get",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "scheduleId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlannedMaintenanceDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Planned maintenance"
+        ]
+      },
+      "patch": {
+        "operationId": "PlannedMaintenance_update",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "scheduleId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePlannedMaintenanceBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlannedMaintenanceDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change a schedule; a new recurrence or first due date counts the next due date again from today",
+        "tags": [
+          "Planned maintenance"
+        ]
+      }
+    },
+    "/api/v1/planned-maintenance/{scheduleId}/deactivate": {
+      "post": {
+        "operationId": "PlannedMaintenance_deactivate",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "scheduleId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlannedMaintenanceDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Stop raising work orders (work orders already raised stay)",
+        "tags": [
+          "Planned maintenance"
+        ]
+      }
+    },
+    "/api/v1/planned-maintenance/{scheduleId}/activate": {
+      "post": {
+        "operationId": "PlannedMaintenance_activate",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "scheduleId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlannedMaintenanceDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Raise work orders again, from the next due date on or after today",
+        "tags": [
+          "Planned maintenance"
+        ]
+      }
+    },
+    "/api/v1/portal/tenant/repairs/options": {
+      "get": {
+        "operationId": "PortalRepairs_tenantOptions",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalRepairOptionsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Where the tenant may report a problem (running tenancies), the categories and the emergency guidance",
+        "tags": [
+          "Portal"
+        ]
+      }
+    },
+    "/api/v1/portal/tenant/repairs": {
+      "get": {
+        "operationId": "PortalRepairs_tenantList",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "filter[open]",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalRepairPageDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Repairs on the contact's tenancies and those they reported, newest first",
+        "tags": [
+          "Portal"
+        ]
+      },
+      "post": {
+        "operationId": "PortalRepairs_tenantReport",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalReportRepairBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalRepairDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Report a problem on a running tenancy (§7.3 step 1)",
+        "tags": [
+          "Portal"
+        ]
+      }
+    },
+    "/api/v1/portal/tenant/repairs/{workOrderId}": {
+      "get": {
+        "operationId": "PortalRepairs_tenantGet",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalRepairDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A repair: status, visit, updates for tenants, photos; no costs, quotes or internal notes (P8-D10)",
+        "tags": [
+          "Portal"
+        ]
+      }
+    },
+    "/api/v1/portal/tenant/repairs/{workOrderId}/messages": {
+      "post": {
+        "operationId": "PortalRepairs_tenantMessage",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalMessageBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalRepairDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Portal"
+        ]
+      }
+    },
+    "/api/v1/portal/tenant/repairs/{workOrderId}/confirm": {
+      "post": {
+        "operationId": "PortalRepairs_tenantConfirm",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalConfirmBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalRepairDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "\"It's fixed\", or \"Not fixed\" with what is still wrong (reopens the work, P8-D4)",
+        "tags": [
+          "Portal"
+        ]
+      }
+    },
+    "/api/v1/portal/tenant/repairs/{workOrderId}/photo-uploads": {
+      "post": {
+        "operationId": "PortalRepairs_tenantStartPhoto",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalPhotoUploadBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentUploadTicketDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Start a photo upload (JPEG or PNG) for the repair: upload to the signed URL, then confirm",
+        "tags": [
+          "Portal"
+        ]
+      }
+    },
+    "/api/v1/portal/tenant/repairs/{workOrderId}/photo-uploads/{uploadId}/confirm": {
+      "post": {
+        "operationId": "PortalRepairs_tenantConfirmPhoto",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uploadId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalPhotoConfirmBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PortalRepairPhotoDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Confirm the uploaded photo: added to the repair, scanned before others see it",
+        "tags": [
+          "Portal"
+        ]
+      }
+    },
+    "/api/v1/portal/landlord/repairs/options": {
+      "get": {
+        "operationId": "PortalRepairs_landlordOptions",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalRepairOptionsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The properties and units the landlord owns or manages, the categories and the emergency guidance",
+        "tags": [
+          "Portal"
+        ]
+      }
+    },
+    "/api/v1/portal/landlord/repairs": {
+      "get": {
+        "operationId": "PortalRepairs_landlordList",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "filter[open]",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalRepairPageDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Repairs on the landlord's properties, newest first; tenants are not named (W8-D5)",
+        "tags": [
+          "Portal"
+        ]
+      },
+      "post": {
+        "operationId": "PortalRepairs_landlordReport",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalReportRepairBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalRepairDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Report a problem on a unit or the common areas of a property the landlord owns or manages",
+        "tags": [
+          "Portal"
+        ]
+      }
+    },
+    "/api/v1/portal/landlord/repairs/{workOrderId}": {
+      "get": {
+        "operationId": "PortalRepairs_landlordGet",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalRepairDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A repair: status, updates for landlords, approval, and the cost once closed (P8-D10)",
+        "tags": [
+          "Portal"
+        ]
+      }
+    },
+    "/api/v1/portal/landlord/repairs/{workOrderId}/messages": {
+      "post": {
+        "operationId": "PortalRepairs_landlordMessage",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalMessageBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalRepairDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Portal"
+        ]
+      }
+    },
+    "/api/v1/portal/landlord/repairs/{workOrderId}/photo-uploads": {
+      "post": {
+        "operationId": "PortalRepairs_landlordStartPhoto",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalPhotoUploadBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentUploadTicketDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Portal"
+        ]
+      }
+    },
+    "/api/v1/portal/landlord/repairs/{workOrderId}/photo-uploads/{uploadId}/confirm": {
+      "post": {
+        "operationId": "PortalRepairs_landlordConfirmPhoto",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uploadId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalPhotoConfirmBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PortalRepairPhotoDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Portal"
+        ]
+      }
+    },
+    "/api/v1/portal/landlord/approvals": {
+      "get": {
+        "operationId": "PortalRepairs_approvals",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PortalApprovalDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Repairs waiting for the landlord's approval: the amount, the limit, who quoted and the quote document (PL-3)",
+        "tags": [
+          "Portal"
+        ]
+      }
+    },
+    "/api/v1/portal/landlord/approvals/{workOrderId}": {
+      "post": {
+        "operationId": "PortalRepairs_decide",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalDecisionBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalRepairDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Approve, or reject with a reason (P8-D9); the agency is told",
+        "tags": [
+          "Portal"
+        ]
+      }
+    },
+    "/api/v1/me/jobs": {
+      "get": {
+        "operationId": "MyJobs_list",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyJobsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Work orders actively assigned to you, by booked visit then due time; and those you completed today",
+        "tags": [
+          "Work orders"
+        ]
+      }
+    },
+    "/api/v1/me/jobs/{workOrderId}": {
+      "get": {
+        "operationId": "MyJobs_get",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workOrderId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A job assigned to you: access details and who to call while assigned, the address, internal and tenant updates; no costs or quotes",
+        "tags": [
+          "Work orders"
+        ]
+      }
+    },
+    "/api/v1/settings/maintenance": {
+      "get": {
+        "operationId": "MaintenanceSettings_get",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaintenanceSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Priorities and SLA targets, working hours per office, emergency categories and guidance, photo-required categories",
+        "tags": [
+          "Settings"
+        ]
+      },
+      "put": {
+        "operationId": "MaintenanceSettings_save",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MaintenanceSettingsBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaintenanceSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Save the settings given (others unchanged); applies to work orders triaged afterwards",
+        "tags": [
+          "Settings"
+        ]
+      }
+    },
+    "/api/v1/sla-policies": {
+      "get": {
+        "operationId": "MaintenanceSettings_policies",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SlaPolicyDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The SLA policies in force: the company's own targets, else the platform defaults",
+        "tags": [
+          "Settings"
+        ]
+      }
+    },
+    "/api/v1/sla-policies/{priorityCode}": {
+      "put": {
+        "operationId": "MaintenanceSettings_savePolicy",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "priorityCode",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SlaPolicyBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SlaPolicyDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Set the company's targets for a priority; triaged work orders keep their due times",
+        "tags": [
+          "Settings"
+        ]
+      }
+    },
+    "/api/v1/dashboards/maintenance": {
+      "get": {
+        "operationId": "MaintenanceDashboard_maintenance",
+        "parameters": [
+          {
+            "name": "X-Company-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "priority",
+            "required": false,
+            "in": "query",
+            "description": "A priority code; every figure counts only work orders of that priority",
+            "schema": {}
+          },
+          {
+            "name": "officeId",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaintenanceDashboardDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Maintenance dashboard (MD-1): SLA risk, unassigned, awaiting approval, on hold, completed not closed, SLA performance of the last 90 days",
+        "tags": [
+          "Dashboards"
+        ]
+      }
+    },
     "/api/v1/portal/me": {
       "get": {
         "operationId": "Portal_me",
@@ -20381,6 +23786,14 @@
             ],
             "format": "date"
           },
+          "availabilityWorkOrderId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The work order the unit is \"Under maintenance\" for (Phase 8 W8-S4)"
+          },
           "featureCodes": {
             "type": "array",
             "items": {
@@ -20424,6 +23837,7 @@
           "availability",
           "availabilityNote",
           "availabilityUntil",
+          "availabilityWorkOrderId",
           "featureCodes",
           "archivedAt",
           "createdAt",
@@ -20941,6 +24355,14 @@
             ],
             "format": "date",
             "description": "Expected end of the restriction"
+          },
+          "workOrderId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "With under_maintenance: the open work order on this unit it is for (P8-D14, W8-S4); left out keeps the current link; null removes it. Cleared when the unit leaves under_maintenance"
           }
         },
         "required": [
@@ -23117,7 +26539,8 @@
           "reason": {
             "type": "string",
             "minLength": 3,
-            "maxLength": 500
+            "maxLength": 500,
+            "description": "Kept in the status history note"
           }
         },
         "required": [
@@ -34825,7 +38248,9 @@
               "lease",
               "management_agreement",
               "bank_account",
-              "inspection"
+              "inspection",
+              "maintenance_request",
+              "contact"
             ]
           },
           "entityId": {
@@ -34925,7 +38350,9 @@
               "lease",
               "management_agreement",
               "bank_account",
-              "inspection"
+              "inspection",
+              "maintenance_request",
+              "contact"
             ]
           },
           "entityId": {
@@ -40307,6 +43734,3767 @@
         "required": [
           "contactId",
           "balances"
+        ]
+      },
+      "WorkOrderPriorityDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "urgent"
+          },
+          "name": {
+            "type": "string",
+            "example": "Urgent"
+          },
+          "rank": {
+            "type": "number",
+            "description": "1 is the most urgent"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "rank"
+        ]
+      },
+      "WorkOrderDueDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "response",
+              "resolution"
+            ],
+            "description": "The response clock runs until the first response, then the resolution clock"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "breached": {
+            "type": "boolean",
+            "description": "Past due and still open"
+          }
+        },
+        "required": [
+          "kind",
+          "at",
+          "breached"
+        ]
+      },
+      "WorkOrderBreachDto": {
+        "type": "object",
+        "properties": {
+          "response": {
+            "type": "boolean"
+          },
+          "resolution": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "response",
+          "resolution"
+        ]
+      },
+      "WorkOrderSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reference": {
+            "type": "string",
+            "example": "WO-2026-000044"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "reported",
+              "assigned",
+              "awaiting_approval",
+              "in_progress",
+              "on_hold",
+              "completed",
+              "closed",
+              "cancelled"
+            ]
+          },
+          "priority": {
+            "description": "Null until triaged (§7.3 step 2)",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkOrderPriorityDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "categoryCode": {
+            "type": "string",
+            "example": "plumbing",
+            "description": "Picklist maintenance_category"
+          },
+          "title": {
+            "type": "string"
+          },
+          "property": {
+            "$ref": "#/components/schemas/RefLabelDto"
+          },
+          "unit": {
+            "description": "Null for common areas",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefLabelDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lease": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefLabelDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "officeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "timezone": {
+            "type": "string",
+            "example": "Africa/Accra",
+            "description": "The property's time zone: SLA and visit times are shown in it (M6)"
+          },
+          "source": {
+            "type": "string",
+            "example": "phone"
+          },
+          "reportedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "due": {
+            "description": "The running SLA clock; null until triaged and once completed, closed or cancelled",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkOrderDueDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "assignee": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The active assignee (member or supplier)"
+          },
+          "slaBreached": {
+            "description": "Response or resolution recorded as breached (P8-D5, M4)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkOrderBreachDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "reference",
+          "status",
+          "priority",
+          "categoryCode",
+          "title",
+          "property",
+          "unit",
+          "lease",
+          "officeId",
+          "timezone",
+          "source",
+          "reportedAt",
+          "due",
+          "assignee",
+          "slaBreached"
+        ]
+      },
+      "WorkOrderPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkOrderSummaryDto"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageDto"
+          }
+        },
+        "required": [
+          "data",
+          "page"
+        ]
+      },
+      "ReportedByInput": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "me",
+              "tenant",
+              "contact"
+            ],
+            "description": "tenant: the primary tenant of the lease; contact: someone else"
+          },
+          "contactId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "With kind contact"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "ReportWorkOrderBody": {
+        "type": "object",
+        "properties": {
+          "propertyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "unitId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Left out: the common areas"
+          },
+          "leaseId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Left out: the unit's live lease, when it has one"
+          },
+          "reportedBy": {
+            "$ref": "#/components/schemas/ReportedByInput"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "staff",
+              "phone",
+              "email",
+              "inspection"
+            ],
+            "description": "The channel (portal reports come with M5)"
+          },
+          "categoryCode": {
+            "type": "string",
+            "example": "plumbing"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 4000,
+            "description": "Only what the job needs: no identity, bank or medical details (#35). Erased with the reporter (ADR-009 §7)"
+          },
+          "accessInstructions": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 1000,
+            "description": "Only what the job needs: no identity, bank or medical details (#35). Erased with the reporter (ADR-009 §7)"
+          },
+          "tenantAvailability": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "permissionToEnter": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "inspectionItemId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "From an inspection item (X-I4; source inspection): the item's clean photos become the work order's \"before\" photos"
+          }
+        },
+        "required": [
+          "propertyId",
+          "reportedBy",
+          "source",
+          "categoryCode",
+          "title",
+          "description"
+        ]
+      },
+      "WorkOrderReporterDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "contact",
+              "member"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "name"
+        ]
+      },
+      "WorkOrderUnitStateDto": {
+        "type": "object",
+        "properties": {
+          "availability": {
+            "type": "string",
+            "enum": [
+              "available",
+              "under_maintenance",
+              "owner_occupied",
+              "unavailable"
+            ]
+          },
+          "forWorkOrder": {
+            "description": "The work order the unit is \"Under maintenance\" for (W8-S4)",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefLabelDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "availability",
+          "forWorkOrder",
+          "version"
+        ]
+      },
+      "ApprovalStateDto": {
+        "type": "object",
+        "properties": {
+          "required": {
+            "type": "boolean",
+            "description": "Landlord approval is needed before work starts (P8-D9)"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "no-agreement",
+              "no-limit",
+              "above-limit",
+              "within-limit",
+              "other-currency",
+              "no-cost-yet"
+            ]
+          },
+          "basis": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "quote",
+              "estimate",
+              null
+            ]
+          },
+          "amount": {
+            "description": "The accepted quote, else the estimate",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "limit": {
+            "description": "The agreement's expense approval limit",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "asked": {
+            "description": "The amount the landlord was asked about in the current or last round; an approval covers up to it",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cleared": {
+            "type": "boolean",
+            "description": "Approval does not hold the work up: not needed for the cost, or approved for at least the cost (P8-D9)"
+          },
+          "agreement": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefLabelDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "landlord": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefLabelDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "not_required",
+              "pending",
+              "approved",
+              "rejected"
+            ]
+          },
+          "decidedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "recordedBy": {
+            "description": "The member who recorded a written decision",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefLabelDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "decisionReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefLabelDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "required",
+          "reason",
+          "basis",
+          "amount",
+          "limit",
+          "asked",
+          "cleared",
+          "agreement",
+          "landlord",
+          "status",
+          "decidedAt",
+          "recordedBy",
+          "decisionReason",
+          "evidence"
+        ]
+      },
+      "InsuranceOverrideDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "by": {
+            "$ref": "#/components/schemas/RefLabelDto"
+          }
+        },
+        "required": [
+          "reason",
+          "by"
+        ]
+      },
+      "WorkOrderAssignmentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "member",
+              "supplier"
+            ]
+          },
+          "assignee": {
+            "$ref": "#/components/schemas/RefLabelDto"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "completed",
+              "reassigned",
+              "declined"
+            ]
+          },
+          "scheduledStart": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "scheduledEnd": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "assignedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "assignedBy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefLabelDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "endedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "insuranceOverride": {
+            "description": "A supplier assigned without valid insurance on file (P8-D7)",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InsuranceOverrideDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "assignee",
+          "status",
+          "scheduledStart",
+          "scheduledEnd",
+          "assignedAt",
+          "assignedBy",
+          "endedAt",
+          "insuranceOverride"
+        ]
+      },
+      "WorkOrderCostSummaryDto": {
+        "type": "object",
+        "properties": {
+          "acceptedQuote": {
+            "description": "The accepted quote, tax included",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "workLogged": {
+            "description": "Labour and materials recorded in work logs, in the work order currency",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "acceptedQuote",
+          "workLogged"
+        ]
+      },
+      "WorkOrderRechargeDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The repair recharge charge on the lease (W8-S3)"
+          },
+          "amount": {
+            "$ref": "#/components/schemas/MoneyDto"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "scheduled",
+              "posted",
+              "waived",
+              "cancelled"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "amount",
+          "status"
+        ]
+      },
+      "WorkOrderPlannedDto": {
+        "type": "object",
+        "properties": {
+          "schedule": {
+            "$ref": "#/components/schemas/RefLabelDto"
+          },
+          "dueOn": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "schedule",
+          "dueOn"
+        ]
+      },
+      "WorkOrderDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reference": {
+            "type": "string",
+            "example": "WO-2026-000044"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "reported",
+              "assigned",
+              "awaiting_approval",
+              "in_progress",
+              "on_hold",
+              "completed",
+              "closed",
+              "cancelled"
+            ]
+          },
+          "priority": {
+            "description": "Null until triaged (§7.3 step 2)",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkOrderPriorityDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "categoryCode": {
+            "type": "string",
+            "example": "plumbing",
+            "description": "Picklist maintenance_category"
+          },
+          "title": {
+            "type": "string"
+          },
+          "property": {
+            "$ref": "#/components/schemas/RefLabelDto"
+          },
+          "unit": {
+            "description": "Null for common areas",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefLabelDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lease": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefLabelDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "officeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "timezone": {
+            "type": "string",
+            "example": "Africa/Accra",
+            "description": "The property's time zone: SLA and visit times are shown in it (M6)"
+          },
+          "source": {
+            "type": "string",
+            "example": "phone"
+          },
+          "reportedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "due": {
+            "description": "The running SLA clock; null until triaged and once completed, closed or cancelled",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkOrderDueDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "assignee": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The active assignee (member or supplier)"
+          },
+          "slaBreached": {
+            "description": "Response or resolution recorded as breached (P8-D5, M4)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WorkOrderBreachDto"
+              }
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "accessInstructions": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Shown to staff and the active assignee only (P8-D10)"
+          },
+          "tenantAvailability": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "permissionToEnter": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "reportedBy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkOrderReporterDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "triagedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "First triage: the SLA clock started"
+          },
+          "triagedBy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefLabelDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "responseDueAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "resolutionDueAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "firstRespondedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "businessHoursOnly": {
+            "type": "boolean",
+            "description": "The priority runs on the clock, or within the office working hours (P8-D6)"
+          },
+          "onHoldReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cancelledReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "duplicateOf": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefLabelDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "completedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "closedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "approvalStatus": {
+            "type": "string",
+            "enum": [
+              "not_required",
+              "pending",
+              "approved",
+              "rejected"
+            ]
+          },
+          "emergencyCategory": {
+            "type": "boolean",
+            "description": "A company emergency category (P8-D15)"
+          },
+          "possibleDuplicates": {
+            "description": "Open work orders on the same unit (or common areas) and category",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RefLabelDto"
+            }
+          },
+          "unitState": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkOrderUnitStateDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "estimate": {
+            "description": "The estimate, or the accepted quote once there is one",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "approval": {
+            "$ref": "#/components/schemas/ApprovalStateDto"
+          },
+          "activeAssignment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkOrderAssignmentDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "canAssign": {
+            "type": "boolean"
+          },
+          "canRecordDecision": {
+            "type": "boolean"
+          },
+          "canTriage": {
+            "type": "boolean"
+          },
+          "canCancel": {
+            "type": "boolean"
+          },
+          "canUpdate": {
+            "type": "boolean"
+          },
+          "completionNote": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What was done (P8-D16)"
+          },
+          "supplierInvoice": {
+            "description": "The supplier's invoice (P8-D16)",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefLabelDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reopenReason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why the last completion was \"not fixed\""
+          },
+          "tenantConfirmedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "costResponsibility": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "landlord",
+              "tenant",
+              "agency",
+              "insurance",
+              "warranty",
+              "none",
+              null
+            ]
+          },
+          "actualCost": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "costSummary": {
+            "$ref": "#/components/schemas/WorkOrderCostSummaryDto"
+          },
+          "recharge": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkOrderRechargeDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "photosRequired": {
+            "type": "boolean",
+            "description": "The category needs an \"after\" photo to complete (ST-3, P8-D16)"
+          },
+          "canStart": {
+            "type": "boolean"
+          },
+          "canHold": {
+            "type": "boolean"
+          },
+          "canResume": {
+            "type": "boolean"
+          },
+          "canComplete": {
+            "type": "boolean"
+          },
+          "canReopen": {
+            "type": "boolean"
+          },
+          "canClose": {
+            "type": "boolean"
+          },
+          "responseBreachedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the response due time passed without a response (M4)"
+          },
+          "resolutionBreachedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the resolution due time passed before completion (M4)"
+          },
+          "planned": {
+            "description": "The planned-maintenance schedule and due date this work order was raised for (W8-S5)",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkOrderPlannedDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "reference",
+          "status",
+          "priority",
+          "categoryCode",
+          "title",
+          "property",
+          "unit",
+          "lease",
+          "officeId",
+          "timezone",
+          "source",
+          "reportedAt",
+          "due",
+          "assignee",
+          "slaBreached",
+          "description",
+          "accessInstructions",
+          "tenantAvailability",
+          "permissionToEnter",
+          "reportedBy",
+          "triagedAt",
+          "triagedBy",
+          "responseDueAt",
+          "resolutionDueAt",
+          "firstRespondedAt",
+          "businessHoursOnly",
+          "onHoldReason",
+          "cancelledReason",
+          "duplicateOf",
+          "completedAt",
+          "closedAt",
+          "approvalStatus",
+          "emergencyCategory",
+          "possibleDuplicates",
+          "unitState",
+          "estimate",
+          "approval",
+          "activeAssignment",
+          "canAssign",
+          "canRecordDecision",
+          "canTriage",
+          "canCancel",
+          "canUpdate",
+          "completionNote",
+          "supplierInvoice",
+          "reopenReason",
+          "tenantConfirmedAt",
+          "costResponsibility",
+          "actualCost",
+          "costSummary",
+          "recharge",
+          "photosRequired",
+          "canStart",
+          "canHold",
+          "canResume",
+          "canComplete",
+          "canReopen",
+          "canClose",
+          "responseBreachedAt",
+          "resolutionBreachedAt",
+          "planned",
+          "version"
+        ]
+      },
+      "TriageWorkOrderBody": {
+        "type": "object",
+        "properties": {
+          "priorityCode": {
+            "type": "string",
+            "example": "urgent",
+            "description": "Sets the SLA (P8-D5); required unless duplicateOfId is given"
+          },
+          "duplicateOfId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Cancels this request as a duplicate of that one"
+          },
+          "unitUnderMaintenance": {
+            "type": "boolean",
+            "description": "Mark the unit \"Under maintenance\" for this work order (P8-D14; needs property.update)"
+          }
+        }
+      },
+      "CancelWorkOrderBody": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Kept on the request and in its history"
+          },
+          "duplicateOfId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "WorkOrderUpdateDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "body": {
+            "type": "string"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "internal",
+              "tenant",
+              "landlord",
+              "all_parties"
+            ]
+          },
+          "author": {
+            "$ref": "#/components/schemas/WorkOrderReporterDto"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "body",
+          "visibility",
+          "author",
+          "createdAt"
+        ]
+      },
+      "PostWorkOrderUpdateBody": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "string",
+            "maxLength": 4000,
+            "description": "Only what the job needs: no identity, bank or medical details (#35). Erased with the reporter (ADR-009 §7)"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "internal",
+              "tenant",
+              "landlord",
+              "all_parties"
+            ],
+            "description": "Who sees it; internal is staff only (P8-D10)"
+          }
+        },
+        "required": [
+          "body",
+          "visibility"
+        ]
+      },
+      "WorkOrderHistoryDto": {
+        "type": "object",
+        "properties": {
+          "fromStatus": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "toStatus": {
+            "type": "string"
+          },
+          "changedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "changedBy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefLabelDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Hold or cancellation reason"
+          }
+        },
+        "required": [
+          "fromStatus",
+          "toStatus",
+          "changedAt",
+          "changedBy",
+          "note"
+        ]
+      },
+      "AssignWorkOrderBody": {
+        "type": "object",
+        "properties": {
+          "membershipId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A staff member who can do maintenance work (exactly one of membershipId and supplierContactId)"
+          },
+          "supplierContactId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A supplier contact"
+          },
+          "scheduledStart": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "scheduledEnd": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "insuranceOverrideReason": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Assign a supplier without valid insurance on file: why (needs maintenance.approve; P8-D7)"
+          }
+        }
+      },
+      "ScheduleVisitBody": {
+        "type": "object",
+        "properties": {
+          "scheduledStart": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "scheduledEnd": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "scheduledStart",
+          "scheduledEnd"
+        ]
+      },
+      "QuoteDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "supplier": {
+            "$ref": "#/components/schemas/RefLabelDto"
+          },
+          "amount": {
+            "$ref": "#/components/schemas/MoneyDto"
+          },
+          "tax": {
+            "$ref": "#/components/schemas/MoneyDto"
+          },
+          "total": {
+            "$ref": "#/components/schemas/MoneyDto"
+          },
+          "validUntil": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "document": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefLabelDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "requested",
+              "submitted",
+              "accepted",
+              "rejected",
+              "expired"
+            ]
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "supplier",
+          "amount",
+          "tax",
+          "total",
+          "validUntil",
+          "document",
+          "status",
+          "notes",
+          "createdAt"
+        ]
+      },
+      "AddQuoteBody": {
+        "type": "object",
+        "properties": {
+          "supplierContactId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amount": {
+            "description": "Before tax",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MoneyInput"
+              }
+            ]
+          },
+          "taxAmount": {
+            "type": "string",
+            "example": "0.00",
+            "description": "Tax in the same currency"
+          },
+          "validUntil": {
+            "type": "string",
+            "format": "date"
+          },
+          "documentId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The supplier's quote, a document of this work order"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "supplierContactId",
+          "amount"
+        ]
+      },
+      "RejectQuoteBody": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Added to the quote notes"
+          }
+        }
+      },
+      "RequestApprovalBody": {
+        "type": "object",
+        "properties": {
+          "estimate": {
+            "description": "Without an accepted quote: the estimate the landlord approves",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MoneyInput"
+              }
+            ]
+          }
+        }
+      },
+      "RecordDecisionBody": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "rejected"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Required to reject"
+          },
+          "documentId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The landlord's written decision, a document of this work order (scanned clean)"
+          }
+        },
+        "required": [
+          "decision",
+          "documentId"
+        ]
+      },
+      "SupplierInsuranceDto": {
+        "type": "object",
+        "properties": {
+          "expiresOn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date",
+            "description": "The latest expiry of a clean insurance document on file"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "valid",
+              "expiring",
+              "expired",
+              "missing"
+            ],
+            "description": "expiring: valid for at most 30 more days"
+          }
+        },
+        "required": [
+          "expiresOn",
+          "status"
+        ]
+      },
+      "SupplierDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "insurance": {
+            "$ref": "#/components/schemas/SupplierInsuranceDto"
+          },
+          "openJobs": {
+            "type": "number",
+            "description": "Work orders actively assigned to the supplier"
+          },
+          "lastAssignedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "insurance",
+          "openJobs",
+          "lastAssignedAt"
+        ]
+      },
+      "SupplierPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplierDto"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageDto"
+          }
+        },
+        "required": [
+          "data",
+          "page"
+        ]
+      },
+      "RecordInsuranceBody": {
+        "type": "object",
+        "properties": {
+          "documentId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "An insurance document uploaded to the supplier contact, scanned clean"
+          },
+          "expiresOn": {
+            "type": "string",
+            "format": "date",
+            "description": "When the cover ends"
+          }
+        },
+        "required": [
+          "documentId",
+          "expiresOn"
+        ]
+      },
+      "WorkLogMaterialDto": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "string",
+            "example": "2"
+          },
+          "unitCost": {
+            "$ref": "#/components/schemas/MoneyDto"
+          },
+          "total": {
+            "$ref": "#/components/schemas/MoneyDto"
+          }
+        },
+        "required": [
+          "description",
+          "quantity",
+          "unitCost",
+          "total"
+        ]
+      },
+      "WorkLogDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "startedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "endedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "labourMinutes": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "labourCost": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "materials": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkLogMaterialDto"
+            }
+          },
+          "cost": {
+            "description": "Labour cost plus materials",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "recordedBy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefLabelDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "startedAt",
+          "endedAt",
+          "labourMinutes",
+          "labourCost",
+          "materials",
+          "cost",
+          "notes",
+          "recordedBy",
+          "createdAt"
+        ]
+      },
+      "WorkLogMaterialInput": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "quantity": {
+            "type": "string",
+            "example": "2",
+            "description": "Up to 3 decimals"
+          },
+          "unitCost": {
+            "type": "string",
+            "example": "60.00",
+            "description": "In the work log currency"
+          }
+        },
+        "required": [
+          "description",
+          "quantity",
+          "unitCost"
+        ]
+      },
+      "AddWorkLogBody": {
+        "type": "object",
+        "properties": {
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "labourMinutes": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10080
+          },
+          "labourCost": {
+            "type": "string",
+            "example": "120.00",
+            "description": "In the work log currency"
+          },
+          "materials": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkLogMaterialInput"
+            }
+          },
+          "currency": {
+            "type": "string",
+            "example": "GHS",
+            "description": "Required with costs; the work order's currency once it has one"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        }
+      },
+      "WorkOrderPhotoDto": {
+        "type": "object",
+        "properties": {
+          "document": {
+            "$ref": "#/components/schemas/RefLabelDto"
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "before",
+              "after",
+              "evidence"
+            ]
+          },
+          "caption": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "addedBy": {
+            "description": "The member or contact who added it",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefLabelDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "document",
+          "stage",
+          "caption",
+          "addedBy",
+          "createdAt"
+        ]
+      },
+      "AddPhotoBody": {
+        "type": "object",
+        "properties": {
+          "documentId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "An image uploaded to this work order (type maintenance_photo), scanned clean"
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "before",
+              "after",
+              "evidence"
+            ]
+          },
+          "caption": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "documentId",
+          "stage"
+        ]
+      },
+      "CompleteWorkOrderBody": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "What was done (P8-D16)"
+          },
+          "invoiceDocumentId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The supplier's invoice, uploaded to this work order; required for a supplier's job"
+          }
+        },
+        "required": [
+          "note"
+        ]
+      },
+      "RechargeInput": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "string",
+            "example": "240.00",
+            "description": "Before tax, in the lease currency; at most the actual cost"
+          }
+        },
+        "required": [
+          "amount"
+        ]
+      },
+      "CloseWorkOrderBody": {
+        "type": "object",
+        "properties": {
+          "actualCost": {
+            "description": "What the work cost; 0 with \"none\" (§7.3 step 7)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MoneyInput"
+              }
+            ]
+          },
+          "costResponsibility": {
+            "type": "string",
+            "enum": [
+              "landlord",
+              "tenant",
+              "agency",
+              "insurance",
+              "warranty",
+              "none"
+            ]
+          },
+          "recharge": {
+            "description": "The tenant pays: a repair recharge on the lease (needs rent.manage)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RechargeInput"
+              }
+            ]
+          },
+          "makeUnitAvailable": {
+            "type": "boolean",
+            "description": "Make the unit available again when it is \"Under maintenance\" for this work order (P8-D14; needs property.update)"
+          }
+        },
+        "required": [
+          "actualCost",
+          "costResponsibility"
+        ]
+      },
+      "PlannedMaintenanceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "property": {
+            "$ref": "#/components/schemas/RefLabelDto"
+          },
+          "unit": {
+            "description": "Null for the whole property or common areas",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefLabelDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "categoryCode": {
+            "type": "string",
+            "example": "electrical"
+          },
+          "frequency": {
+            "type": "string",
+            "enum": [
+              "weekly",
+              "monthly",
+              "yearly"
+            ]
+          },
+          "interval": {
+            "type": "number",
+            "minimum": 1
+          },
+          "startsOn": {
+            "type": "string",
+            "format": "date",
+            "description": "The first due date; later ones are counted from it (P8-D12)"
+          },
+          "nextDueOn": {
+            "type": "string",
+            "format": "date",
+            "description": "The next due date without a work order yet"
+          },
+          "leadTimeDays": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 365
+          },
+          "raisesOn": {
+            "type": "string",
+            "format": "date",
+            "description": "The day its work order is raised (next due date less the lead time), in the property's time zone"
+          },
+          "upcoming": {
+            "description": "The next three due dates (PM-2 preview)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "priorityCode": {
+            "type": "string",
+            "example": "planned"
+          },
+          "supplier": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefLabelDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "lastWorkOrder": {
+            "description": "The latest work order it raised",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefLabelDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "canManage": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "description",
+          "property",
+          "unit",
+          "categoryCode",
+          "frequency",
+          "interval",
+          "startsOn",
+          "nextDueOn",
+          "leadTimeDays",
+          "raisesOn",
+          "upcoming",
+          "priorityCode",
+          "supplier",
+          "isActive",
+          "lastWorkOrder",
+          "canManage",
+          "version"
+        ]
+      },
+      "PlannedMaintenancePageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlannedMaintenanceDto"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageDto"
+          }
+        },
+        "required": [
+          "data",
+          "page"
+        ]
+      },
+      "RecurrencePreviewDto": {
+        "type": "object",
+        "properties": {
+          "dates": {
+            "description": "The next due dates from today (P8-D12)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "dates"
+        ]
+      },
+      "CreatePlannedMaintenanceBody": {
+        "type": "object",
+        "properties": {
+          "propertyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "unitId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Left out: the whole property or common areas"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Copied to each work order it raises"
+          },
+          "categoryCode": {
+            "type": "string",
+            "example": "electrical"
+          },
+          "frequency": {
+            "type": "string",
+            "enum": [
+              "weekly",
+              "monthly",
+              "yearly"
+            ]
+          },
+          "interval": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 99,
+            "description": "Every n weeks (up to 52), months (99) or years (10)"
+          },
+          "startsOn": {
+            "type": "string",
+            "format": "date",
+            "description": "The first due date, today or later"
+          },
+          "leadTimeDays": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 365,
+            "default": 14
+          },
+          "supplierContactId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Assigned to each work order when their insurance is valid that day (P8-D7)"
+          },
+          "priorityCode": {
+            "type": "string",
+            "example": "planned",
+            "default": "planned"
+          }
+        },
+        "required": [
+          "propertyId",
+          "title",
+          "categoryCode",
+          "frequency",
+          "interval",
+          "startsOn"
+        ]
+      },
+      "UpdatePlannedMaintenanceBody": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 2000
+          },
+          "categoryCode": {
+            "type": "string"
+          },
+          "frequency": {
+            "type": "string",
+            "enum": [
+              "weekly",
+              "monthly",
+              "yearly"
+            ]
+          },
+          "interval": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 99
+          },
+          "startsOn": {
+            "type": "string",
+            "format": "date",
+            "description": "A new first due date: due dates are counted from it again"
+          },
+          "leadTimeDays": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 365
+          },
+          "supplierContactId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "priorityCode": {
+            "type": "string"
+          }
+        }
+      },
+      "PortalPlaceDto": {
+        "type": "object",
+        "properties": {
+          "leaseId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Tenants: the running lease"
+          },
+          "property": {
+            "$ref": "#/components/schemas/RefLabelDto"
+          },
+          "unit": {
+            "description": "Null: common areas (landlords)",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefLabelDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "leaseId",
+          "property",
+          "unit"
+        ]
+      },
+      "PortalCategoryDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "emergency": {
+            "type": "boolean",
+            "description": "A company emergency category (P8-D15)"
+          }
+        },
+        "required": [
+          "code",
+          "label",
+          "emergency"
+        ]
+      },
+      "PortalRepairOptionsDto": {
+        "type": "object",
+        "properties": {
+          "places": {
+            "description": "Where the contact may report a problem",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortalPlaceDto"
+            }
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortalCategoryDto"
+            }
+          },
+          "emergencyGuidance": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The company's emergency guidance (P8-D15)"
+          }
+        },
+        "required": [
+          "places",
+          "categories",
+          "emergencyGuidance"
+        ]
+      },
+      "PortalVisitDto": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "end": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ]
+      },
+      "PortalRepairSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "categoryCode": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "reported",
+              "assigned",
+              "awaiting_approval",
+              "in_progress",
+              "on_hold",
+              "completed",
+              "closed",
+              "cancelled"
+            ]
+          },
+          "property": {
+            "$ref": "#/components/schemas/RefLabelDto"
+          },
+          "unit": {
+            "description": "Null for common areas",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefLabelDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reportedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "visit": {
+            "description": "The booked visit of the active assignment",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PortalVisitDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "assignee": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Who is assigned, by name (for access)"
+          },
+          "completedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "closedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "reference",
+          "title",
+          "categoryCode",
+          "status",
+          "property",
+          "unit",
+          "reportedAt",
+          "visit",
+          "assignee",
+          "completedAt",
+          "closedAt"
+        ]
+      },
+      "PortalRepairPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortalRepairSummaryDto"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageDto"
+          }
+        },
+        "required": [
+          "data",
+          "page"
+        ]
+      },
+      "PortalTimelineDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "reported",
+              "assigned",
+              "awaiting_approval",
+              "in_progress",
+              "on_hold",
+              "completed",
+              "closed",
+              "cancelled"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "status",
+          "at"
+        ]
+      },
+      "PortalRepairUpdateDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "body": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string",
+            "enum": [
+              "you",
+              "agency",
+              "tenant",
+              "landlord"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "body",
+          "author",
+          "createdAt"
+        ]
+      },
+      "PortalRepairPhotoDto": {
+        "type": "object",
+        "properties": {
+          "document": {
+            "$ref": "#/components/schemas/RefLabelDto"
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "before",
+              "after",
+              "evidence"
+            ]
+          },
+          "caption": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "mine": {
+            "type": "boolean",
+            "description": "Added by the signed-in contact"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "document",
+          "stage",
+          "caption",
+          "mine",
+          "createdAt"
+        ]
+      },
+      "PortalRepairCostDto": {
+        "type": "object",
+        "properties": {
+          "actualCost": {
+            "$ref": "#/components/schemas/MoneyDto"
+          },
+          "responsibility": {
+            "type": "string",
+            "enum": [
+              "landlord",
+              "tenant",
+              "agency",
+              "insurance",
+              "warranty",
+              "none"
+            ]
+          }
+        },
+        "required": [
+          "actualCost",
+          "responsibility"
+        ]
+      },
+      "PortalRepairApprovalDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "not_required",
+              "pending",
+              "approved",
+              "rejected"
+            ]
+          },
+          "amount": {
+            "description": "The amount asked in the current or last round",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "amount"
+        ]
+      },
+      "PortalRepairDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "categoryCode": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "reported",
+              "assigned",
+              "awaiting_approval",
+              "in_progress",
+              "on_hold",
+              "completed",
+              "closed",
+              "cancelled"
+            ]
+          },
+          "property": {
+            "$ref": "#/components/schemas/RefLabelDto"
+          },
+          "unit": {
+            "description": "Null for common areas",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefLabelDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reportedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "visit": {
+            "description": "The booked visit of the active assignment",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PortalVisitDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "assignee": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Who is assigned, by name (for access)"
+          },
+          "completedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "closedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "description": {
+            "type": "string"
+          },
+          "reportedBy": {
+            "type": "string",
+            "enum": [
+              "you",
+              "tenant",
+              "landlord",
+              "agency"
+            ],
+            "description": "Who reported it; tenants are not named to landlords (W8-D5)"
+          },
+          "accessInstructions": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Shown to the person who reported it"
+          },
+          "tenantAvailability": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "permissionToEnter": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "timeline": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortalTimelineDto"
+            }
+          },
+          "updates": {
+            "description": "Updates whose audience includes the viewer, and their own",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortalRepairUpdateDto"
+            }
+          },
+          "photos": {
+            "description": "Photos that passed the scan, and the viewer's own",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortalRepairPhotoDto"
+            }
+          },
+          "tenantConfirmedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "cost": {
+            "description": "Landlords, once closed (P8-D10)",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PortalRepairCostDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "approval": {
+            "description": "Landlords",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PortalRepairApprovalDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "canMessage": {
+            "type": "boolean"
+          },
+          "canAddPhoto": {
+            "type": "boolean"
+          },
+          "canConfirm": {
+            "type": "boolean",
+            "description": "Tenants: the work is completed and not yet confirmed"
+          }
+        },
+        "required": [
+          "id",
+          "reference",
+          "title",
+          "categoryCode",
+          "status",
+          "property",
+          "unit",
+          "reportedAt",
+          "visit",
+          "assignee",
+          "completedAt",
+          "closedAt",
+          "description",
+          "reportedBy",
+          "accessInstructions",
+          "tenantAvailability",
+          "permissionToEnter",
+          "timeline",
+          "updates",
+          "photos",
+          "tenantConfirmedAt",
+          "cost",
+          "approval",
+          "canMessage",
+          "canAddPhoto",
+          "canConfirm"
+        ]
+      },
+      "PortalReportRepairBody": {
+        "type": "object",
+        "properties": {
+          "leaseId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Tenants: the running lease of the unit"
+          },
+          "propertyId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Landlords: the property"
+          },
+          "unitId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Landlords: the unit; left out for common areas"
+          },
+          "categoryCode": {
+            "type": "string",
+            "example": "plumbing"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 4000,
+            "description": "Only what is needed for the repair: no identity or bank numbers (#35)"
+          },
+          "accessInstructions": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 1000,
+            "description": "Only what is needed for the repair: no identity or bank numbers (#35)"
+          },
+          "tenantAvailability": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 500
+          },
+          "permissionToEnter": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "categoryCode",
+          "title",
+          "description"
+        ]
+      },
+      "PortalMessageBody": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Only what is needed for the repair: no identity or bank numbers (#35)"
+          }
+        },
+        "required": [
+          "body"
+        ]
+      },
+      "PortalConfirmBody": {
+        "type": "object",
+        "properties": {
+          "fixed": {
+            "type": "boolean",
+            "description": "true: it is fixed; false: not fixed (reopens the work, P8-D4)"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Required when not fixed: what is still wrong"
+          }
+        },
+        "required": [
+          "fixed"
+        ]
+      },
+      "PortalPhotoUploadBody": {
+        "type": "object",
+        "properties": {
+          "fileName": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "contentType": {
+            "type": "string",
+            "enum": [
+              "image/jpeg",
+              "image/png"
+            ]
+          },
+          "size": {
+            "type": "number",
+            "minimum": 1
+          },
+          "sha256": {
+            "type": "string",
+            "description": "SHA-256 of the file, hex"
+          }
+        },
+        "required": [
+          "fileName",
+          "contentType",
+          "size",
+          "sha256"
+        ]
+      },
+      "PortalPhotoConfirmBody": {
+        "type": "object",
+        "properties": {
+          "caption": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Only what is needed for the repair: no identity or bank numbers (#35)"
+          }
+        }
+      },
+      "PortalApprovalDto": {
+        "type": "object",
+        "properties": {
+          "workOrder": {
+            "$ref": "#/components/schemas/PortalRepairSummaryDto"
+          },
+          "amount": {
+            "description": "The amount asked (the accepted quote, else the estimate)",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "limit": {
+            "description": "Your agreement's approval limit",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "basis": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "quote",
+              "estimate",
+              null
+            ]
+          },
+          "supplier": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Who quoted, by name"
+          },
+          "quoteDocument": {
+            "description": "The quote document (download it from the documents area)",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefLabelDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "workOrder",
+          "amount",
+          "limit",
+          "basis",
+          "supplier",
+          "quoteDocument"
+        ]
+      },
+      "PortalDecisionBody": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "rejected"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Required to reject"
+          }
+        },
+        "required": [
+          "decision"
+        ]
+      },
+      "JobSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "reported",
+              "assigned",
+              "awaiting_approval",
+              "in_progress",
+              "on_hold",
+              "completed",
+              "closed",
+              "cancelled"
+            ]
+          },
+          "priorityCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "priorityName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "categoryCode": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "property": {
+            "$ref": "#/components/schemas/RefLabelDto"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefLabelDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "timezone": {
+            "type": "string",
+            "example": "Africa/Accra",
+            "description": "The property's time zone (M6)"
+          },
+          "visit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PortalVisitDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dueAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "The running SLA due time: response, then resolution"
+          },
+          "overdue": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "reference",
+          "status",
+          "priorityCode",
+          "priorityName",
+          "categoryCode",
+          "title",
+          "property",
+          "unit",
+          "timezone",
+          "visit",
+          "dueAt",
+          "overdue"
+        ]
+      },
+      "MyJobsDto": {
+        "type": "object",
+        "properties": {
+          "jobs": {
+            "description": "Active assignments, by booked visit then due time",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JobSummaryDto"
+            }
+          },
+          "doneToday": {
+            "description": "Completed today (the property's day), still assigned until closed",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JobSummaryDto"
+            }
+          }
+        },
+        "required": [
+          "jobs",
+          "doneToday"
+        ]
+      },
+      "JobContactDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "E.164, while the job is assigned to you"
+          }
+        },
+        "required": [
+          "name",
+          "phone"
+        ]
+      },
+      "JobUpdateDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "body": {
+            "type": "string"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "internal",
+              "tenant",
+              "all_parties"
+            ]
+          },
+          "author": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "body",
+          "visibility",
+          "author",
+          "createdAt"
+        ]
+      },
+      "JobDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "reported",
+              "assigned",
+              "awaiting_approval",
+              "in_progress",
+              "on_hold",
+              "completed",
+              "closed",
+              "cancelled"
+            ]
+          },
+          "priorityCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "priorityName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "categoryCode": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "property": {
+            "$ref": "#/components/schemas/RefLabelDto"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefLabelDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "timezone": {
+            "type": "string",
+            "example": "Africa/Accra",
+            "description": "The property's time zone (M6)"
+          },
+          "visit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PortalVisitDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dueAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "The running SLA due time: response, then resolution"
+          },
+          "overdue": {
+            "type": "boolean"
+          },
+          "description": {
+            "type": "string"
+          },
+          "accessInstructions": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Shown while the job is assigned to you (P8-D10)"
+          },
+          "tenantAvailability": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "permissionToEnter": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "address": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The property address (Directions)"
+          },
+          "contactForAccess": {
+            "description": "Who to call for access (the person who reported it)",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobContactDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "updates": {
+            "description": "Internal and tenant-audience updates",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JobUpdateDto"
+            }
+          },
+          "photosRequired": {
+            "type": "boolean",
+            "description": "The category needs an \"after\" photo to complete"
+          },
+          "canStart": {
+            "type": "boolean"
+          },
+          "canHold": {
+            "type": "boolean"
+          },
+          "canResume": {
+            "type": "boolean"
+          },
+          "canComplete": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "reference",
+          "status",
+          "priorityCode",
+          "priorityName",
+          "categoryCode",
+          "title",
+          "property",
+          "unit",
+          "timezone",
+          "visit",
+          "dueAt",
+          "overdue",
+          "description",
+          "accessInstructions",
+          "tenantAvailability",
+          "permissionToEnter",
+          "address",
+          "contactForAccess",
+          "updates",
+          "photosRequired",
+          "canStart",
+          "canHold",
+          "canResume",
+          "canComplete",
+          "version"
+        ]
+      },
+      "SlaPolicyDto": {
+        "type": "object",
+        "properties": {
+          "priorityCode": {
+            "type": "string",
+            "example": "urgent"
+          },
+          "name": {
+            "type": "string"
+          },
+          "rank": {
+            "type": "number"
+          },
+          "responseMinutes": {
+            "type": "number"
+          },
+          "resolutionMinutes": {
+            "type": "number"
+          },
+          "businessHoursOnly": {
+            "type": "boolean"
+          },
+          "companyOverride": {
+            "type": "boolean",
+            "description": "The company changed the platform default"
+          }
+        },
+        "required": [
+          "priorityCode",
+          "name",
+          "rank",
+          "responseMinutes",
+          "resolutionMinutes",
+          "businessHoursOnly",
+          "companyOverride"
+        ]
+      },
+      "DayHoursDto": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "string",
+            "example": "08:00"
+          },
+          "end": {
+            "type": "string",
+            "example": "17:00"
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ]
+      },
+      "WeekHoursDto": {
+        "type": "object",
+        "properties": {
+          "mon": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DayHoursDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tue": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DayHoursDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "wed": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DayHoursDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "thu": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DayHoursDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fri": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DayHoursDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sat": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DayHoursDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sun": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DayHoursDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "OfficeHoursDto": {
+        "type": "object",
+        "properties": {
+          "office": {
+            "$ref": "#/components/schemas/RefLabelDto"
+          },
+          "hours": {
+            "description": "Null: not set; business-hours priorities run on the clock (P8-D6)",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WeekHoursDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "office",
+          "hours"
+        ]
+      },
+      "MaintenanceSettingsDto": {
+        "type": "object",
+        "properties": {
+          "priorities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SlaPolicyDto"
+            }
+          },
+          "workingHours": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OfficeHoursDto"
+            }
+          },
+          "publicHolidaysApplied": {
+            "type": "boolean",
+            "description": "Always false until reviewed public holidays exist (#23, P8-D6); company closures are applied"
+          },
+          "emergencyCategories": {
+            "description": "Categories reported as emergencies (P8-D15)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "emergencyGuidance": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The company's guidance shown with an emergency category; none until set"
+          },
+          "photoRequiredCategories": {
+            "description": "Categories that need a photo at completion (P8-D16)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "priorities",
+          "workingHours",
+          "publicHolidaysApplied",
+          "emergencyCategories",
+          "emergencyGuidance",
+          "photoRequiredCategories"
+        ]
+      },
+      "OfficeHoursInput": {
+        "type": "object",
+        "properties": {
+          "officeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "hours": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WeekHoursDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "officeId",
+          "hours"
+        ]
+      },
+      "MaintenanceSettingsBody": {
+        "type": "object",
+        "properties": {
+          "workingHours": {
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OfficeHoursInput"
+            }
+          },
+          "emergencyCategories": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "emergencyGuidance": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 2000
+          },
+          "photoRequiredCategories": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "SlaPolicyBody": {
+        "type": "object",
+        "properties": {
+          "responseMinutes": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 525600
+          },
+          "resolutionMinutes": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 525600
+          },
+          "businessHoursOnly": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "responseMinutes",
+          "resolutionMinutes",
+          "businessHoursOnly"
+        ]
+      },
+      "MaintenanceRiskDto": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number",
+            "description": "Work orders breaching or within a quarter of their SLA target (the list filter[queue]=at_risk)"
+          },
+          "rows": {
+            "description": "The first ten: breached first, then the soonest due",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkOrderSummaryDto"
+            }
+          }
+        },
+        "required": [
+          "count",
+          "rows"
+        ]
+      },
+      "MaintenanceQueuesDto": {
+        "type": "object",
+        "properties": {
+          "unassigned": {
+            "type": "number",
+            "description": "filter[queue]=unassigned"
+          },
+          "awaitingApproval": {
+            "type": "number",
+            "description": "filter[queue]=awaiting_approval"
+          },
+          "onHold": {
+            "type": "number",
+            "description": "filter[queue]=on_hold"
+          },
+          "toClose": {
+            "type": "number",
+            "description": "filter[queue]=to_close (completed, not closed)"
+          }
+        },
+        "required": [
+          "unassigned",
+          "awaitingApproval",
+          "onHold",
+          "toClose"
+        ]
+      },
+      "SlaPerformanceRowDto": {
+        "type": "object",
+        "properties": {
+          "priority": {
+            "$ref": "#/components/schemas/WorkOrderPriorityDto"
+          },
+          "jobs": {
+            "type": "number",
+            "description": "Work orders closed in the period with this priority"
+          },
+          "responseMet": {
+            "type": "number",
+            "description": "Of those with a response target, how many had their first response by it"
+          },
+          "responseMeasured": {
+            "type": "number"
+          },
+          "resolutionMet": {
+            "type": "number",
+            "description": "Of those with a resolution target, how many were completed by it"
+          },
+          "resolutionMeasured": {
+            "type": "number"
+          },
+          "medianResolutionMinutes": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Median minutes from triage to completion"
+          }
+        },
+        "required": [
+          "priority",
+          "jobs",
+          "responseMet",
+          "responseMeasured",
+          "resolutionMet",
+          "resolutionMeasured",
+          "medianResolutionMinutes"
+        ]
+      },
+      "SlaPerformanceDto": {
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "number",
+            "example": 90
+          },
+          "from": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Closed on or after this time"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SlaPerformanceRowDto"
+            }
+          },
+          "publicHolidaysApplied": {
+            "type": "boolean",
+            "description": "False while public holidays are not applied to due times (P8-D6, #23): business-hours targets are approximate"
+          }
+        },
+        "required": [
+          "days",
+          "from",
+          "rows",
+          "publicHolidaysApplied"
+        ]
+      },
+      "MaintenanceDashboardDto": {
+        "type": "object",
+        "properties": {
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "slaRisk": {
+            "$ref": "#/components/schemas/MaintenanceRiskDto"
+          },
+          "queues": {
+            "$ref": "#/components/schemas/MaintenanceQueuesDto"
+          },
+          "performance": {
+            "$ref": "#/components/schemas/SlaPerformanceDto"
+          }
+        },
+        "required": [
+          "generatedAt",
+          "slaRisk",
+          "queues",
+          "performance"
         ]
       },
       "PortalCompanyDto": {

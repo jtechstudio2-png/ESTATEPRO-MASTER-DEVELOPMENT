@@ -86,7 +86,7 @@ export function AgreementList() {
       </FilterBar>
       <RefreshBar active={result.isFetching && !result.isPending} />
       {result.isPending ? (
-        <div aria-busy="true" aria-label={t('agreementsTitle')}>
+        <div role="status" aria-busy="true" aria-label={t('agreementsTitle')}>
           <Skeleton />
           <Skeleton />
         </div>

@@ -13,7 +13,12 @@ printf '%s' '{"identities":[{"name":"estatepro","credentials":[{"accessKey":"est
 docker run -d --name seaweedfs -p 8333:8333 -v "$RUNNER_TEMP/seaweed":/config chrislusf/seaweedfs:3.80 \
   server -s3 -s3.port=8333 -s3.config=/config/s3.json -dir=/data -master.volumeSizeLimitMB=64
 docker run -d --name clamav -p 3310:3310 clamav/clamav:1.4
-sudo apt-get update -q && sudo apt-get install -y -q poppler-utils
+# A third-party list on the runner image (packages.microsoft.com) has answered 403 at times
+# (performance runs 53 and 54), which fails `apt-get update` although the Ubuntu indexes,
+# the only ones Poppler needs, were fetched. Go on with a warning, and check Poppler is there.
+sudo apt-get update -q || echo "::warning::apt-get update reported errors; installing from the indexes it fetched"
+sudo apt-get install -y -q poppler-utils
+command -v pdfinfo >/dev/null || { echo "::error::Poppler (pdfinfo) is not installed"; exit 1; }
 
 wait_for() {
   local name="$1" tries="$2" delay="$3"; shift 3

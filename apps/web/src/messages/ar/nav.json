@@ -74,5 +74,16 @@
   "renewalsDue": "{count, plural, one {عقد واحد ينتهي خلال 90 يومًا دون قرار تجديد} other {# عقود تنتهي خلال 90 يومًا دون قرار تجديد}}",
   "receiptsToAllocate": "{count, plural, one {إيصال واحد به مبلغ للتخصيص} other {# إيصالات بها مبالغ للتخصيص}}",
   "chequesDue": "{count, plural, one {شيك واحد للإيداع خلال 3 أيام} other {# شيكات للإيداع خلال 3 أيام}}",
-  "rentDashboard": "لوحة الإيجارات"
+  "rentDashboard": "لوحة الإيجارات",
+  "maintenanceSection": "الصيانة",
+  "myJobs": "أعمالي",
+  "workOrders": "أوامر العمل",
+  "approvals": "الموافقات",
+  "planned": "المخططة",
+  "suppliers": "الموردون",
+  "maintenanceSettings": "الصيانة",
+  "createWorkOrder": "أمر عمل",
+  "workOrdersUnassigned": "{count, plural, zero {لا توجد أوامر عمل غير مسندة} one {أمر عمل واحد غير مسند} two {أمرا عمل غير مسندين} few {# أوامر عمل غير مسندة} many {# أمر عمل غير مسند} other {# أمر عمل غير مسند}}",
+  "workOrdersAwaitingApproval": "{count, plural, zero {لا توجد أوامر عمل بانتظار الموافقة} one {أمر عمل واحد بانتظار الموافقة} two {أمرا عمل بانتظار الموافقة} few {# أوامر عمل بانتظار الموافقة} many {# أمر عمل بانتظار الموافقة} other {# أمر عمل بانتظار الموافقة}}",
+  "maintenanceDashboard": "لوحة الصيانة"
 }

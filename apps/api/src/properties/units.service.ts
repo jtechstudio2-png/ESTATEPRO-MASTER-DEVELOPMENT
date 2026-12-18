@@ -10,6 +10,7 @@ import type { Tx } from '../database/database.module.js';
 import { checkPicklistCode } from '../reference/picklists.js';
 import type { CreateUnitBody, FloorAreaInput, UnitAvailabilityBody, UnitDto, UpdateUnitBody } from './dto.js';
 import { PropertiesService, isCalendarDate, nextReference, sameValue, toSquareMetres } from './properties.service.js';
+import { canOnWorkOrder, workOrderAccess } from '../maintenance/maintenance-access.js';
 import { assertPropertyAccess } from './property-access.js';
 
 registerConstraintMessages({
@@ -175,7 +176,24 @@ export class UnitsService {
     const restricted = body.availability !== 'available';
     const until = restricted ? (body.until ?? null) : null;
     if (until !== null && !isCalendarDate(until)) throw Problems.validation([{ field: 'until', code: 'invalid', message: 'This is not a valid date.' }]);
-    const next = { availability: body.availability, availabilityNote: restricted ? (body.note ?? null) : null, availabilityUntil: until };
+    // "Under maintenance" may name its work order (Phase 8 W8-S4, P8-D14): an open one on this unit that the member can see.
+    let requestId: string | null = null;
+    if (body.availability === 'under_maintenance') {
+      requestId = body.workOrderId === undefined ? current.availabilityRequestId : body.workOrderId;
+      if (body.workOrderId) {
+        const request = await tx.selectFrom('maintenanceRequests').select(['unitId', 'status']).where('id', '=', body.workOrderId).executeTakeFirst();
+        const access = request ? await workOrderAccess(tx, body.workOrderId) : null;
+        if (!request || !access || !canOnWorkOrder(ctx, 'maintenance.view', access) || request.unitId !== unitId) {
+          throw Problems.validation([{ field: 'workOrderId', code: 'not-found', message: 'Choose a work order on this unit.' }]);
+        }
+        if (request.status === 'closed' || request.status === 'cancelled') {
+          throw Problems.validation([{ field: 'workOrderId', code: 'not-open', message: 'This work order is finished.' }]);
+        }
+      }
+    } else if (body.workOrderId) {
+      throw Problems.validation([{ field: 'workOrderId', code: 'not-under-maintenance', message: 'Only a unit under maintenance names a work order.' }]);
+    }
+    const next = { availability: body.availability, availabilityNote: restricted ? (body.note ?? null) : null, availabilityUntil: until, availabilityRequestId: requestId };
     const changes = diffForAudit(current, next);
     if (changes === null) return this.get(tx, ctx, unitId);
 
@@ -185,7 +203,7 @@ export class UnitsService {
       eventType: 'unit.availability_changed',
       aggregateType: 'unit',
       aggregateId: unitId,
-      payload: { unitId, propertyId: current.propertyId, from: current.availability, to: body.availability },
+      payload: { unitId, propertyId: current.propertyId, from: current.availability, to: body.availability, workOrderId: requestId },
     });
     return this.get(tx, ctx, unitId);
   }
@@ -315,6 +333,7 @@ function toUnitDto(
     availability: row.availability,
     availabilityNote: row.availabilityNote,
     availabilityUntil: row.availabilityUntil,
+    availabilityWorkOrderId: row.availabilityRequestId,
     featureCodes,
     archivedAt: row.archivedAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),

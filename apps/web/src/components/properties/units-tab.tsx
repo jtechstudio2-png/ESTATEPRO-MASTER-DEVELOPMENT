@@ -1,11 +1,13 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
+import NextLink from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
 
 import { useAnnounce } from '@/components/announcer';
 import { useSession } from '@/components/session';
+import { hasMaintenance } from '@/components/shell/navigation';
 import { Button } from '@/components/ui/button';
 import { DataTable } from '@/components/ui/data-table';
 import { ConfirmDialog, Dialog } from '@/components/ui/dialog';
@@ -50,7 +52,9 @@ export function UnitsTab({ propertyId }: { propertyId: string }) {
   const common = useTranslations('common');
   const format = useFormat();
   const params = useListParams();
-  const { can, readOnly } = useSession();
+  const { can, grant, readOnly } = useSession();
+  const maintenance = useTranslations('maintenance');
+  const showWorkOrders = hasMaintenance(grant);
   const property = useProperty(propertyId);
   const [dialog, setDialog] = useState<UnitDialog | null>(null);
   const writable = !readOnly && property.data?.archivedAt === null;
@@ -148,7 +152,26 @@ export function UnitsTab({ propertyId }: { propertyId: string }) {
             label: (unit) => <bdi>{unit.unitLabel}</bdi>,
             secondary: (unit) => <bdi className="ep-num">{unit.reference}</bdi>,
           }}
-          status={{ header: t('availability'), cell: (unit) => (unit.archivedAt ? <StatusLabel tone="neutral">{common('archived')}</StatusLabel> : <AvailabilityLabel availability={unit.availability} />) }}
+          status={{
+            header: t('availability'),
+            cell: (unit) =>
+              unit.archivedAt ? (
+                <StatusLabel tone="neutral">{common('archived')}</StatusLabel>
+              ) : (
+                <>
+                  <AvailabilityLabel availability={unit.availability} />
+                  {/* X-U2: "Under maintenance" with its work order (P8-D14), for staff who see maintenance. */}
+                  {unit.availability === 'under_maintenance' && unit.availabilityWorkOrderId && showWorkOrders ? (
+                    <>
+                      {' '}
+                      <NextLink href={`/work-orders/${unit.availabilityWorkOrderId}`} aria-label={maintenance('workOrderForUnit', { unit: unit.unitLabel })}>
+                        {maintenance('viewWorkOrder')}
+                      </NextLink>
+                    </>
+                  ) : null}
+                </>
+              ),
+          }}
           columns={[
             { key: 'type', header: t('type'), cell: (unit) => (unit.isWholeProperty ? t('wholeProperty') : (unit.unitType?.name ?? '—')), onCard: true },
             { key: 'beds', header: t('beds'), cell: (unit) => <span className="ep-num">{unit.bedrooms ?? '—'}</span>, align: 'end', onCard: true },

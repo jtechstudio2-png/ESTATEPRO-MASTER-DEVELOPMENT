@@ -30,8 +30,8 @@ import { DueLabel, PrivacyStatusLabel } from './labels';
 type Dialog = 'verify' | 'status' | 'assign' | 'extend' | 'evidence' | 'report' | 'erase' | null;
 const METHODS = ['documents_seen', 'known_contact_details', 'email_confirmation', 'other'] as const;
 const KINDS = ['request', 'identity', 'correspondence', 'response', 'other'] as const;
-/** Erasure blockers with their own explanation (ADR-008, ADR-009); others name the records kept. */
-const BLOCKER_KEYS: Record<string, 'organisation' | 'openDeal' | 'saleRecord' | 'liveLease' | 'openBalance' | 'depositHeld' | 'managementAgreement' | 'tenancyRecord'> = {
+/** Erasure blockers with their own explanation (ADR-008, ADR-009, P8-D13); others name the records kept. */
+const BLOCKER_KEYS: Record<string, 'organisation' | 'openDeal' | 'saleRecord' | 'liveLease' | 'openBalance' | 'depositHeld' | 'managementAgreement' | 'tenancyRecord' | 'portalAccess' | 'openMaintenance'> = {
   organisation: 'organisation',
   open_deal: 'openDeal',
   sale_record: 'saleRecord',
@@ -40,6 +40,8 @@ const BLOCKER_KEYS: Record<string, 'organisation' | 'openDeal' | 'saleRecord' | 
   deposit_held: 'depositHeld',
   management_agreement: 'managementAgreement',
   tenancy_record: 'tenancyRecord',
+  portal_access: 'portalAccess',
+  open_maintenance: 'openMaintenance',
 };
 
 export function usePrivacyRequest(id: string) {

@@ -56,7 +56,8 @@
     "notes": "Notes",
     "keys": "Keys",
     "activity": "Activity",
-    "leases": "Leases"
+    "leases": "Leases",
+    "maintenance": "Maintenance"
   },
   "backToList": "Properties",
   "pinnedNotes": "Pinned notes",

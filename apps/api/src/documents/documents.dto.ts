@@ -5,8 +5,8 @@ import { IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, Matches, Max, Max
 import { RefLabelDto } from '../contacts/dto.js';
 import { trim } from '../properties/dto.js';
 
-/** Records a document can be uploaded for in L1 (W7-A1); later milestones add their own. */
-export const DOCUMENT_ENTITY_TYPES = ['lease', 'management_agreement', 'bank_account', 'inspection'] as const;
+/** Records a document can be uploaded for (W7-A1); Phase 8 M2 adds work orders and supplier contacts (insurance only). */
+export const DOCUMENT_ENTITY_TYPES = ['lease', 'management_agreement', 'bank_account', 'inspection', 'maintenance_request', 'contact'] as const;
 export const DOCUMENT_MIME_TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'text/csv'] as const;
 /** Bank files (L3, P7-D7) are plain text: CSV only as a bank statement of a bank account. */
 export const CSV_MIME = 'text/csv';

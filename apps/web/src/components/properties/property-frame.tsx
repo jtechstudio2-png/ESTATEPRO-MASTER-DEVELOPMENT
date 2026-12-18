@@ -6,6 +6,7 @@ import { type ReactNode, useId, useState } from 'react';
 
 import { useAnnounce } from '@/components/announcer';
 import { useSession } from '@/components/session';
+import { hasMaintenance } from '@/components/shell/navigation';
 import { LinkButton } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/dialog';
 import { EmptyState, ErrorNotice, Notice, Skeleton } from '@/components/ui/feedback';
@@ -36,7 +37,7 @@ export function PropertyFrame({ id, children }: { id: string; children: ReactNod
   const router = useRouter();
   const announce = useAnnounce();
   const format = useFormat();
-  const { can, readOnly } = useSession();
+  const { can, grant, readOnly } = useSession();
   const property = useProperty(id);
   const summary = usePropertySummary(id);
   const [dialog, setDialog] = useState<'archive' | 'restore' | null>(null);
@@ -76,6 +77,7 @@ export function PropertyFrame({ id, children }: { id: string; children: ReactNod
     { href: `${base}/ownership`, label: t('tabs.ownership'), current: pathname.startsWith(`${base}/ownership`) },
     ...(can('listing.view') ? [{ href: `${base}/listings`, label: t('tabs.listings'), count: counts?.listings ? counts.listings.live + counts.listings.draft : null, current: pathname.startsWith(`${base}/listings`) }] : []),
     ...(can('lease.view') ? [{ href: `${base}/leases`, label: t('tabs.leases'), current: pathname.startsWith(`${base}/leases`) }] : []),
+    ...(hasMaintenance(grant) ? [{ href: `${base}/maintenance`, label: t('tabs.maintenance'), current: pathname.startsWith(`${base}/maintenance`) }] : []),
     { href: `${base}/media`, label: t('tabs.media'), count: counts ? counts.media.photos + counts.media.plans + counts.media.links : null, current: pathname.startsWith(`${base}/media`) },
     ...(can('property_note.view') ? [{ href: `${base}/notes`, label: t('tabs.notes'), count: counts?.notes?.total ?? null, current: pathname.startsWith(`${base}/notes`) }] : []),
     ...(can('key.view') ? [{ href: `${base}/keys`, label: t('tabs.keys'), count: counts?.keys?.active ?? null, current: pathname.startsWith(`${base}/keys`) }] : []),

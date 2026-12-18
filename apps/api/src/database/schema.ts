@@ -1518,6 +1518,11 @@ export interface MaintenanceAssignments {
   companyId: string;
   endedAt: Timestamp | null;
   id: Generated<string>;
+  insuranceOverrideBy: string | null;
+  /**
+   * Why a supplier without valid insurance on file was assigned (P8-D7, W8-S6); staff text
+   */
+  insuranceOverrideReason: string | null;
   requestId: string;
   scheduledEnd: Timestamp | null;
   scheduledStart: Timestamp | null;
@@ -1542,20 +1547,64 @@ export interface MaintenanceQuotes {
   version: Generated<number>;
 }
 
+export interface MaintenanceRequestDocuments {
+  caption: string | null;
+  companyId: string;
+  createdAt: Generated<Timestamp>;
+  createdBy: string | null;
+  createdByContactId: string | null;
+  documentId: string;
+  requestId: string;
+  stage: string;
+}
+
 export interface MaintenanceRequests {
+  /**
+   * How to get in (key holder, codes); shown only to the active assignee and staff (P8-D10). Erased with the reporter (P8-D13)
+   */
   accessInstructions: string | null;
+  /**
+   * What the work cost, in currency_code; required to close (0 is an explicit nil, §7.3 step 7, P8-0)
+   */
   actualCost: Numeric | null;
+  /**
+   * The amount (tax included) the landlord is asked to approve in this round, fixed until the next round; an approval covers up to it (P8-D9, M2)
+   */
+  approvalAmount: Numeric | null;
+  approvalCurrencyCode: string | null;
+  /**
+   * Evidence of a decision recorded by staff (the landlord's written approval or rejection), a document of this work order
+   */
+  approvalDocumentId: string | null;
+  /**
+   * The landlord's reason with their decision (required to reject, P8-D9, W8-S2); erased with the landlord (ADR-009 §7)
+   */
+  approvalReason: string | null;
   approvalStatus: Generated<string>;
+  /**
+   * When the landlord's decision (approved or rejected) was recorded, with approved_by_*; cleared when a new approval round starts (P8-0)
+   */
   approvedAt: Timestamp | null;
   approvedByContactId: string | null;
   approvedByMembershipId: string | null;
+  /**
+   * Why the request was cancelled (staff text); kept in the status history note (M1)
+   */
+  cancelledReason: string | null;
   categoryCode: string;
   closedAt: Timestamp | null;
   companyId: string;
   completedAt: Timestamp | null;
+  /**
+   * What was done, recorded as the request completes (P8-D16); kept in the status history note; staff text
+   */
+  completionNote: string | null;
   costResponsibility: string | null;
   createdAt: Generated<Timestamp>;
   currencyCode: string | null;
+  /**
+   * What is wrong, as reported; no personal details beyond what the job needs (#35). Erased with the reporter (ADR-009, P8-D13)
+   */
   description: string;
   duplicateOfId: string | null;
   estimatedCost: Numeric | null;
@@ -1564,21 +1613,49 @@ export interface MaintenanceRequests {
   leaseId: string | null;
   onHoldReason: string | null;
   permissionToEnter: boolean | null;
+  /**
+   * The due date of the planned-maintenance schedule this work order was raised for; one work order per schedule and due date (W8-S5)
+   */
+  plannedDueOn: string | null;
   plannedMaintenanceId: string | null;
-  priorityCode: string;
+  priorityCode: string | null;
   propertyId: string;
   reference: string;
+  /**
+   * Why the last completion was "not fixed" (Completed → In progress, P8-D4); kept in the status history note; staff text
+   */
+  reopenReason: string | null;
   reportedAt: Generated<Timestamp>;
   reportedByContactId: string | null;
   reportedByMembershipId: string | null;
-  resolutionDueAt: Timestamp;
-  responseDueAt: Timestamp;
-  slaPolicyId: string;
+  /**
+   * When the resolution due time passed before completion (the due time); recorded once (M4, P8-D5)
+   */
+  resolutionBreachedAt: Timestamp | null;
+  resolutionDueAt: Timestamp | null;
+  /**
+   * When the response due time passed without a response (the due time); recorded once (M4, P8-D5)
+   */
+  responseBreachedAt: Timestamp | null;
+  responseDueAt: Timestamp | null;
+  slaPolicyId: string | null;
   source: string;
   status: Generated<string>;
+  /**
+   * The supplier's invoice, a document of this work order, required to complete a supplier's job (P8-D16); posted with Finance (Phase 9)
+   */
+  supplierInvoiceDocumentId: string | null;
+  /**
+   * When the occupant is available; erased with the reporter (P8-D13)
+   */
   tenantAvailability: string | null;
   tenantConfirmedAt: Timestamp | null;
   title: string;
+  /**
+   * When the request was first triaged (priority set, SLA clock started, §7.3 step 2); a later change of priority keeps this start (M1)
+   */
+  triagedAt: Timestamp | null;
+  triagedBy: string | null;
   unitId: string | null;
   updatedAt: Generated<Timestamp>;
   version: Generated<number>;
@@ -1598,6 +1675,9 @@ export interface MaintenanceStatusHistory {
 export interface MaintenanceUpdates {
   authorContactId: string | null;
   authorMembershipId: string | null;
+  /**
+   * Comment or progress note for its audience (visibility); erased when written by a contact who is erased (P8-D13)
+   */
   body: string;
   companyId: string;
   createdAt: Generated<Timestamp>;
@@ -1614,6 +1694,10 @@ export interface MaintenanceWorkLogs {
   currencyCode: string | null;
   endedAt: Timestamp | null;
   id: Generated<string>;
+  /**
+   * Labour charged for this entry, in currency_code; cost = labour_cost + materials (M3)
+   */
+  labourCost: Numeric | null;
   labourMinutes: number | null;
   materials: Generated<Json>;
   notes: string | null;
@@ -2000,13 +2084,29 @@ export interface PlannedMaintenance {
   categoryCode: string;
   companyId: string;
   createdAt: Generated<Timestamp>;
+  createdBy: string | null;
+  description: string | null;
   id: Generated<string>;
   isActive: Generated<boolean>;
   leadTimeDays: Generated<number>;
+  /**
+   * The next due date without a work order yet; the daily job raises it lead_time_days before (M4)
+   */
   nextDueOn: string;
+  /**
+   * The priority of the work orders it raises; the SLA policy in force on the day is used (P8-D5)
+   */
+  priorityCode: Generated<string>;
   propertyId: string;
+  /**
+   * P8-D12: the RFC 5545 subset FREQ=WEEKLY|MONTHLY|YEARLY;INTERVAL=n, counted from starts_on in the property's time zone (a monthly date past the month's end falls on its last day)
+   */
   recurrenceRule: string;
   slaPolicyId: string | null;
+  /**
+   * The first due date; later ones are counted from it (M4)
+   */
+  startsOn: string;
   supplierContactId: string | null;
   title: string;
   unitId: string | null;
@@ -2253,6 +2353,10 @@ export interface RentCharges {
   dueDate: string;
   id: Generated<string>;
   leaseId: string;
+  /**
+   * The work order a repair recharge bills the tenant for (W8-S3, P8-D3): a closed request the tenant pays, on this lease; fixed once set
+   */
+  maintenanceRequestId: string | null;
   /**
    * Generated: what the charge still owes now (amount + tax + adjustments - allocations); a charge is open while posted and this is not zero
    */
@@ -2641,6 +2745,10 @@ export interface Units {
   archivedAt: Timestamp | null;
   availability: Generated<string>;
   availabilityNote: string | null;
+  /**
+   * The work order a unit is "Under maintenance" for (W8-S4, P8-D14): an open request on this unit when linked; set and cleared by a person
+   */
+  availabilityRequestId: string | null;
   availabilityUntil: string | null;
   bathrooms: Numeric | null;
   bedrooms: number | null;
@@ -2894,6 +3002,7 @@ export interface DB {
   locales: Locales;
   maintenanceAssignments: MaintenanceAssignments;
   maintenanceQuotes: MaintenanceQuotes;
+  maintenanceRequestDocuments: MaintenanceRequestDocuments;
   maintenanceRequests: MaintenanceRequests;
   maintenanceStatusHistory: MaintenanceStatusHistory;
   maintenanceUpdates: MaintenanceUpdates;
