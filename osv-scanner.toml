@@ -8,15 +8,19 @@
 # ignoreUntil = 2026-12-31
 # reason = "Build-time only; no fix released yet"
 
-# minimatch ReDoS (CVSS 6.9). Development tooling only: openapi-typescript's
-# @redocly/openapi-core 1.x, which pins minimatch 5.1.9 exactly; nothing in
-# the API, worker or web runtime loads it, and it only reads our own spec
-# patterns. No newer 5.x release exists, and openapi-typescript 7.13.0 (the
-# latest) still requires @redocly/openapi-core 1.x. ESLint's copy was removed
-# in Phase 8 M7 (ESLint 10.16.0 and typescript-eslint 8.74.0 use minimatch
-# 11, pinned to 11.0.10), which also retired the GHSA-c859-jr93-m5j4 entry.
-# Re-check when openapi-typescript or Redocly move to minimatch 11.
+# minimatch ReDoS (GHSA-g3hv-75wg-m249). TEMPORARY RISK ACCEPTANCE, NOT A FIX.
+# Approved as M7-D9 (Phase 8 final approval, 18 December 2026) until
+# 31 March 2027, with no automatic extension. Remediation: issue #53.
+# Record: docs/security/DEPENDENCY-EXCEPTIONS.md.
+# Scope: this advisory only, for minimatch 5.1.9 pinned by
+# @redocly/openapi-core 1.x under openapi-typescript 7.13.0, a development
+# dependency of apps/web. No production dependency tree contains it. The
+# vulnerable call (match() in Redocly's lib/utils.js, used only for HTTP
+# header rules when fetching a spec over HTTP) is not reached: api:types runs
+# on a local generated file with no Redocly configuration. Do not process
+# external or untrusted OpenAPI specifications with it. Remove this entry as
+# soon as a compatible patched release exists.
 [[IgnoredVulns]]
 id = "GHSA-g3hv-75wg-m249"
-ignoreUntil = 2026-12-31T00:00:00Z
-reason = "Dev-only type-generation tooling (@redocly/openapi-core 1.x pins minimatch 5.1.9); no patched 5.x release; revisit by 2026-12-31"
+ignoreUntil = 2027-03-31T00:00:00Z
+reason = "Temporary acceptance (M7-D9, issue #53): dev-only minimatch 5.1.9 under @redocly/openapi-core 1.x; vulnerable path not reached; expires 2027-03-31, no automatic extension"

@@ -9,7 +9,7 @@
 | Architecture | The dashboard reads the same work orders through the work-order list's own query (M1): no copy, no summary table, no second engine. Planned maintenance still raises work orders into that one workflow (M4) |
 | Not in scope | The full SLA performance report with drill-down (Phase 11 Reporting, readiness §2.2); notifications (Phase 12) |
 | Scope changes for review | **One**, additive: a new `at_risk` value for the work-order list's `filter[queue]`, so the dashboard's SLA risk figure opens exactly the rows it counts (MD-1 rule "every figure opens its list"). No other endpoint, field or screen beyond MD-1 |
-| Result | **Ready for review.** Decisions in §9 (M7-D1 to M7-D9, each for approval), risks in §10 (M7-R1 to M7-R5) |
+| Result | **M7 approved (18 December 2026).** Decisions in §9 (M7-D1 to M7-D8 approved, M7-D9 conditionally approved), risks in §10 (M7-R1 to M7-R4 accepted, M7-R5 accepted temporarily under M7-D9) |
 
 ## 1. Deliverables
 
@@ -44,7 +44,7 @@ The lease record loads the work-order list only when the Maintenance tab opens (
 | ESLint, typescript-eslint | 10.12.0, 8.71.1 (`minimatch` 10.2.6) | **10.16.0** (27 November 2026), **8.74.0** (23 November 2026), both on `minimatch` 11 |
 | `minimatch` 11 | — | Pinned to **11.0.10** (30 November 2026) by a pnpm override; the newest 11.0.14 and 11.0.15 were published today and are not taken |
 | GHSA-c859-jr93-m5j4 exception | ESLint's `minimatch` 10.2.6 | **Removed**: no affected copy remains |
-| GHSA-g3hv-75wg-m249 exception | ESLint and Redocly | **Narrowed** to `@redocly/openapi-core` 1.x, which pins `minimatch` 5.1.9 exactly; `openapi-typescript` 7.13.0 (the latest) still requires Redocly 1.x, and there is no patched 5.x release. Development tooling only; still expires **31 December 2026**. An extension is proposed for your approval (§9 M7-D9) and is not applied |
+| GHSA-g3hv-75wg-m249 exception | ESLint and Redocly | **Narrowed** to `@redocly/openapi-core` 1.x, which pins `minimatch` 5.1.9 exactly; `openapi-typescript` 7.13.0 (the latest) still requires Redocly 1.x, and there is no patched 5.x release. Development tooling only. **Extended to 31 March 2027** under M7-D9's conditions (temporary risk acceptance, no automatic extension; issue #53; `docs/security/DEPENDENCY-EXCEPTIONS.md`) |
 
 **Why the remaining exception is safe to extend (checked in the installed code, 17 December 2026).** The advisory is a regular-expression denial of service: a crafted glob pattern makes `minimatch` slow. In `@redocly/openapi-core` 1.34.22, `minimatch` is called in one place only, `match()` in `lib/utils.js`, which `readFileFromUrl()` uses to pick HTTP headers from `resolve.http.headers[].matches` patterns when a spec is fetched over HTTP. EstatePro runs it only as `openapi-typescript ../api/openapi.json` (`api:types`, a manual development command, not run in CI or any build), on a local file it generates itself, with no Redocly configuration file, so neither the pattern nor the URL can come from outside and the call is not reached. Nothing in the API, worker or web runtime loads the package (development dependency of `apps/web` only). The worst case, if it were reached, is a slow developer command. The extension keeps the scan failing on every other advisory, and the exception is removed as soon as `openapi-typescript` or Redocly move to `minimatch` 11.
 
@@ -146,7 +146,7 @@ Screens (production build; time to data and LCP under 4,000 ms, script under 300
 
 Every earlier screen and API file stayed within budget in the same run. `bb6718f` changes development tooling only; its runs are in §11.
 
-## 9. Decisions taken in M7 (for approval, each individually)
+## 9. Decisions taken in M7 (approved; M7-D9 with conditions)
 
 | ID | Decision | Reason |
 |---|---|---|
@@ -158,7 +158,7 @@ Every earlier screen and API file stayed within budget in the same run. `bb6718f
 | M7-D6 | **Navigation**: a Home item "Maintenance dashboard"; landing pages unchanged (property managers still land on the rent dashboard, Maintenance Staff on My jobs) | No change to approved landing pages (L7, M6-D4) |
 | M7-D7 | **Freshness**: "Updated" time, a Refresh button, automatic refresh every two minutes | As the rent dashboard and My jobs |
 | M7-D8 | **Lease Maintenance tab** loads the work-order list when opened; kept although the tab itself did not shrink, because the lease record's other tabs no longer carry it | M6-R6; §1.3 |
-| M7-D9 | **P8-D18**: ESLint 10.16.0 and typescript-eslint 8.74.0 with `minimatch` pinned to 11.0.10; GHSA-c859 exception removed; **proposed: extend GHSA-g3hv-75wg-m249 for Redocly's `minimatch` 5.1.9 to 31 March 2027**, re-checked when `openapi-typescript` or Redocly move to `minimatch` 11. Not applied without your approval: without it, the dependency scan fails CI from 31 December 2026 | Readiness P8-D18 ("else a reviewed extension of the exception, for your approval") |
+| M7-D9 | **P8-D18**: ESLint 10.16.0 and typescript-eslint 8.74.0 with `minimatch` pinned to 11.0.10; GHSA-c859 exception removed; **proposed: extend GHSA-g3hv-75wg-m249 for Redocly's `minimatch` 5.1.9 to 31 March 2027**, re-checked when `openapi-typescript` or Redocly move to `minimatch` 11. **Conditionally approved** 18 December 2026: this advisory and dependency only; production must not load it; no external or untrusted specifications through it; scanning unchanged for other packages; remediation issue #53 with an owner; monthly review; removed as soon as a compatible fix exists; no automatic extension; recorded in `docs/security/DEPENDENCY-EXCEPTIONS.md` | Readiness P8-D18 ("else a reviewed extension of the exception, for your approval") |
 
 ## 10. Risks and open items
 
@@ -168,7 +168,7 @@ Every earlier screen and API file stayed within budget in the same run. `bb6718f
 | M7-R2 | SLA times for business-hours priorities count public holidays as working days until a reviewed calendar exists, so performance can read slightly better or worse than reality | Low | #23 (M1-R1, M4-R4); stated on screen |
 | M7-R3 | Closed work orders with a priority but no stored target (prioritised before M1 recorded due times) count as jobs but not in "met of measured"; closed work orders that were never triaged (no priority) are not in the panel at all | Low | By design; the panel shows jobs and "met of measured" side by side; owner: Phase 11 report to show unprioritised work |
 | M7-R4 | The lease Maintenance tab transfers 291 KB of script against 300 KB (was 289 KB, M6-R6); the lease record itself is 287 KB | Low | Watch each phase; if it grows, load the lease record's tab bodies on demand |
-| M7-R5 | One dependency-scan exception (Redocly's `minimatch` 5.1.9, development tooling only) expires 31 December 2026 | Low (fails CI, not runtime) | M7-D9 for approval before 31 December 2026 |
+| M7-R5 | One dependency-scan exception (Redocly's `minimatch` 5.1.9, development tooling only) remains; temporary acceptance until 31 March 2027 | Low (fails CI, not runtime) | Issue #53 (repository owner): monthly review, removal when a compatible fix exists; no automatic extension |
 
 M6-R6 is carried as M7-R4. M6-R2 (no dashboard or SLA reporting on screen) is closed by MD-1; the full report stays with Phase 11. M4-R1 is addressed: the panel computes past results from the stored times, not the flags.
 
@@ -183,7 +183,10 @@ M6-R6 is carried as M7-R4. M6-R2 (no dashboard or SLA reporting on screen) is cl
 
 | Item | Decision | Date |
 |---|---|---|
-| M7 | Pending | |
-| M7-D1 to M7-D9 | Pending, each individually | |
-| M7-R1 to M7-R5 | Pending | |
+| M7 | **Approved** | 18 December 2026 |
+| M7-D1 to M7-D8 | **Approved**, each individually | 18 December 2026 |
+| M7-D9 | **Conditionally approved** under the security conditions recorded in §9 and `docs/security/DEPENDENCY-EXCEPTIONS.md` | 18 December 2026 |
+| M7-R1 to M7-R4 | **Accepted**, each individually | 18 December 2026 |
+| M7-R5 | **Accepted temporarily** under M7-D9 (until 31 March 2027; issue #53) | 18 December 2026 |
+| Exception extension (GHSA-g3hv-75wg-m249) to 31 March 2027 | **Approved** with conditions; applied in `osv-scanner.toml` | 18 December 2026 |
 | Scope change: `at_risk` list queue | **Approved** | 17 December 2026 |
