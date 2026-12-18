@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Date | 17 December 2026; approvals recorded 18 December 2026 |
-| Branch | `phase-8/readiness`, not merged. To be merged into `main` through one reviewed pull request (readiness §11); the pull request's head is the final commit |
+| Branch | `phase-8/readiness`, **merged into `main`** through PR #54: merge commit `06fb486bf82d2a20f1e6e2289f888e4b2abba3e2` (18 December 2026), from head `08b658a`; `main` green after the merge (CI run 308, all six jobs) |
 | Scope | The approved Phase 8 roadmap (readiness report §11): P8-0, P8-W, M1 to M7. Specification MNT-01 to MNT-08, LET-10 and LET-11 (repairs and approvals), the maintenance dashboard and My jobs; readiness decisions P8-D1 to P8-D18 |
 | Architecture | One work-order model: Planned maintenance → work orders → the one maintenance workflow, used by staff, technicians, tenants and landlords through the same `maintenance_requests` rows and endpoints, under the same database rules. No parallel maintenance engine |
 | Result | **All Phase 8 milestones delivered and approved; Phase 8 close-out approved (18 December 2026).** Phase 8 is complete as a development phase. EstatePro is **not production-ready**: the launch blockers in §8 and the independent security, operational and legal reviews in §6 to §8 remain |
@@ -63,6 +63,7 @@ Built, tested and approved in Phase 8, for local development use (see §8 before
 | Readiness gate G10, R9, P8-D18 (`minimatch` exceptions) | ESLint moved to `minimatch` 11 and its exception (GHSA-c859-jr93-m5j4) removed. One exception remains as a temporary acceptance (§6), not a fix |
 | Phase 7 L5-R3 and Phase 7 readiness R6, R7 (no repair requests or approvals in the portals) | Repairs and approvals resolved (M5, M6). Landlord statements remain deferred to Phase 9 (§3) |
 | Earlier milestone risks assigned within Phase 8 | P80-R1 (M5: portal endpoints accept only each action's fields), P80-R3 (M3: caption erasure with photo links), M3-R5 (reviewed in M5), M4-R1 (M7: the SLA panel uses stored times), M5-R3 (reviewed in M6), M6-R2 (M7: MD-1). M1-R4 was reviewed in M6 with no change asked for. M6-R6 is monitored and carried as M7-R4 |
+| Defect found after approval (CI run 301, 17 December 2026) | The Arabic maintenance sweep failed once with axe `aria-prohibited-attr`: loading placeholders were plain `div`s with `aria-busy` and `aria-label`, which a `div` without a role may not carry (WCAG 4.1.2). Intermittent because it only shows when axe runs before data loads. Fixed in `08b658a` by giving all 31 such placeholders in the app `role="status"`; reproduced with axe (violation before, none after); CI runs 306 and 307 on `08b658a` and 308 on `main` green |
 | Defects found and fixed in milestone reviews | **62**, each listed with its fix in the "Review" section (§3) of its report: P8-0 (6), M1 (5), M2 (5), M3 (7), M4 (9), M5 (10), M6 (12), M7 (8). Includes CI-found defects (phone-width overflow, Arabic accessible names) and two dependency advisories fixed by upgrade (vite 8.3.8 in M6; ESLint in M7) |
 
 ## 5. Accepted risks (not security, legal or launch items)
@@ -136,7 +137,7 @@ Migrations 0042 to 0047; SQL suites 25 to 30; API end-to-end tests for every Pha
 | CI green | CI run 300 on `bb6718f` (final application code): success, all six jobs — https://github.com/jtechstudio2-png/ESTATEPRO-MASTER-DEVELOPMENT/actions/runs/50136341918. Later commits change documentation and the scan exception only; the pull request re-runs every check on its head |
 | Performance green | Performance run 65 on `bb6718f`: success, 24 of 24 API tests, every screen within budget — https://github.com/jtechstudio2-png/ESTATEPRO-MASTER-DEVELOPMENT/actions/runs/50136339167 |
 | Open High issues introduced by Phase 8 | None |
-| Pull request | One reviewed pull request `phase-8/readiness` → `main`, authorised 18 December 2026; merge only after the repository review process |
+| Pull request | [#54](https://github.com/jtechstudio2-png/ESTATEPRO-MASTER-DEVELOPMENT/pull/54): 12 of 12 checks green on `08b658a`; ruleset conditions met (pull request, six required checks on an up-to-date head, 0 required approvals). CodeRabbit, requested by the owner, skipped the review (159 files over its 100-file limit); it is not a required check. **Merged 18 December 2026** as `06fb486`; `main` green after the merge (CI run 308) — https://github.com/jtechstudio2-png/ESTATEPRO-MASTER-DEVELOPMENT/actions/runs/50300688194 |
 
 ## Approval
 
@@ -146,5 +147,6 @@ Migrations 0042 to 0047; SQL suites 25 to 30; API end-to-end tests for every Pha
 | Exception GHSA-g3hv-75wg-m249 to 31 March 2027 | **Approved with conditions**: temporary risk acceptance, issue #53, monthly review, no automatic extension | 18 December 2026 |
 | Phase 8 close-out | **Approved** | 18 December 2026 |
 | Closing #10 | **Approved**; closed | 18 December 2026 |
-| One reviewed pull request `phase-8/readiness` → `main` | **Authorised**; not to be merged until the repository review process is satisfied | 18 December 2026 |
-| Phase 9 | Not started. After the merge and green CI on `main`: the Phase 9 Finance readiness assessment and report, with every decision and risk for approval before implementation | 18 December 2026 |
+| One reviewed pull request `phase-8/readiness` → `main` | **Authorised**; opened as #54 | 18 December 2026 |
+| Merge of PR #54 into `main` | **Approved and merged** (`06fb486`); `main` green after the merge (CI run 308, all six jobs) | 18 December 2026 |
+| Phase 9 | Readiness assessment started after the merge and green `main`; no implementation until the Phase 9 readiness report and its decisions are approved | 18 December 2026 |
