@@ -5,7 +5,7 @@
 | Date | 18 December 2026 |
 | Branch | `phase-9/readiness`, from `main` at `06fb486` (PR #54, Phase 8) |
 | Scope | Readiness for Phase 9: operational finance for property businesses — party ledgers and client money, landlord statements and payouts, fees and tax, supplier invoices and payments, agent commissions, bank import and reconciliation, period close and export (specification FIN-01 to FIN-08, workflows §7.1 step 12, §7.2 step 8, §7.4; Phase 2 design §6.10 and §9; Phase 3 designs 02, 03 C and E, 06 §8) |
-| **Recommendation** | **GO for Phase 9 design work once the decisions in §10 (P9-D1 to P9-D20) are approved; GO for implementation only after gate G5 (an accountant's review of the posting rules and client-money design) is met.** Phase 9 starts with P9-0 (database controls for money that is not yet protected) and P9-W (wireframes). No finance feature is built before P9-0 is approved |
+| **Recommendation** | Architecture direction approved in principle by the product owner (19 December 2026). **P9-0 and P9-W may start once P9-D1 to P9-D20 have been formally reviewed. F1 to F9 stay blocked until their gates are met; F1 needs gate G5, an independent accountant's review against `ACCOUNTANT-REVIEW-SCOPE.md`.** No finance posting feature is built before then |
 | Code | None. This report changes no code; Phase 9 implementation has not started |
 | Production readiness | Unchanged: EstatePro is not production-ready. Phase 9 adds client money, which raises the stakes of the open launch blockers (§9) |
 
@@ -32,7 +32,7 @@
 | G2 | Phase 8 approved as complete | ✅ Met | Phase 8 close-out approved 18 December 2026 |
 | G3 | Phase 4 hard prerequisites for finance: money integrity #1, #2, #3 and IS-3 (statement lines frozen), database tests IS-11 | ✅ Met | P7-0 (approved 22 November 2026); #13 freeze and superseding statements in migration 0035; SQL suites 17 and 18 |
 | G4 | Reference data for tax codes, holidays and exchange rates (#23, audit MD-7) | ❌ Not met | `tax_codes`, `tax_code_components` and `fx_rates` exist with no reviewed values. Phase 9 can proceed under P9-D13 (company-entered rates shown as not reviewed); no live company before #23 is resolved for its market |
-| G5 | Accountant review of the Phase 9 design (specification risk register: "accountant reviewer in the design of Phase 9"; Phase 4 plan: "external accounting review before the first live company") | ❌ Not met | No reviewer named. **Required before F1 (posting engine) is built** (P9-D18) |
+| G5 | Independent accountant review of the Phase 9 design (specification risk register: "accountant reviewer in the design of Phase 9"; Phase 4 plan: "external accounting review before the first live company") | ❌ Not met | Reviewer not yet selected; scope and acceptance criteria in `ACCOUNTANT-REVIEW-SCOPE.md` for a fixed-fee engagement. **Required before F1** (P9-D18). The product owner and AI systems are excluded as reviewer |
 | G6 | Field encryption for bank details | ⚠ Partly | Application field encryption exists (ADR-007, stages E1 to E4; `bank_accounts` and `contact_payment_accounts` store numbers encrypted with `last4`). #17 stays open for production key management; payouts must not use real bank details before it closes |
 | G7 | Operational data Phase 9 posts from | ✅ Met | Rent charges, payments and allocations, adjustments, deposits (Phase 7); maintenance actual cost and cost responsibility, tenant recharges (Phase 8); deals and `sales_transactions` with agency fee (Phase 6); domain events `deal.won`, `deposit.received`, `deposit.returned`, `maintenance.closed` |
 | G8 | Dependency-scan exception | ⚠ Due | GHSA-g3hv-75wg-m249 (#53) expires 31 March 2027, during Phase 9; no automatic extension |
@@ -209,48 +209,268 @@ Bank lines to match, receipts to allocate, statements to issue, payouts awaiting
 
 ## 9. Open risks and dependencies
 
-| # | Risk | Rating | Mitigation |
-|---|---|---|---|
-| R1 | Finance correctness: a wrong posting rule misstates landlord money | High | Balanced postings enforced in the database; property-based tests; reconciliation before lock; accountant review (G5) |
-| R2 | No accountant has reviewed the design yet | High | Gate G5 before F1; findings fed into P9-D1 to P9-D11 |
-| R3 | Tax rates, invoice formats and numbering rules not reviewed (#23) | High (launch) | Not reviewed labels; no live company before review |
-| R4 | Client-money law differs by market (for example UK client money protection, deposit schemes); not reviewed | High (launch) | Conservative defaults (P9-D3); legal review with #23 and #20 |
-| R5 | Real bank details before production key management (#17) | High (launch) | Test data only until #17; reveal audited |
-| R6 | Bank statement formats vary by bank and country | Medium | CSV with a mapping per account and OFX; unknown formats refused with a reason |
-| R7 | Statement runs and reconciliation slow at scale | Medium | Budgets in §11; set-based queries as the L7 arrears run |
-| R8 | Rounding differences between EstatePro and the landlord's or agency's accounts | Medium | One rounding rule, per line, snapshotted (P9-D13) |
-| R9 | Manual journals misused to move client money | Medium | Second-person approval, reason, audit, never into a locked period (P9-D14) |
-| R10 | Payouts are executed outside EstatePro, so paid status depends on reconciliation | Medium | Sent → paid only on a matched bank line or a recorded bank reference; unmatched payouts on the dashboard |
-| R11 | Opening balances for companies already trading are wrong at go-live | Medium | One dated opening posting per party, reconciled to the bank before the first lock (P9-D19) |
-| R12 | Dependency-scan exception #53 expires 31 March 2027 | Low | Monthly review in #53; no automatic extension |
-| R13 | Launch blockers #6, #19, #20, #21, #24 to #28 unchanged | High (launch) | Unchanged by Phase 9; finance stays local |
+Owners are roles, not named people. "Product owner" is the person who approves EstatePro phases; "Engineering" is the development work in this repository; "Accountant reviewer" is the independent professional of gate G5 (not yet engaged); "Legal or tax adviser" is a professional per market, engaged by the product owner.
 
-**Dependencies on Phases 1 to 8:** ADR-003 money rules and ADR-009 retention (Phases 4 and 7); the identity, roles and row-level security model (Phase 5); deals, offers and `sales_transactions` (Phase 6); leases, agreements with fee terms, charges, payments, allocations, deposits and portal contact-keyed policies (Phase 7); maintenance actual cost, cost responsibility, supplier invoice documents, landlord approvals (Phase 8). No earlier phase's behaviour needs to change; Phase 9 adds postings beside it.
+| # | Risk | Severity | Mitigation | Owner | Target milestone | Launch implications |
+|---|---|---|---|---|---|---|
+| R1 | Finance correctness: a wrong posting rule or account mapping misstates landlord, tenant or agency money | High | Balanced postings enforced in the database (P9-D1); one posting per source event (P9-D2); property-based tests of the invariants; three-way reconciliation before every period lock (P9-D3); accountant review of every posting rule (G5) | Engineering (controls and tests); accountant reviewer (rules) | P9-0 controls; P9-A review; F1 to F7 tests | **Blocker** until the accountant's acceptance criteria are met and reconciliation tests pass at scale |
+| R2 | No independent accountant has reviewed the design | High | Review scope and acceptance criteria prepared (`ACCOUNTANT-REVIEW-SCOPE.md`); F1 to F9 blocked until G5 | Product owner (engagement) | P9-A, before F1 | **Blocker**: no posting feature without the review |
+| R3 | Tax rates, invoice wording and numbering rules not reviewed per market (#23) | High | Company-entered rates shown as not reviewed (P9-D13); fee invoices not used live until reviewed (P9-D9) | Product owner with a tax adviser per market | Before the first live company in each market | **Blocker per market** |
+| R4 | Client-money rules differ by market (segregation, reconciliation frequency, interest, deposit protection) and are not reviewed | High | Conservative defaults (P9-D3: segregation, no client ledger overdrawn, monthly three-way reconciliation); stated on screen as not legally reviewed | Product owner with legal counsel per market | Before the first live company in each market | **Blocker per market**; no compliance claim may be made until reviewed |
+| R5 | Real bank details handled before production key management (#17) | High | Bank and wallet numbers already encrypted per company (ADR-007); test data only until #17 closes; reveals and payment files audited (P9-D17) | Product owner and engineering (#17) | Before any real bank detail; Phase 16 at the latest | **Blocker** |
+| R6 | Bank statement formats vary by bank and country | Medium | CSV with a saved column mapping per bank account, and OFX; unknown or malformed files refused with a reason; nothing auto-confirmed (P9-D10) | Engineering | F6 | Not a blocker; each new bank format is validated during company onboarding |
+| R7 | Statement runs, reconciliation and close slow at scale | Medium | Budgets in §11; set-based queries (as the L7 arrears run); measured in the performance suite | Engineering | F9; load test #27 | Launch needs #27 (load testing) |
+| R8 | Rounding differences against the landlord's or agency's own accounts | Medium | One rounding rule per line, snapshotted with rate and amount (P9-D13); reviewed by the accountant | Engineering; accountant reviewer | P9-A, F2 | Not a blocker once the rule is accepted in G5 |
+| R9 | Manual journals used to move client money improperly | Medium | Second-person approval, reason, audit, restricted accounts, never into a locked period (P9-D14) | Engineering (controls); company owner (operation) | F7 | Not a blocker; operational procedure for customers |
+| R10 | Payouts are executed outside EstatePro, so "paid" depends on evidence | Medium | Paid only with a bank reference and, at month end, a matched bank line; unmatched payouts shown on the dashboard (P9-D6, P9-D10) | Engineering | F3, F6 | Customers need a documented payout procedure |
+| R11 | Opening balances for companies already trading are wrong at go-live | Medium | One dated opening posting per party and bank account, reconciled to the bank before the first lock (P9-D19) | Company's accountant (data); engineering (tooling) | F1 | Onboarding procedure per company; first lock only after reconciliation |
+| R12 | Dependency-scan exception #53 expires 31 March 2027 | Low | Monthly review in #53; no automatic extension (M7-D9) | Repository owner | Monthly until 31 March 2027 | None for runtime (development tooling); CI fails if not resolved |
+| R13 | Launch blockers #6, #19, #20, #21, #24 to #28 unchanged | High | Finance stays local; no external user | Product owner | Phases 14 to 16 | **Blocker** |
+
+**Dependencies on Phases 1 to 8:** ADR-003 money rules and ADR-009 retention (Phases 4 and 7); identity, roles and row-level security (Phase 5); deals, offers and `sales_transactions` (Phase 6); leases, agreements with fee and payout terms, charges, payments, allocations, deposits and portal contact-keyed policies (Phase 7); maintenance actual cost, cost responsibility, supplier invoice documents and landlord approvals (Phase 8). No earlier behaviour changes; Phase 9 adds postings beside it.
 
 ## 10. Required decisions (P9-D1 to P9-D20)
 
-| ID | Decision | Recommendation |
-|---|---|---|
-| P9-D1 | **Ledger model** | Operational double-entry journal: a posting header with balanced lines (`ledger_entries` as lines) over the fixed operational accounts of §4; a deferred database constraint rejects unbalanced postings. Not a general ledger; the company's accounting system stays the general ledger (FIN-07) |
-| P9-D2 | **Where postings come from** | Server-side posting rules, one per operational event (allocation, charge, adjustment, deposit received and returned, maintenance close, supplier invoice approved and paid, payout paid, commission approved and paid), in the same transaction; a unique source key makes each event post once |
-| P9-D3 | **Client money** | Segregated client and deposit accounts; no landlord ledger below zero through a payout or fee; monthly three-way reconciliation required before a period locks |
-| P9-D4 | **When fees are charged** | As each agreement's recorded `fee_basis` says: percent of rent collected on allocation, percent of rent due on the charge, fixed per period once per statement period, one-off once; letting fees on lease activation; sales fees on completion; each with its tax code (`fee_tax_code_id`) snapshotted. Fees are taken only from money received (P9-D3) |
-| P9-D5 | **Statements** | Per landlord, currency and calendar month by default (agreement may choose quarterly); generated from posted lines; issued statements frozen; corrections by superseding statement (#13) or next-period adjustment; PDF from a template; issued statements in the landlord portal |
-| P9-D6 | **Payouts** | On the agreement's recorded `payout_frequency` and `payout_day`, to its `payout_account_id`; amount = available cleared balance less the agreement's `float_amount` held for repairs; ≤ cleared funds in the same currency; requester ≠ approver; recorded and exported as a payment file (CSV); EstatePro does not send money |
-| P9-D7 | **Supplier invoices** | Entered from a closed work order or directly; approver ≠ creator; landlord-chargeable above the limit only with the landlord's recorded approval; paid by payout |
-| P9-D8 | **Commissions** | Created on deal won from the agent's plan in force, with snapshot and split; approver ≠ agent and ≠ creator; payable once the agency fee is received; clawback by negative adjustment; paid outside EstatePro and recorded |
-| P9-D9 | **Fee invoices** | Invoices for sales and letting fees to sellers and landlords, with gapless per-company numbering and tax lines; legal wording per market reviewed with #23 before live use |
-| P9-D10 | **Bank import and matching** | CSV (column mapping saved per bank account) and OFX; import batch record; suggestions by amount, date window and reference; every match confirmed by a person; L3 receipt import unchanged |
-| P9-D11 | **Periods** | Monthly; lock only when the checklist passes; no reopening; all money tables check locked periods (closing gap 3) |
-| P9-D12 | **Multi-currency** | Single-currency postings, ledgers, statements and payouts; no conversion in postings; `fx_rates` for reporting only |
-| P9-D13 | **Tax and rounding** | Company-configured dated tax codes, shown as not reviewed until #23; tax computed per line, rounded half away from zero to the currency's minor unit, rate and amount snapshotted |
-| P9-D14 | **Manual journals and reversals** | Manual journal only with `finance.post`, a reason and approval by a second person; reversals with `finance.reverse` and a reason, linked to the original, only in an open period |
-| P9-D15 | **Export** | CSV journal export per period (balanced lines, accounts, parties, tax, source reference); connectors later |
-| P9-D16 | **Finance dashboard** | Design 06 §8 as written, every figure opening its list; Accountant all offices, Office Administrator read |
-| P9-D17 | **Data protection and retention** | Financial records kept; personal details erased on request (ADR-009 extended to finance); bank details encrypted, masked, reveals audited; real bank details only after #17 |
-| P9-D18 | **Accountant review** | An accountant reviews P9-D1 to P9-D11 and the posting rules before F1; you name the reviewer; findings come back for approval |
-| P9-D19 | **Opening balances** | One dated opening posting per party and bank account, entered once before the first period, reconciled to the bank before the first lock |
-| P9-D20 | **Dependency exception during Phase 9** | Review #53 monthly as approved; if no fix by March 2027, the scan fails and a new decision is needed (no automatic extension) |
+### 10.1 Coverage of the critical requirements (product owner, 19 December 2026)
+
+| # | Requirement | Decisions | Enforced first in |
+|---|---|---|---|
+| 1 | Balanced operational journal | P9-D1 | P9-0 |
+| 2 | Immutable posted transactions | P9-D2 | P9-0 |
+| 3 | Reversal and correction procedures | P9-D14 | P9-0 (rules), F7 (screens) |
+| 4 | Full period-lock enforcement | P9-D11 | P9-0 |
+| 5 | Payout limits on verified available funds | P9-D6, P9-D3 | P9-0 |
+| 6 | Supplier invoice approval separation | P9-D7 | P9-0 |
+| 7 | Statement-line integrity | P9-D5 | P9-0 |
+| 8 | Multi-currency controls | P9-D12 | P9-0 |
+| 9 | Bank reconciliation safeguards | P9-D10 | P9-0 (rules), F6 |
+| 10 | Tenant and landlord financial isolation | P9-D16 | P9-0 |
+| 11 | Financial audit trails | P9-D20 | P9-0 |
+| 12 | Production encryption-key requirements | P9-D17 | Before real bank details (#17) |
+
+### 10.2 Decisions
+
+Each decision is for approval individually. "Accountant review" means the item is in the G5 scope and may change before F1.
+
+#### P9-D1 Balanced operational journal
+| | |
+|---|---|
+| Recommendation | A posting header (company, posting date, currency, source, status, reversal link) with balanced lines; the existing `ledger_entries` become the lines, each with an account from the fixed operational chart of §4. A deferred database constraint rejects any posting whose debits and credits differ or whose lines are in another currency. Not a general ledger: the company's accounting system stays its general ledger (P9-D15) |
+| Business purpose | Prove that client money held equals what is owed to clients, and give the accounting system balanced journals |
+| Financial implications | Every movement has two sides; agency income separated from client money; balances derived, never stored |
+| Database implications | New posting table; `posting_id` and `account` on `ledger_entries` (no rows exist yet, so no migration of data); deferred constraint trigger; row-level security and company-leading indexes |
+| Security implications | Lines written only by server posting functions; the runtime role cannot update or delete them (existing trigger) |
+| Alternatives | Keep single-sided party ledgers (simpler; cannot reconcile or export balanced journals). A full general ledger with a configurable chart (out of scope; duplicates the accounting system) |
+| Main risks | Wrong account mapping (R1), mitigated by G5 and invariant tests |
+
+#### P9-D2 Posting sources and immutability
+| | |
+|---|---|
+| Recommendation | Postings are written only by named server-side posting rules, one per operational event (allocation, charge, adjustment, deposit received or returned, maintenance close, supplier invoice approved or paid, payout paid, commission approved or paid), in the same transaction as the event. A unique key (company, source type, source id, rule) makes each event post once. Posted postings and lines never change |
+| Business purpose | One source of truth: finance reflects exactly what operations recorded, without re-keying |
+| Financial implications | Ledgers always agree with charges, receipts and costs; corrections are visible reversals |
+| Database implications | Source columns and unique index; existing append-only and freeze triggers; a completeness check (every allocation, close and payout has its posting) in SQL tests and the close checklist |
+| Security implications | No endpoint writes arbitrary lines; manual entries only through P9-D14 |
+| Alternatives | Nightly batch posting (window where ledgers disagree with operations). Accountant posts by hand (error-prone, no link to source) |
+| Main risks | An event type without a rule leaves money unposted; mitigated by the completeness check |
+
+#### P9-D3 Client money protection
+| | |
+|---|---|
+| Recommendation | Client and deposit money only in `client_money` and `deposit_holding` accounts; no payout or fee may take a landlord's client ledger below zero (per landlord and currency); an expense that exceeds the landlord's funds needs an explicit agency advance (operating money to the landlord ledger, recoverable) approved by a second person; monthly three-way reconciliation (bank statement = cash book = sum of client ledgers, per client account and currency) required before a period locks |
+| Business purpose | Never use one client's money for another or for the agency |
+| Financial implications | Shortfalls appear immediately; the agency funds them openly; landlord balances stay explainable |
+| Database implications | Balance check in the posting function with a per-ledger lock against concurrent postings; account-purpose checks on bank lines; reconciliation record per account and period |
+| Security implications | A defect or a misuse cannot overdraw a client ledger |
+| Alternatives | Allow landlord debit balances with a warning (common practice in some markets; to be confirmed by the accountant and per-market law) |
+| Main risks | Legitimate repairs blocked when funds are short (handled by the advance path); per-market law (R4) |
+
+#### P9-D4 Fees
+| | |
+|---|---|
+| Recommendation | Each agreement's recorded `fee_basis` decides when the fee arises: percent of rent collected on allocation; percent of rent due on the charge; fixed per period once per statement period; one-off once. Letting fees on lease activation; sales fees on completion. Tax code and rate snapshotted. A fee is deducted only from money held; otherwise it is recorded as owed by the landlord and taken when funds arrive |
+| Business purpose | Charge agency fees exactly as each agreement says |
+| Financial implications | Agency income recognised per basis; no fee taken from money not received (P9-D3) |
+| Database implications | Fee postings with tax lines; fee owed account; reference to the agreement version in force |
+| Security implications | Active agreement fee terms already limited by L1 rules; fee postings only by rule |
+| Alternatives | Cash basis only (simpler; ignores agreements that bill on rent due) |
+| Main risks | Basis interpreted differently from the agreement; accountant review |
+
+#### P9-D5 Landlord statements and statement-line integrity
+| | |
+|---|---|
+| Recommendation | One statement per landlord, currency and period (monthly by default; quarterly where the agreement's `payout_frequency` is quarterly), generated from posted lines. Database rules: a ledger line appears on at most one live statement; a statement's totals equal the sum of its lines when issued; a statement's opening equals the previous issued closing for that landlord and currency; issued statements and lines frozen (exists); corrections by a superseding statement in an open period (exists, #13) or an adjustment in the next period. PDF from a template; issued statements in the landlord portal |
+| Business purpose | Statements landlords can trust and reconcile month to month |
+| Financial implications | No income or fee reported twice or omitted; continuity between periods |
+| Database implications | Partial unique index over live statement lines; issue-time total and continuity checks in the statement guard |
+| Security implications | Landlords see only their own issued statements (P9-D16) |
+| Alternatives | Statements as reports computed on demand (cannot freeze what was sent) |
+| Main risks | Late corrections after issue; handled by supersede or next-period adjustment |
+
+#### P9-D6 Payouts on verified available funds
+| | |
+|---|---|
+| Recommendation | Available funds = landlord client ledger balance from **cleared** receipts only (pending cheques excluded), less the agreement's `float_amount`, less approved unpaid landlord-chargeable supplier invoices, less payouts already requested. A payout must not exceed this, must match the ledger, payee account and bank account currency, follows the agreement's `payout_frequency` and `payout_day` to its `payout_account_id`, and needs an approver other than the requester (exists). Checked in the database at request, approval and payment. Paid only with a bank reference; matched to a bank line at reconciliation. EstatePro records payouts and exports a payment file; it does not send money |
+| Business purpose | Pay landlords only money that is actually there |
+| Financial implications | No overpayment; float kept for repairs; payouts explainable on the statement |
+| Database implications | Available-funds function used in the payout guard, with a per-ledger lock; currency checks |
+| Security implications | Separation of duties; payment file generation audited (P9-D17) |
+| Alternatives | Approver override above available funds (rejected: defeats the control) |
+| Main risks | Concurrent payouts (lock); paid status without evidence (R10) |
+
+#### P9-D7 Supplier invoice approval separation
+| | |
+|---|---|
+| Recommendation | Invoices entered from a closed work order (its invoice document and actual cost) or directly. Database rules: approver ≠ the person who entered it; an invoice chargeable to a landlord above the agreement's limit needs the landlord's approval recorded in Phase 8; an invoice above the approved quote needs a new approval; duplicates refused (exists). Paid by payout |
+| Business purpose | No one can both enter and approve a supplier bill |
+| Financial implications | Supplier costs charged to the right party, within approvals |
+| Database implications | `created_by` check against `approved_by`; link to the maintenance approval; amount check against the approved quote |
+| Security implications | Separation of duties enforced below the API |
+| Alternatives | Single-person approval under a threshold (possible later per company; not recommended now) |
+| Main risks | Very small agencies with one finance user need the owner as second approver |
+
+#### P9-D8 Agent commissions
+| | |
+|---|---|
+| Recommendation | Created when a deal is won (sale on completion, letting on lease activation) from the agent's plan in force, with the calculation snapshot and split (exists). Approver ≠ the agent (exists) and ≠ the creator; tiers validated against a schema; the amount must equal the snapshot's calculation. Payable once the related agency fee has been received; clawback by negative adjustment (exists). Paid outside EstatePro (payroll) and recorded |
+| Business purpose | Correct, approved commissions tied to money actually earned |
+| Financial implications | Commission payable recognised only on received fees; clawbacks traceable |
+| Database implications | Creator column and check; tier schema validation; payable requires the fee receipt posting |
+| Security implications | Agents see only their own commissions |
+| Alternatives | Payable on completion regardless of fee receipt (risk of paying before the agency is paid) |
+| Main risks | Plan or split disputes; the snapshot is the evidence |
+
+#### P9-D9 Fee invoices
+| | |
+|---|---|
+| Recommendation | Fee invoices to sellers and landlords for sales and letting fees, with lines and tax, gapless numbering per company and series allocated at issue inside the transaction, immutable once issued, corrected by credit note. Legal wording per market reviewed (#23) before live use |
+| Business purpose | §7.1 step 12: commission invoiced to the seller |
+| Financial implications | Agency receivables tracked to payment |
+| Database implications | New invoice, line and numbering tables; number allocated under a row lock (database sequences leave gaps) |
+| Security implications | Issued invoices frozen; credit notes need the same permission and a reason |
+| Alternatives | Issue fee invoices in the company's accounting system and record only the receivable in EstatePro (less scope; a viable choice if the accountant prefers it) |
+| Main risks | Legal format per market (R3) |
+
+#### P9-D10 Bank reconciliation safeguards
+| | |
+|---|---|
+| Recommendation | CSV (column mapping saved per bank account) and OFX imports into `bank_statement_lines` through an import batch stored as a scanned document. Safeguards: the file's account and currency must match the bank account; duplicates refused (fingerprint, exists); statement opening must equal the previous closing, so gaps and overlaps are refused; suggestions never auto-confirm; every match confirmed by a person and audited; split matches must sum exactly; unmatching only in an open period with a reason. The Phase 7 receipt import stays as it is |
+| Business purpose | Bank and books agree, and nobody can hide a difference |
+| Financial implications | Month-end reconciliation becomes evidence for the period lock |
+| Database implications | Import batch table; balance continuity check; match records with amounts; period check on matching |
+| Security implications | Bank files scanned before parsing; parsing limits against oversized or hostile files |
+| Alternatives | Auto-confirm high-confidence matches (faster; rejected until the accountant agrees a threshold) |
+| Main risks | Format variety (R6) |
+
+#### P9-D11 Full period-lock enforcement
+| | |
+|---|---|
+| Recommendation | Monthly periods. Every money table checks locked periods: today allocations, adjustments, rent charges, finance transactions and ledger lines do; P9-0 adds payments, deposits, supplier invoices, payouts, commissions, statements, fee invoices and bank matches. A period locks only when its checklist passes (each client account reconciled, statements issued, no draft postings, unmatched lines explained); no reopening; corrections are reversals in an open period |
+| Business purpose | Closed months stay closed (FIN-08) |
+| Financial implications | Statements and exports stable after close |
+| Database implications | Period triggers on the remaining tables with the date that places each row in a period; checklist query |
+| Security implications | `period.lock` only; lock audited; no unlock path exists |
+| Alternatives | Owner may reopen with a reason (common in accounting software; conflicts with FIN-08) |
+| Main risks | Late corrections land in the next period; shown on the next statement |
+
+#### P9-D12 Multi-currency controls
+| | |
+|---|---|
+| Recommendation | Every posting, ledger, statement, invoice and payout is in one currency (database checks: lines = posting currency; bank lines = bank account currency; payout = ledger = payee account currency). No conversion in postings and no transfers between currencies in Phase 9. `fx_rates` only for reporting totals (Phase 11) |
+| Business purpose | Never mix currencies silently (ADR-003) |
+| Financial implications | Landlords with two currencies get two statements; no FX gains or losses arise in EstatePro |
+| Database implications | Currency checks in posting, payout and bank-match guards |
+| Security implications | Prevents value moving between currencies through a defect |
+| Alternatives | Conversion postings at a recorded rate (needs FX policy and review; later) |
+| Main risks | Rent agreed in one currency and paid in another must be handled outside EstatePro until a later phase |
+
+#### P9-D13 Tax configuration and rounding
+| | |
+|---|---|
+| Recommendation | Company-configured tax codes with dated components (exists), shown as not reviewed until #23. Fees tax-exclusive; tax computed per line, rounded half away from zero to the currency's minor unit; rate, components and amount snapshotted on the posting; tax payable account per code |
+| Business purpose | FIN-06: tax on fees by configurable rate |
+| Financial implications | Tax payable traceable to each fee |
+| Database implications | Snapshot columns; tax payable account lines |
+| Security implications | Tax settings changed only with settings permission; changes audited and dated |
+| Alternatives | Tax-inclusive fees per company (later option); rounding on the invoice total (differs per market) |
+| Main risks | Rates and rules unreviewed (R3); rounding accepted in G5 (R8) |
+
+#### P9-D14 Reversals, corrections and manual journals
+| | |
+|---|---|
+| Recommendation | A reversal is a mirror posting linked to its original, dated in an open period, with `finance.reverse` and a reason; the original is marked reversed and both stay visible. A correction is a reversal plus a new posting. Manual journals need `finance.post`, a reason, an allowed account pair, and approval by a second person; they never touch a locked period |
+| Business purpose | Every correction is visible and explained |
+| Financial implications | History preserved; month totals stable after close |
+| Database implications | Reversal link and one-reversal index (pattern exists); manual journal approval columns and check |
+| Security implications | Separation of duties for manual journals; audit of every reversal |
+| Alternatives | Editing posted lines with history (rejected: breaks immutability) |
+| Main risks | Misuse of manual journals (R9) |
+
+#### P9-D15 Export to accounting systems
+| | |
+|---|---|
+| Recommendation | CSV export of balanced journal lines per period (provisional before lock, final after), with account, party, currency, tax code and source reference, mapped to the company's own chart codes through a mapping it maintains. Connectors (Xero, QuickBooks, Sage) later |
+| Business purpose | FIN-07: the accounting system remains the general ledger |
+| Financial implications | Agency books receive the same numbers as EstatePro |
+| Database implications | Account mapping table per company; export job (existing export pattern) |
+| Security implications | Export permission; file audited and stored like other exports |
+| Alternatives | Connectors first (more scope and third-party dependencies) |
+| Main risks | Mapping errors; validated by a balanced-total check on every export |
+
+#### P9-D16 Financial access and isolation
+| | |
+|---|---|
+| Recommendation | Row-level security on every finance table by company (as today); office-scoped roles see their offices' properties; landlords see only issued statements and lines of their own properties (contact-keyed, as L5); tenants see only their own lease ledger; agents only their own commissions; finance dashboard for the Accountant (all offices) and Office Administrator (read). Tested with two companies, two landlords and two tenants |
+| Business purpose | No party sees another's money |
+| Financial implications | None directly; protects confidentiality of client money |
+| Database implications | Portal policies for statements; catalogue check covers new tables |
+| Security implications | Isolation in the database, not only the API |
+| Alternatives | API-only filtering (rejected: weaker) |
+| Main risks | Policy gaps on new tables; caught by the catalogue check and cross-party tests |
+
+#### P9-D17 Data protection and production encryption keys
+| | |
+|---|---|
+| Recommendation | Bank and wallet numbers stay encrypted per company (ADR-007) and masked to `last4`; unmasked only with `bank_details.manage`, every reveal audited. Payment files with full numbers are generated on demand, downloaded through a short-lived link, not kept, and audited. **Production requirement:** #17 closed (keys in a managed key service, rotation tested, access logged) before any real bank detail is stored. Financial records kept for the retention period; personal details erased on request (ADR-009 extended to finance) |
+| Business purpose | Protect bank details and personal data while keeping financial records |
+| Financial implications | Records remain complete for audit after erasure |
+| Database implications | Erasure function extended to finance tables; no plaintext columns |
+| Security implications | Key management is the control that matters; today's keys are for development |
+| Alternatives | Store only `last4` and keep bank numbers outside EstatePro (no payment files possible) |
+| Main risks | Real data before #17 (R5) |
+
+#### P9-D18 Independent accountant review (G5)
+| | |
+|---|---|
+| Recommendation | An independent, qualified accountant, engaged by the product owner on a fixed fee, reviews P9-D1 to P9-D15, the chart of operational accounts and every posting rule against the scope and acceptance criteria in `ACCOUNTANT-REVIEW-SCOPE.md`. Not the product owner and not an AI system. F1 to F9 blocked until accepted; findings come back as decisions for approval |
+| Business purpose | Specification requirement; protects landlords' money and the business |
+| Financial implications | Fixed fee (set by the product owner with the reviewer) |
+| Database implications | Review outcome may change P9-0 design before F1 |
+| Security implications | Reviewer receives design documents and synthetic data only; no real client data |
+| Alternatives | Proceed without review (rejected by the specification and the product owner) |
+| Main risks | Delay until a reviewer is found (R2) |
+
+#### P9-D19 Opening balances
+| | |
+|---|---|
+| Recommendation | One dated opening posting per party and bank account, entered once by the company before its first period, balanced against a single opening account, reconciled to bank statements before the first lock; not editable afterwards (corrections by reversal) |
+| Business purpose | Companies already trading start with correct balances |
+| Financial implications | Historic detail before go-live stays in the old system |
+| Database implications | Opening posting source type; once-per-party rule |
+| Security implications | Same approval as manual journals |
+| Alternatives | Import full history (large scope, low value) |
+| Main risks | Wrong opening figures (R11) |
+
+#### P9-D20 Financial audit trail
+| | |
+|---|---|
+| Recommendation | Every finance action (post, reverse, approve, issue, lock, match, unmatch, reveal, export) writes an audit event in the same transaction with actor, time, before and after, reason and source reference; the audit log stays append-only (exists); a finance audit view for Accountants and Company Owners (specification §15.6) |
+| Business purpose | Who did what, when and why, for every money movement |
+| Financial implications | Evidence for disputes and external review |
+| Database implications | Existing audit tables; finance event types; indexes for the finance view |
+| Security implications | Audit cannot be changed by the application role; monthly partitions in deployment (#26) |
+| Alternatives | Rely on posting history alone (misses approvals, reveals and exports) |
+| Main risks | Volume growth; partitions (#26) |
 
 ## 11. Standards and performance budgets
 
@@ -270,9 +490,9 @@ The standards of Phases 4 to 8 continue: tenant isolation (row-level security, c
 
 | Milestone | Content | Depends on |
 |---|---|---|
-| P9-0 | Database controls before any finance feature: balanced postings (deferred constraint), posting source keys, period checks on every money table, statement-line exclusivity, payout ≤ available funds and same currency, supplier-invoice creator ≠ approver, commission creator ≠ approver, portal policy for issued statements; SQL suite | Approval of this report |
+| P9-0 | Database controls before any finance feature (critical requirements 1 to 11, §10.1): balanced postings (deferred constraint) and posting source keys; immutability and reversal rules; period checks on every money table; statement-line exclusivity, totals and continuity; payout ≤ verified available funds and currency checks; supplier-invoice and commission creator ≠ approver; single-currency checks; bank-match safeguards; portal policies for issued statements; finance audit event types; SQL suite. No posting rule or endpoint | Formal review of P9-D1 to P9-D20 |
 | P9-W | Wireframes and verification: finance dashboard, transactions and postings, bank reconciliation, supplier invoices, fee invoices, statement run and statement, payouts, commissions, period close, landlord portal statements | Approval of this report (alongside P9-0) |
-| P9-A | Accountant review of the posting rules and client-money design (G5) | P9-0 design; reviewer named |
+| P9-A | Independent accountant review (G5) against `ACCOUNTANT-REVIEW-SCOPE.md`; findings returned as decisions for approval | Reviewer engaged by the product owner; P9-0 design available |
 | F1 | Posting engine and ledgers: posting rules for Phase 7 and 8 events, opening balances, tenant ledger reconciled to the computed ledger | P9-0, P9-A |
 | F2 | Fees, tax and fee invoices | F1 |
 | F3 | Supplier invoices and payouts | F1 |
@@ -289,8 +509,10 @@ Each milestone ends with its report in the standard format and your approval bef
 
 | Item | Decision | Date |
 |---|---|---|
+| Finance architecture direction | **Approved in principle** by the product owner | 19 December 2026 |
 | Phase 9 readiness report | Pending | |
 | P9-D1 to P9-D20 | Pending, each individually | |
 | Risks R1 to R13 | Pending | |
-| Accountant reviewer (G5, P9-D18) | To be named by the product owner | |
-| Next | After approval: P9-0 and P9-W, then P9-A before F1 | |
+| Independent accountant reviewer (G5, P9-D18) | To be engaged by the product owner on a fixed fee; not the product owner and not an AI system | |
+| P9-0 and P9-W | May start after the formal review of P9-D1 to P9-D20 | |
+| F1 to F9 | Blocked until their gates; F1 after G5 acceptance | |
