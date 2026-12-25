@@ -6,7 +6,7 @@
 | Branch | `phase-9/readiness`, from `main` at `06fb486` (PR #54, Phase 8) |
 | Scope | Readiness for Phase 9: operational finance for property businesses — party ledgers and client money, landlord statements and payouts, fees and tax, supplier invoices and payments, agent commissions, bank import and reconciliation, period close and export (specification FIN-01 to FIN-08, workflows §7.1 step 12, §7.2 step 8, §7.4; Phase 2 design §6.10 and §9; Phase 3 designs 02, 03 C and E, 06 §8) |
 | **Recommendation** | Architecture direction approved in principle by the product owner (19 December 2026). **P9-0 and P9-W may start once P9-D1 to P9-D20 have been formally reviewed. F1 to F9 stay blocked until their gates are met; F1 needs gate G5, an independent accountant's review against `ACCOUNTANT-REVIEW-SCOPE.md`.** No finance posting feature is built before then |
-| Code | None. This report changes no code; Phase 9 implementation has not started |
+| Code | None in this report. P9-0 (database controls, migration 0048) followed under the approval of 25 December 2026; see `P9-0-REPORT.md` |
 | Production readiness | Unchanged: EstatePro is not production-ready. Phase 9 adds client money, which raises the stakes of the open launch blockers (§9) |
 
 ## Contents
@@ -507,12 +507,15 @@ Each milestone ends with its report in the standard format and your approval bef
 
 ## Approval
 
-| Item | Decision | Date |
+The conditions recorded when this report was issued are kept in the second column; the decisions of 25 December 2026 are in the third and do not replace them.
+
+| Item | Condition as issued (18 and 19 December 2026) | Decision |
 |---|---|---|
-| Finance architecture direction | **Approved in principle** by the product owner | 19 December 2026 |
-| Phase 9 readiness report | Pending | |
-| P9-D1 to P9-D20 | Pending, each individually | |
-| Risks R1 to R13 | Pending | |
-| Independent accountant reviewer (G5, P9-D18) | To be engaged by the product owner on a fixed fee; not the product owner and not an AI system | |
-| P9-0 and P9-W | May start after the formal review of P9-D1 to P9-D20 | |
-| F1 to F9 | Blocked until their gates; F1 after G5 acceptance | |
+| Finance architecture direction | — | **Approved in principle** by the product owner, 19 December 2026 |
+| Phase 9 readiness report | Pending | Accepted as the Phase 9 checkpoint by the product owner, 25 December 2026; planning is not reopened |
+| P9-D1 to P9-D20 | Pending, each individually | **Conditionally approved**, 25 December 2026. Each decision stays subject to the independent accountant review (G5, P9-D18) and changes if that review requires it; the conditions written into each decision in §10 stand |
+| Risks R1 to R13 | Pending | **Accepted for tracking**, 25 December 2026; mitigations as in §9 |
+| Independent accountant reviewer (G5, P9-D18) | To be engaged by the product owner on a fixed fee; not the product owner and not an AI system | **Mandatory**, 25 December 2026. Not yet appointed. The exclusions stand |
+| P9-0 (database controls) | May start after the formal review of P9-D1 to P9-D20 | **Approved**, 25 December 2026. Limited to database controls: no posting engine, no live finance endpoints, no payment execution. Delivered for review in `P9-0-REPORT.md` |
+| P9-W (wireframes) | May start after the formal review of P9-D1 to P9-D20 | **Approved**, 25 December 2026 (design system, accessibility, translation, role permissions). Unfinished finance functions are not built through the wireframes |
+| F1 to F9 | Blocked until their gates; F1 after G5 acceptance | **Not authorised**, 25 December 2026. Nothing in F1 to F9 starts until the accountant review is complete and the stage is approved |
