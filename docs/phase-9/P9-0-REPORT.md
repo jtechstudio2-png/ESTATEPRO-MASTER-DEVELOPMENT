@@ -84,13 +84,17 @@ Suites 00 to 30 pass. Two fixtures were changed and no assertion was removed or 
 - **Suite 02** — its ledger lines are now created through two balanced postings, and its reversed finance transaction gains the mirror reversal the new rule requires. The "both sides" check now runs on an open posting, so it still tests the debit-xor-credit constraint.
 - **Suite 17** — its statement lines come from balanced postings. The fee is now a ledger line on the statement, so issue-time totals equal the lines. The "late credit" is posted after the statement is issued, which is the scenario the test describes.
 
-### 5.3 API and CI
+### 5.3 API, web and CI
 
 | Check | Result |
 |---|---|
 | API lint, typecheck, build (local) | ✅ |
-| API `test:ci` (local, with SeaweedFS, ClamAV, Poppler), including the database catalogue test (row-level security and policies on every company table, contact references, runtime role owns no table) | See §8 |
-| CI on the pushed commit (database, API, web, end-to-end) | See §8 |
+| API `test:ci` (local, with SeaweedFS, ClamAV, Poppler), including the database catalogue test (row-level security and policies on every company table, contact references, runtime role owns no table) | ✅ 69 files, 784 tests |
+| Web lint, typecheck, messages (5,018 keys × 2 languages), unit tests, build (local) | ✅ 23 files, 140 tests |
+| Secret scan (gitleaks, directory and history) | ✅ no leaks |
+| CI on the first P9-0 commit `1687463` | Secret scanning ✅. Dependency scanning ❌: three advisories published after the last green run (19 December), in development and build dependencies; no P9-0 file touches dependencies. Fixed in the next commit (below) |
+| Dependency fix | Smallest patched versions as pnpm overrides, as for earlier advisories: `es-toolkit` 1.53.1 (GHSA-mc5p-3gj7-h877, via `@nestjs/swagger`), `parse5` 8.1.1 (GHSA-wp8c-jm64-5g84, via jsdom and Vitest), `postcss-selector-parser` 7.1.8 (GHSA-67xj-gfww-g738, via Stylelint). No exception added. API and web checks above were re-run after the change |
+| CI on the final commit | Reported in the reply that accompanies this report |
 
 ## 6. Outstanding risks
 
@@ -121,7 +125,7 @@ Suites 00 to 30 pass. Two fixtures were changed and no assertion was removed or 
 | Repository | `jtechstudio2-png/ESTATEPRO-MASTER-DEVELOPMENT` |
 | Branch | `phase-9/readiness` |
 | Earlier Phase 9 commit | `c34d05a` (readiness report and accountant review scope) |
-| P9-0 commits | Listed in the reply that accompanies this report, and in `git log c34d05a..phase-9/readiness` |
+| P9-0 commits | `1687463` (migration, suites, rollback, ADR-010, report, readiness approvals); the dependency fix that follows it; see `git log c34d05a..phase-9/readiness` |
 | Pull request | None yet (one reviewed pull request for Phase 9, after close-out) |
 
 ## 9. Decisions for approval (P90-D1 to P90-D16)
