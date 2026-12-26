@@ -23,7 +23,7 @@ Every corrected rule has a regression test. Each test was shown to **fail agains
 | # | Finding (review) | Correction | Where |
 |---|---|---|---|
 | 1 | `created_by` of a supplier invoice or commission could be changed. Combined with approval in one statement, this let the person who entered a record approve it by naming someone else as the entrant | `created_by` is fixed once the row exists, on every update, alone or combined with any other change (42501) | 0048 `supplier_invoices_guard`, `commissions_guard` |
-| 2 | A payout's `posting_id` could name any posting, or be set at request time, releasing the payout's reservation without the money having been posted | `posting_id` cannot be set on insert. It is set once, after payment, and only to a **posted** posting of the same company whose source is this payout (`source_type = 'payout'`, `source_id` = the payout). That posting must be in the payout's currency, and its ledger entries must credit the payout's own `from_account_id` by exactly the payout amount. A duplicate posting for the same payout is refused by the existing unique source key | 0048 `payouts_guard` |
+| 2 | A payout's `posting_id` could name any posting, or be set at request time, releasing the payout's reservation without the money having been posted | `posting_id` cannot be set on insert. It is set once, after payment, and only to a **posted** posting of the same company whose source is this payout (`source_type = 'payout'`, `source_id` = the payout). That posting must be in the payout's currency, credit the payout's own `from_account_id` by exactly the payout amount, and debit the ledger the payout is paid from by the same amount: the payee's landlord ledger, the landlord ledgers for a supplier invoice charged to landlords, or the payee's tenant and deposit ledgers for a refund. **Follow-up (CodeRabbit re-review of `3bf5ec3`):** the reservation itself (`landlord_committed_funds`) was released by any posted posting whose source was the payout, whatever it debited. It is now released only by the debits that the payout's own postings make to the landlord's ledger, capped at the payout amount, whatever their number or rule code. (The unique source key includes the rule code, so it does not by itself stop a second posting for the same payout; the netting makes that harmless to the reservation.) | 0048 `payouts_guard`; 0049 `landlord_committed_funds` |
 | 3 | D16: a landlord-chargeable invoice could be approved even though the landlord's money was already committed to approved or unposted payouts, so commitments could exceed the ledger | **Safeguard.** Approval of a landlord-chargeable invoice takes the landlord lock and checks the invoice against the landlord's balance less committed funds, for every landlord with an active agreement on the property in the invoice's currency. It is refused with the figures if short. **The only exception is an authorised agency advance** (§0.2) | 0049 `supplier_invoices_reservation` |
 | 4 | A draft reversal was validated when created but not when its amount, account or original changed, or when it was posted | The reversal checks (same company, original posted, amount and accounts mirrored, one reversal per original) run on insert, on any change of the original, **and on every update of a draft, including the update that posts it** | 0048 `finance_transactions_reversal_guard` |
 | 5 | A received or disputed supplier invoice in a locked period could have its financial terms changed | Any change to invoice date, due date, amount, tax, currency, chargeable party, supplier, property, unit or work order is refused when the old **or** new date is in a locked period. Status changes (for example dispute) are still allowed | 0048 `supplier_invoices_guard` |
@@ -59,6 +59,8 @@ Method: a copy of the verified database (`createdb -T estatepro_verify`). The fu
 | 1 commission `created_by` changeable | 34 | FAIL "the member who recorded a commission cannot approve it by naming another recorder in the same statement" |
 | 2 posting on request | 34 | FAIL "a payout is never requested with a posting already named" |
 | 2 any posting accepted | 34 | FAIL "an unrelated completed posting cannot release a payout's reservation" |
+| 2 reservation released by a posting that debits suspense (`3bf5ec3` code) | 34 | FAIL "a payout posting that does not debit the payee's ledger does not release the reservation (still 600, not 1,000)" |
+| 2 payee-ledger link rule removed | 34 | FAIL "a posting with the right bank entry but the wrong party entry is not the payout's posting" |
 | 3 no invoice funds check | 34 | FAIL "an invoice of 300 is not approved when 500 of Yaw's 600 is committed to an approved payout" |
 | 4 reversal checked only on insert | 34 | FAIL "a draft reversal cannot be posted for another amount (1, not 600)" |
 | 5 period lock only on dates | 34 | FAIL "a received invoice of a locked period keeps its amount" |
@@ -71,7 +73,7 @@ Method: a copy of the verified database (`createdb -T estatepro_verify`). The fu
 
 ## 0.4 Combined behaviour and concurrency
 
-Suite 34 (57 assertions, one transaction, as the runtime role) works through one landlord's money end to end:
+Suite 34 (59 assertions, one transaction, as the runtime role) works through one landlord's money end to end:
 
 - a receipt; a payout reserved, posted and linked;
 - an invoice refused, then a smaller one approved to exactly zero available;
@@ -94,7 +96,7 @@ The existing races still pass: duplicate payouts, duplicate invoice payment, fee
 
 | Check | Result |
 |---|---|
-| SQL `verify.sh` (clean chain, 49 migrations) | OK, 35 files, 1,437 assertions (31: 178, 32: 52, 33: 89, 34: 57) |
+| SQL `verify.sh` (clean chain, 49 migrations) | OK, 35 files, 1,439 assertions (31: 178, 32: 52, 33: 89, 34: 59) |
 | Rollback | 0049 down = 0048 schema (0 diff lines, event types identical); 0049 re-applies; 0049 + 0048 down = 0047 schema (0 diff lines). Refuses with an advance; refuses under a concurrent evidence write |
 | API | typecheck, lint; 69 files, 784 tests pass (`schema.ts` regenerated: six advance columns) |
 | Web | lint, typecheck, messages, 140 unit tests, build pass |

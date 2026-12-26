@@ -400,13 +400,20 @@ CREATE TRIGGER company_settings_finance_guard BEFORE INSERT OR UPDATE OR DELETE 
 CREATE FUNCTION app.landlord_committed_funds(p_company_id uuid, p_landlord_id uuid, p_currency char(3),
                                              p_exclude_payout uuid DEFAULT NULL, p_posting_id uuid DEFAULT NULL)
 RETURNS numeric LANGUAGE sql STABLE AS $$
-  SELECT coalesce((SELECT sum(po.amount) FROM payouts po
+  -- A payout stays committed until its own postings have taken its amount off
+  -- the landlord's ledger: only debits to that landlord's ledger in postings
+  -- whose source is the payout release it, never more than its amount, and
+  -- whatever their number or rule code.
+  SELECT coalesce((SELECT sum(greatest(po.amount - coalesce((
+                       SELECT sum(le.debit - le.credit)
+                         FROM ledger_entries le JOIN postings p ON p.company_id = le.company_id AND p.id = le.posting_id
+                        WHERE le.company_id = po.company_id AND le.ledger_type = 'landlord' AND le.contact_id = po.payee_contact_id
+                          AND le.currency_code = po.currency_code AND p.source_type = 'payout' AND p.source_id = po.id
+                          AND (p.status = 'posted' OR p.id = p_posting_id)), 0), 0))
+                     FROM payouts po
                     WHERE po.company_id = p_company_id AND po.payee_type = 'landlord' AND po.payee_contact_id = p_landlord_id
                       AND po.currency_code = p_currency AND po.id IS DISTINCT FROM p_exclude_payout
-                      AND po.status IN ('approved', 'sent', 'paid') AND po.posting_id IS NULL
-                      AND NOT EXISTS (SELECT 1 FROM postings p
-                                       WHERE p.company_id = po.company_id AND p.source_type = 'payout' AND p.source_id = po.id
-                                         AND (p.status = 'posted' OR p.id = p_posting_id))), 0)
+                      AND po.status IN ('approved', 'sent', 'paid')), 0)
        + coalesce((SELECT sum(greatest(si.amount + si.tax_amount - coalesce((
                        SELECT sum(le.debit - le.credit)
                          FROM ledger_entries le JOIN postings p ON p.company_id = le.company_id AND p.id = le.posting_id

@@ -190,10 +190,10 @@ Full detail: `P9-0-DECISIONS-REVIEW.md`, Part 0. ADR-010 is amended with FC-24 t
 
 | Item | Result |
 |---|---|
-| Findings corrected | 10 of 10, plus the D16 invoice safeguard: (1) `created_by` fixed; (2) a payout names only its own posted posting, in its currency, paying its amount from its account; (3) invoice approval checks committed landlord funds, with an authorised agency advance as the only exception; (4) reversals re-validated on every draft change and when posted; (5) a locked period freezes an invoice's financial terms; (6) a paid commission is fixed; (7) the commission period follows the agency's time zone; (8) audit keeps the failure reason; (9) rollbacks lock before the evidence check; (10) two tests now isolate their rule |
+| Findings corrected | 10 of 10, plus the D16 invoice safeguard: (1) `created_by` fixed; (2) a payout names only its own posted posting, in its currency, paying its amount from its account and from the payee's ledger, and its reservation is released only by its own postings' debits to the landlord's ledger; (3) invoice approval checks committed landlord funds, with an authorised agency advance as the only exception; (4) reversals re-validated on every draft change and when posted; (5) a locked period freezes an invoice's financial terms; (6) a paid commission is fixed; (7) the commission period follows the agency's time zone; (8) audit keeps the failure reason; (9) rollbacks lock before the evidence check; (10) two tests now isolate their rule |
 | Migrations | 0048 and 0049 corrected in place (never merged or applied to a shared database); no new migration |
 | Regression evidence | Every corrected rule has a test that fails against the reviewed code and passes after the correction (decisions review §0.3) |
-| SQL (`verify.sh`) | OK: 49 migrations and 35 files; 1,437 assertions (suite 34, new: 57; suite 33: 89; suite 32: 52; suite 31: 178) |
+| SQL (`verify.sh`) | OK: 49 migrations and 35 files; 1,439 assertions (suite 34, new: 59; suite 33: 89; suite 32: 52; suite 31: 178) |
 | Rollback | Schema identical to 0048 after the 0049 rollback, and to 0047 after both; 0049 re-applies. Refuses with an agency advance, and refuses when evidence is committed while it waits |
 | API | 69 files, 784 tests; typecheck and lint pass. The contact-merge catalogue test found the new advance column, now registered as `block` |
 | Web | Lint, typecheck, messages, 140 unit tests, build: all pass |

@@ -131,6 +131,18 @@ SELECT pg_temp.act('owner');
 SELECT pg_temp.post('f9c00000-0000-0000-0000-000000000002', '2026-03-04', 'bank_line', '[{"a": "suspense", "dr": 5}, {"a": "agency_income", "cr": 5}]');
 SELECT test_expect_error($$UPDATE payouts SET posting_id = 'f9c00000-0000-0000-0000-000000000002' WHERE id = 'f9600000-0000-0000-0000-000000000001'$$,
   '23514', 'finding 2: an unrelated completed posting cannot release a payout''s reservation');
+SAVEPOINT wrong_party;
+-- A posting of this payout that takes the money out of the bank but debits
+-- suspense instead of Yaw's ledger (any rule code) leaves the 400 on his
+-- ledger: it must not release the reservation, nor be accepted as its posting.
+SELECT pg_temp.post('f9c00000-0000-0000-0000-000000000006', '2026-03-04', 'payout',
+  '[{"a": "suspense", "dr": 400},
+    {"a": "client_bank", "b": "aa000000-0000-0000-0000-000000000001", "cr": 400}]', 'f9600000-0000-0000-0000-000000000001', 'test.payout.other');
+SELECT test_assert(pg_temp.available() = 600,
+  'finding 2: a payout posting that does not debit the payee''s ledger does not release the reservation (still 600, not 1,000)');
+SELECT test_expect_error($$UPDATE payouts SET posting_id = 'f9c00000-0000-0000-0000-000000000006' WHERE id = 'f9600000-0000-0000-0000-000000000001'$$,
+  '23514', 'finding 2: a posting with the right bank entry but the wrong party entry is not the payout''s posting');
+ROLLBACK TO SAVEPOINT wrong_party;
 SAVEPOINT wrong_amount;
 SELECT pg_temp.post('f9c00000-0000-0000-0000-000000000003', '2026-03-04', 'payout',
   '[{"a": "landlord_ledger", "c": "f5000000-0000-0000-0000-000000000001", "dr": 300},

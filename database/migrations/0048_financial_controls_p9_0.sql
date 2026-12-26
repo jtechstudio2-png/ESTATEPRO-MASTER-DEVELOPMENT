@@ -968,17 +968,38 @@ BEGIN
       RAISE EXCEPTION 'a payout''s posting is recorded once, after it is paid' USING ERRCODE = 'check_violation';
     END IF;
     -- The posting named must be the completed posting of this payout: its
-    -- source, company, currency and the amount it takes out of the paying
-    -- bank account. Naming any other posting would release the payout's
-    -- reservation while the money is still on the ledger.
+    -- source, company, currency, the amount it takes out of the paying bank
+    -- account, and the same amount taken off the ledger the payout is paid
+    -- from (the landlord's ledger for a landlord payout or for a supplier
+    -- invoice charged to landlords; the tenant's and deposit ledgers for a
+    -- refund). Naming any other posting would release the payout's
+    -- reservation while the money is still on the ledger. Agency-charged
+    -- supplier and other payouts hold no client reservation; their ledger
+    -- side is set by the posting rules (F1, G5).
     IF NEW.posting_id IS NOT NULL AND OLD.posting_id IS NULL AND NOT EXISTS (
          SELECT 1 FROM postings p
           WHERE p.company_id = NEW.company_id AND p.id = NEW.posting_id AND p.status = 'posted'
             AND p.source_type = 'payout' AND p.source_id = NEW.id AND p.currency_code = NEW.currency_code
             AND (SELECT coalesce(sum(le.credit - le.debit), 0) FROM ledger_entries le
                   WHERE le.company_id = p.company_id AND le.posting_id = p.id
-                    AND le.bank_account_id = NEW.from_account_id) = NEW.amount) THEN
-      RAISE EXCEPTION 'a payout names only its own completed posting, in its currency, paying its amount from its account'
+                    AND le.bank_account_id = NEW.from_account_id) = NEW.amount
+            AND CASE
+                  WHEN NEW.payee_type = 'landlord' THEN
+                    (SELECT coalesce(sum(le.debit - le.credit), 0) FROM ledger_entries le
+                      WHERE le.company_id = p.company_id AND le.posting_id = p.id
+                        AND le.ledger_type = 'landlord' AND le.contact_id = NEW.payee_contact_id) = NEW.amount
+                  WHEN NEW.payee_type = 'tenant_refund' THEN
+                    (SELECT coalesce(sum(le.debit - le.credit), 0) FROM ledger_entries le
+                      WHERE le.company_id = p.company_id AND le.posting_id = p.id
+                        AND le.ledger_type IN ('tenant', 'deposit') AND le.contact_id = NEW.payee_contact_id) = NEW.amount
+                  WHEN NEW.payee_type = 'supplier' AND EXISTS (SELECT 1 FROM supplier_invoices si
+                                                                WHERE si.company_id = NEW.company_id AND si.id = NEW.supplier_invoice_id
+                                                                  AND si.chargeable_to = 'landlord') THEN
+                    (SELECT coalesce(sum(le.debit - le.credit), 0) FROM ledger_entries le
+                      WHERE le.company_id = p.company_id AND le.posting_id = p.id AND le.ledger_type = 'landlord') = NEW.amount
+                  ELSE true
+                END) THEN
+      RAISE EXCEPTION 'a payout names only its own completed posting, in its currency, paying its amount from its account and from the payee''s ledger'
         USING ERRCODE = 'check_violation';
     END IF;
     IF NEW.status = 'approved' AND OLD.status = 'pending_approval' THEN
