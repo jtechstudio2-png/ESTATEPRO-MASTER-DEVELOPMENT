@@ -1022,7 +1022,7 @@ BEGIN
                       WHERE le.company_id = p.company_id AND le.posting_id = p.id AND le.ledger_type = 'landlord'
                         AND le.contact_id IN (SELECT ma.landlord_contact_id
                                                 FROM supplier_invoices si2 JOIN management_agreements ma
-                                                  ON ma.company_id = si2.company_id AND ma.property_id = si2.property_id AND ma.status = 'active'
+                                                  ON ma.company_id = si2.company_id AND ma.property_id = si2.property_id
                                                WHERE si2.company_id = NEW.company_id AND si2.id = NEW.supplier_invoice_id)) = NEW.amount
                   ELSE true
                 END) THEN

@@ -354,6 +354,12 @@ SELECT test_expect_error($$SELECT pg_temp.post('f9c00000-0000-0000-0000-00000000
 SELECT pg_temp.post('f9c00000-0000-0000-0000-000000000013', '2026-03-07', 'payout',
   '[{"a": "landlord_ledger", "c": "f5000000-0000-0000-0000-000000000003", "dr": 300},
     {"a": "client_bank", "b": "aa000000-0000-0000-0000-000000000001", "cr": 300}]', 'f9600000-0000-0000-0000-000000000022', 'test.payout');
+SAVEPOINT agreement_ended;
+UPDATE management_agreements SET status = 'ended', end_date = '2026-03-07' WHERE id = 'f9d00000-0000-0000-0000-000000000002';
+UPDATE payouts SET posting_id = 'f9c00000-0000-0000-0000-000000000013' WHERE id = 'f9600000-0000-0000-0000-000000000022';
+SELECT test_assert((SELECT posting_id = 'f9c00000-0000-0000-0000-000000000013' FROM payouts WHERE id = 'f9600000-0000-0000-0000-000000000022'),
+  'client money: a completed payout posting is still linked after the landlord''s agreement has ended');
+ROLLBACK TO SAVEPOINT agreement_ended;
 UPDATE payouts SET posting_id = 'f9c00000-0000-0000-0000-000000000013' WHERE id = 'f9600000-0000-0000-0000-000000000022';
 SELECT test_assert((SELECT posting_id = 'f9c00000-0000-0000-0000-000000000013' FROM payouts WHERE id = 'f9600000-0000-0000-0000-000000000022')
                    AND app.party_balance('a0000000-0000-0000-0000-000000000001', 'landlord', 'f5000000-0000-0000-0000-000000000004', 'GHS') = 1000,
