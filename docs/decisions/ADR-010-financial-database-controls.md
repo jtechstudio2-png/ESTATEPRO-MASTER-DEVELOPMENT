@@ -31,6 +31,7 @@
 ## 2. Consequences
 
 - The F1 posting engine writes postings through these rules and cannot bypass them; a bug in a posting rule produces a refused posting, not a silent misstatement.
+- Financial writes run at READ COMMITTED isolation and are refused otherwise. The ledger locks protect balances only when reads after the lock see the previous holder's commit (P9-0 decisions review §4.3).
 - Corrections leave a visible trail (reversal and correcting posting) rather than an edit.
 - Payout and supplier screens will see refusals with database messages; F-stage work maps them to user messages.
 - The open choices made in P9-0 are listed for approval in the P9-0 report §9 (P90-D1 to P90-D16) and in the accountant review scope.

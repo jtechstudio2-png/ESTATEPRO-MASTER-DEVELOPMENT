@@ -7,7 +7,7 @@
 | Approvals | P9-D1 to P9-D20 conditionally approved; R1 to R13 accepted for tracking; P9-0 and P9-W approved; G5 independent accountant review mandatory; F1 to F9 not authorised (product owner, 25 December 2026; recorded in the readiness report) |
 | Scope | The twelve database controls of the P9-0 authorisation: balanced journals, immutable postings, reversals and corrections, period locking, client-money separation, payout limits, supplier invoice approval separation, statement integrity, multi-currency controls, bank reconciliation safeguards, permissions and tenant isolation, audit trail |
 | Not in scope | No posting engine or posting rules (F1), no finance endpoint, no screen, no payment execution, no wireframes (P9-W is reported separately). No API code writes to the finance tables |
-| Result | **Submitted for approval.** All twelve controls are enforced in the database and tested (194 assertions in two new SQL suites). Existing suites, API checks and CI are reported in §5. Choices that the authorisation left open are listed for approval in §9 (P90-D1 to P90-D16). **Every rule remains subject to the independent accountant review (G5)**; EstatePro is not production-ready |
+| Result | **Submitted for approval.** All twelve controls are enforced in the database and tested (197 assertions in two new SQL suites). Existing suites, API checks and CI are reported in §5. Choices that the authorisation left open are listed for approval in §9 (P90-D1 to P90-D16). **Every rule remains subject to the independent accountant review (G5)**; EstatePro is not production-ready |
 
 ## 1. Implemented controls
 
@@ -75,7 +75,7 @@ Audit records written under P9-0 stay in `audit_logs`, which is append-only.
 | Suite | Assertions | Covers (authorisation §6) |
 |---|---|---|
 | `31_financial_controls_p9_0.sql` | 177 | Balanced and unbalanced postings; duplicate events; client-money isolation between two landlords, agency separation, advance and transfer approval; multi-currency restrictions; payout limits, payee verification, separation of duties; supplier invoice separation, expense-limit and quote gaps, landlord approval; commissions; locked periods (including the platform role and database owner); reversal integrity, manual journals, opening balances; statement totals, completeness, continuity, order, exclusivity, overlap; bank import continuity, split matches, over-matching, unmatching, reconciliation computed figures and review; least-privilege grants; cross-company access (company B); portal visibility (two landlords and a tenant, fail closed without a contact); audit rows written, audit records immutable for the runtime and platform roles, read-only registers |
-| `32_financial_concurrency_p9_0.sql` | 17 | Two live sessions: concurrent payouts for one landlord (second waits, then is refused: no overspend); the same invoice paid twice at once; a fee racing a payout request (waits on the same lock; the payout is then refused at approval); the same source posted twice at once (idempotent); a one-sided posting refused at commit with nothing kept; two matches racing for one bank line |
+| `32_financial_concurrency_p9_0.sql` | 20 | Two live sessions: concurrent payouts for one landlord (second waits, then is refused: no overspend); the same invoice paid twice at once; a fee racing a payout request (waits on the same lock; the payout is then refused at approval); the same source posted twice at once (idempotent); a one-sided posting refused at commit with nothing kept; two matches racing for one bank line; financial writes refused unless at READ COMMITTED isolation (added in review, see `P9-0-DECISIONS-REVIEW.md` §4.3) |
 
 ### 5.2 Existing suites
 
@@ -97,6 +97,9 @@ Suites 00 to 30 pass. Two fixtures were changed and no assertion was removed or 
 | CI on the final commit | Reported in the reply that accompanies this report |
 
 ## 6. Outstanding risks
+
+Risks P90-R8 to P90-R13, found in the product-owner review, are in `P9-0-DECISIONS-REVIEW.md` §7.
+
 
 | # | Risk | Mitigation or next step |
 |---|---|---|

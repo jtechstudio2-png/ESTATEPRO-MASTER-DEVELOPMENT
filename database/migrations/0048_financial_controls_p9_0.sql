@@ -140,9 +140,20 @@ $$;
 
 -- Transaction-scoped lock on one ledger or bank account. Every path that
 -- reduces a balance takes it before reading the balance.
+-- The lock protects a balance only if the reads after it see what the
+-- previous holder committed. That holds at READ COMMITTED (each statement
+-- takes a new snapshot); at REPEATABLE READ or SERIALIZABLE the snapshot can
+-- predate the lock, and two payouts were shown to overspend. Financial writes
+-- therefore run at READ COMMITTED, or are refused.
 CREATE FUNCTION app.finance_lock(p_key text) RETURNS void
-LANGUAGE sql VOLATILE AS $$
-  SELECT pg_advisory_xact_lock(hashtextextended('estatepro.finance:' || p_key, 0))
+LANGUAGE plpgsql VOLATILE AS $$
+BEGIN
+  IF current_setting('transaction_isolation') <> 'read committed' THEN
+    RAISE EXCEPTION 'financial writes run at READ COMMITTED isolation (this transaction is %)',
+      upper(current_setting('transaction_isolation')) USING ERRCODE = 'invalid_transaction_state';
+  END IF;
+  PERFORM pg_advisory_xact_lock(hashtextextended('estatepro.finance:' || p_key, 0));
+END
 $$;
 
 CREATE FUNCTION app.party_lock_key(p_company_id uuid, p_ledger_type text, p_contact_id uuid, p_currency char(3)) RETURNS text

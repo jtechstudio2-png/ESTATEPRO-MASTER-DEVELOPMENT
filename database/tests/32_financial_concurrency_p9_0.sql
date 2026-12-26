@@ -176,6 +176,36 @@ SELECT count(*) FROM dblink_get_result('b', false) AS r(status text);
 SELECT test_assert(dblink_error_message('b') LIKE '%exceed%', 'P9-D10: the bank line is never matched beyond its amount');
 SELECT count(*) FROM dblink_get_result('b', false) AS r(status text);
 
+-- ------------------------------------------------- isolation level
+-- A snapshot taken before the lock would not see a payout committed while
+-- waiting for it (two 500 payouts from 700 both succeeded at REPEATABLE READ
+-- and SERIALIZABLE before this rule). Financial writes run at READ COMMITTED.
+SELECT dblink_exec('b', $$SET app.user_id = 'a1000000-0000-0000-0000-000000000001'$$);
+SELECT dblink_exec('b', 'BEGIN ISOLATION LEVEL REPEATABLE READ');
+SELECT * FROM dblink('b', 'SELECT count(*) FROM payouts') AS t(n bigint);
+SELECT dblink_send_query('b', $$INSERT INTO payouts (id, company_id, reference, payee_contact_id, payee_type, from_account_id, to_account_id, currency_code, amount, requested_by)
+  VALUES ('d9600000-0000-0000-0000-000000000009', 'a0000000-0000-0000-0000-000000000001', 'PAY-RACE-RR', 'a5000000-0000-0000-0000-000000000001', 'landlord',
+          'aa000000-0000-0000-0000-000000000001', 'd9b00000-0000-0000-0000-000000000001', 'GHS', 1, 'a4000000-0000-0000-0000-000000000001')$$);
+SELECT count(*) FROM dblink_get_result('b', false) AS r(status text);
+SELECT test_assert(dblink_error_message('b') LIKE '%READ COMMITTED%', 'P9-D6: a payout at REPEATABLE READ is refused (stale snapshot)');
+SELECT count(*) FROM dblink_get_result('b', false) AS r(status text);
+SELECT dblink_exec('b', 'ROLLBACK');
+SELECT dblink_exec('b', 'BEGIN ISOLATION LEVEL SERIALIZABLE');
+SELECT dblink_exec('b', $$INSERT INTO postings (id, company_id, posting_date, currency_code, source_type, source_id, rule_code, description)
+  VALUES ('d9c00000-0000-0000-0000-000000000009', 'a0000000-0000-0000-0000-000000000001', '2026-05-31', 'GHS', 'management_fee',
+          'd9c10000-0000-0000-0000-000000000009', 'race.serializable', 'Fee at SERIALIZABLE')$$);
+SELECT dblink_exec('b', $$INSERT INTO ledger_entries (company_id, posting_id, account_code, ledger_type, contact_id, entry_date, currency_code, debit, credit, description) VALUES
+  ('a0000000-0000-0000-0000-000000000001', 'd9c00000-0000-0000-0000-000000000009', 'landlord_ledger', 'landlord', 'a5000000-0000-0000-0000-000000000001', '2026-05-31', 'GHS', 1, 0, 'Fee'),
+  ('a0000000-0000-0000-0000-000000000001', 'd9c00000-0000-0000-0000-000000000009', 'agency_income', 'agency', NULL, '2026-05-31', 'GHS', 0, 1, 'Fee')$$);
+SELECT dblink_send_query('b', $$UPDATE postings SET status = 'posted' WHERE id = 'd9c00000-0000-0000-0000-000000000009'$$);
+SELECT count(*) FROM dblink_get_result('b', false) AS r(status text);
+SELECT test_assert(dblink_error_message('b') LIKE '%READ COMMITTED%', 'P9-D3: a posting completed at SERIALIZABLE is refused when the ledgers are checked');
+SELECT count(*) FROM dblink_get_result('b', false) AS r(status text);
+SELECT dblink_exec('b', 'ROLLBACK');
+SELECT test_assert(NOT EXISTS (SELECT 1 FROM payouts WHERE id = 'd9600000-0000-0000-0000-000000000009')
+               AND NOT EXISTS (SELECT 1 FROM postings WHERE id = 'd9c00000-0000-0000-0000-000000000009'),
+  'isolation: nothing from the refused transactions is kept');
+
 -- ------------------------------------------------- clean up the committed rows
 SELECT dblink_disconnect('a');
 SELECT dblink_disconnect('b');
