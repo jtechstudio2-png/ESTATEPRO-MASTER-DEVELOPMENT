@@ -20,21 +20,34 @@ INSERT INTO company_memberships (id, company_id, user_id, role_id, membership_ty
    (SELECT id FROM roles WHERE key = 'accountant' AND company_id IS NULL), 'staff', 'active');
 INSERT INTO contacts (id, company_id, contact_type, display_name, organisation_name) VALUES
   ('f5000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001', 'person', 'Yaw Boateng (landlord Adenta)', NULL),
-  ('f5000000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000001', 'organisation', 'Kpone Electrical Ltd', 'Kpone Electrical Ltd');
+  ('f5000000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000001', 'organisation', 'Kpone Electrical Ltd', 'Kpone Electrical Ltd'),
+  ('f5000000-0000-0000-0000-000000000003', 'a0000000-0000-0000-0000-000000000001', 'person', 'Kofi Owusu (landlord Tema)', NULL),
+  ('f5000000-0000-0000-0000-000000000004', 'a0000000-0000-0000-0000-000000000001', 'person', 'Esi Ankrah (landlord Osu)', NULL);
 INSERT INTO properties (id, company_id, reference, name, property_type_id, office_id, address_id, jurisdiction_code, timezone) VALUES
   ('f7000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001', 'PRP-P9-R1', 'Adenta Villa',
+   (SELECT id FROM property_types WHERE code = 'apartment_building' AND company_id IS NULL),
+   'a3000000-0000-0000-0000-000000000001', 'a2000000-0000-0000-0000-000000000001', 'GH', 'Africa/Accra'),
+  ('f7000000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000001', 'PRP-P9-R2', 'Tema Court',
+   (SELECT id FROM property_types WHERE code = 'apartment_building' AND company_id IS NULL),
+   'a3000000-0000-0000-0000-000000000001', 'a2000000-0000-0000-0000-000000000001', 'GH', 'Africa/Accra'),
+  ('f7000000-0000-0000-0000-000000000003', 'a0000000-0000-0000-0000-000000000001', 'PRP-P9-R3', 'Osu House',
    (SELECT id FROM property_types WHERE code = 'apartment_building' AND company_id IS NULL),
    'a3000000-0000-0000-0000-000000000001', 'a2000000-0000-0000-0000-000000000001', 'GH', 'Africa/Accra');
 INSERT INTO management_agreements (id, company_id, reference, landlord_contact_id, property_id, service_level, status, currency_code,
                                    fee_basis, fee_percent, start_date, float_amount, expense_approval_limit) VALUES
   ('f9d00000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001', 'MGT-P9-R1', 'f5000000-0000-0000-0000-000000000001',
-   'f7000000-0000-0000-0000-000000000001', 'fully_managed', 'active', 'GHS', 'percent_of_rent_collected', 10, '2026-01-01', 0, NULL);
+   'f7000000-0000-0000-0000-000000000001', 'fully_managed', 'active', 'GHS', 'percent_of_rent_collected', 10, '2026-01-01', 0, NULL),
+  ('f9d00000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000001', 'MGT-P9-R2', 'f5000000-0000-0000-0000-000000000003',
+   'f7000000-0000-0000-0000-000000000002', 'fully_managed', 'active', 'GHS', 'percent_of_rent_collected', 10, '2026-01-01', 0, NULL),
+  ('f9d00000-0000-0000-0000-000000000003', 'a0000000-0000-0000-0000-000000000001', 'MGT-P9-R3', 'f5000000-0000-0000-0000-000000000004',
+   'f7000000-0000-0000-0000-000000000003', 'fully_managed', 'active', 'GHS', 'percent_of_rent_collected', 10, '2026-01-01', 0, NULL);
 INSERT INTO bank_accounts (id, company_id, name, account_purpose, country_code, currency_code) VALUES
   ('f9a00000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001', 'Operating GHS (review)', 'operating', 'GH', 'GHS');
 INSERT INTO contact_payment_accounts (id, company_id, contact_id, account_type, account_name, provider_name, country_code, currency_code,
                                       account_number_encrypted, last4, verified_at, verified_by, changed_at, changed_by) VALUES
   ('f9b00000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001', 'f5000000-0000-0000-0000-000000000001', 'bank', 'Yaw Boateng', 'GCB', 'GH', 'GHS', '\x00', '7777', now() - interval '29 days', 'a4000000-0000-0000-0000-000000000001', now() - interval '30 days', 'a4000000-0000-0000-0000-000000000003'),
-  ('f9b00000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000001', 'f5000000-0000-0000-0000-000000000002', 'bank', 'Kpone Electrical', 'GCB', 'GH', 'GHS', '\x00', '8888', now() - interval '29 days', 'a4000000-0000-0000-0000-000000000001', now() - interval '30 days', 'a4000000-0000-0000-0000-000000000003');
+  ('f9b00000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000001', 'f5000000-0000-0000-0000-000000000002', 'bank', 'Kpone Electrical', 'GCB', 'GH', 'GHS', '\x00', '8888', now() - interval '29 days', 'a4000000-0000-0000-0000-000000000001', now() - interval '30 days', 'a4000000-0000-0000-0000-000000000003'),
+  ('f9b00000-0000-0000-0000-000000000003', 'a0000000-0000-0000-0000-000000000001', 'f5000000-0000-0000-0000-000000000003', 'bank', 'Kofi Owusu', 'GCB', 'GH', 'GHS', '\x00', '9999', now() - interval '29 days', 'a4000000-0000-0000-0000-000000000001', now() - interval '30 days', 'a4000000-0000-0000-0000-000000000003');
 
 SET LOCAL ROLE estatepro_app;
 SELECT set_config('app.company_id', 'a0000000-0000-0000-0000-000000000001', true);
@@ -292,6 +305,92 @@ SELECT set_config('app.company_id', 'a0000000-0000-0000-0000-000000000001', true
 SELECT pg_temp.act('owner');
 SELECT test_assert((SELECT status = 'received' FROM supplier_invoices WHERE id = 'f9400000-0000-0000-0000-000000000004'),
   'cross-company: the invoice is unchanged');
+
+-- ================================================= re-review of 593f3b7: advance amount, landlord, payout landlord, reversal boundary
+-- Kofi (Tema Court) and Esi (Osu House) each hold 1,000.
+SELECT pg_temp.act('owner');
+SELECT pg_temp.post('f9c00000-0000-0000-0000-000000000010', '2026-03-06', 'payment',
+  '[{"a": "client_bank", "b": "aa000000-0000-0000-0000-000000000001", "dr": 1000},
+    {"a": "landlord_ledger", "c": "f5000000-0000-0000-0000-000000000003", "cr": 1000}]');
+SELECT pg_temp.post('f9c00000-0000-0000-0000-000000000011', '2026-03-06', 'payment',
+  '[{"a": "client_bank", "b": "aa000000-0000-0000-0000-000000000001", "dr": 1000},
+    {"a": "landlord_ledger", "c": "f5000000-0000-0000-0000-000000000004", "cr": 1000}]');
+INSERT INTO supplier_invoices (id, company_id, supplier_contact_id, invoice_number, invoice_date, currency_code, amount, tax_amount,
+                               chargeable_to, property_id, created_by) VALUES
+  ('f9400000-0000-0000-0000-000000000020', 'a0000000-0000-0000-0000-000000000001', 'f5000000-0000-0000-0000-000000000002', 'KE-20',
+   '2026-03-06', 'GHS', 1500, 0, 'landlord', 'f7000000-0000-0000-0000-000000000002', 'a4000000-0000-0000-0000-000000000001'),
+  ('f9400000-0000-0000-0000-000000000021', 'a0000000-0000-0000-0000-000000000001', 'f5000000-0000-0000-0000-000000000002', 'KE-21',
+   '2026-03-06', 'GHS', 10, 0, 'landlord', 'a7000000-0000-0000-0000-000000000001', 'a4000000-0000-0000-0000-000000000001'),
+  ('f9400000-0000-0000-0000-000000000022', 'a0000000-0000-0000-0000-000000000001', 'f5000000-0000-0000-0000-000000000002', 'KE-22',
+   '2026-03-06', 'GHS', 300, 0, 'landlord', 'f7000000-0000-0000-0000-000000000002', 'a4000000-0000-0000-0000-000000000001'),
+  ('f9400000-0000-0000-0000-000000000023', 'a0000000-0000-0000-0000-000000000001', 'f5000000-0000-0000-0000-000000000002', 'KE-23',
+   '2026-03-06', 'GHS', 600, 0, 'landlord', 'f7000000-0000-0000-0000-000000000002', 'a4000000-0000-0000-0000-000000000001');
+SELECT pg_temp.act('adwoa');
+SELECT test_expect_error($$UPDATE supplier_invoices SET advance_reason = 'Burst main', advance_recovery = 'From April rent',
+                                 advance_landlord_contact_id = 'f5000000-0000-0000-0000-000000000003', advance_approved_by = 'f4000000-0000-0000-0000-000000000001'
+                           WHERE id = 'f9400000-0000-0000-0000-000000000020'$$,
+  '23514', 'P90-D16: an advance is never approved without an amount');
+SELECT pg_temp.act('accountant');
+SELECT test_expect_error($$UPDATE supplier_invoices SET status = 'approved', approved_by = 'a4000000-0000-0000-0000-000000000003' WHERE id = 'f9400000-0000-0000-0000-000000000020'$$,
+  '23514', 'P90-D16: the 1,500 invoice is still refused against Kofi''s 1,000 without a quantified advance');
+SELECT test_expect_error($$UPDATE supplier_invoices SET status = 'approved', approved_by = 'a4000000-0000-0000-0000-000000000003' WHERE id = 'f9400000-0000-0000-0000-000000000021'$$,
+  '23514', 'P90-D16: an invoice charged to the landlord of a property with no active agreement is not approved');
+
+-- A supplier payout for Kofi's invoice is paid only from Kofi's ledger.
+UPDATE supplier_invoices SET status = 'approved', approved_by = 'a4000000-0000-0000-0000-000000000003' WHERE id = 'f9400000-0000-0000-0000-000000000022';
+SELECT pg_temp.act('owner');
+INSERT INTO payouts (id, company_id, reference, payee_contact_id, payee_type, from_account_id, to_account_id, currency_code, amount, requested_by, supplier_invoice_id) VALUES
+  ('f9600000-0000-0000-0000-000000000022', 'a0000000-0000-0000-0000-000000000001', 'PAY-P9-R22', 'f5000000-0000-0000-0000-000000000002', 'supplier',
+   'aa000000-0000-0000-0000-000000000001', 'f9b00000-0000-0000-0000-000000000002', 'GHS', 300, 'a4000000-0000-0000-0000-000000000001',
+   'f9400000-0000-0000-0000-000000000022');
+SELECT pg_temp.act('accountant');
+UPDATE payouts SET status = 'approved', approved_by = 'a4000000-0000-0000-0000-000000000003' WHERE id = 'f9600000-0000-0000-0000-000000000022';
+UPDATE payouts SET status = 'paid', paid_on = '2026-03-07', bank_reference = 'GCB-R22' WHERE id = 'f9600000-0000-0000-0000-000000000022';
+SELECT pg_temp.act('owner');
+SELECT test_expect_error($$SELECT pg_temp.post('f9c00000-0000-0000-0000-000000000012', '2026-03-07', 'payout',
+  '[{"a": "landlord_ledger", "c": "f5000000-0000-0000-0000-000000000004", "dr": 300},
+    {"a": "client_bank", "b": "aa000000-0000-0000-0000-000000000001", "cr": 300}]', 'f9600000-0000-0000-0000-000000000022', 'test.payout')$$,
+  '23514', 'client money: a supplier payout for Kofi''s invoice is never completed against Esi''s funded ledger');
+SELECT pg_temp.post('f9c00000-0000-0000-0000-000000000013', '2026-03-07', 'payout',
+  '[{"a": "landlord_ledger", "c": "f5000000-0000-0000-0000-000000000003", "dr": 300},
+    {"a": "client_bank", "b": "aa000000-0000-0000-0000-000000000001", "cr": 300}]', 'f9600000-0000-0000-0000-000000000022', 'test.payout');
+UPDATE payouts SET posting_id = 'f9c00000-0000-0000-0000-000000000013' WHERE id = 'f9600000-0000-0000-0000-000000000022';
+SELECT test_assert((SELECT posting_id = 'f9c00000-0000-0000-0000-000000000013' FROM payouts WHERE id = 'f9600000-0000-0000-0000-000000000022')
+                   AND app.party_balance('a0000000-0000-0000-0000-000000000001', 'landlord', 'f5000000-0000-0000-0000-000000000004', 'GHS') = 1000,
+  'client money: the posting that debits Kofi is completed and linked; Esi''s 1,000 is untouched');
+
+-- Reversal boundary: a reversal still open counts in the balance and also restores the payout's reservation.
+SELECT pg_temp.act('owner');
+INSERT INTO payouts (id, company_id, reference, payee_contact_id, payee_type, from_account_id, to_account_id, currency_code, amount, requested_by) VALUES
+  ('f9600000-0000-0000-0000-000000000023', 'a0000000-0000-0000-0000-000000000001', 'PAY-P9-R23', 'f5000000-0000-0000-0000-000000000003', 'landlord',
+   'aa000000-0000-0000-0000-000000000001', 'f9b00000-0000-0000-0000-000000000003', 'GHS', 400, 'a4000000-0000-0000-0000-000000000001');
+SELECT pg_temp.act('accountant');
+UPDATE payouts SET status = 'approved', approved_by = 'a4000000-0000-0000-0000-000000000003' WHERE id = 'f9600000-0000-0000-0000-000000000023';
+UPDATE payouts SET status = 'paid', paid_on = '2026-03-08', bank_reference = 'GCB-R23' WHERE id = 'f9600000-0000-0000-0000-000000000023';
+SELECT pg_temp.act('owner');
+SELECT pg_temp.post('f9c00000-0000-0000-0000-000000000014', '2026-03-08', 'payout',
+  '[{"a": "landlord_ledger", "c": "f5000000-0000-0000-0000-000000000003", "dr": 400},
+    {"a": "client_bank", "b": "aa000000-0000-0000-0000-000000000001", "cr": 400}]', 'f9600000-0000-0000-0000-000000000023', 'test.payout');
+UPDATE payouts SET posting_id = 'f9c00000-0000-0000-0000-000000000014' WHERE id = 'f9600000-0000-0000-0000-000000000023';
+SELECT test_assert(app.landlord_available_funds('a0000000-0000-0000-0000-000000000001', 'f5000000-0000-0000-0000-000000000003', 'GHS') = 300,
+  'reversal boundary: Kofi has 300 after the 300 invoice and the 400 payout are posted');
+INSERT INTO postings (id, company_id, posting_date, currency_code, source_type, source_id, rule_code, description, reversal_of_id, created_by)
+VALUES ('f9c00000-0000-0000-0000-000000000015', 'a0000000-0000-0000-0000-000000000001', '2026-03-09', 'GHS', 'reversal',
+        'f9c00000-0000-0000-0000-000000000014', 'test.reversal', 'Payout returned', 'f9c00000-0000-0000-0000-000000000014',
+        'a4000000-0000-0000-0000-000000000001');
+INSERT INTO ledger_entries (company_id, posting_id, account_code, ledger_type, contact_id, bank_account_id, entry_date, currency_code, debit, credit, description)
+SELECT company_id, 'f9c00000-0000-0000-0000-000000000015', account_code, ledger_type, contact_id, bank_account_id, '2026-03-09', currency_code, credit, debit, 'Returned'
+  FROM ledger_entries WHERE posting_id = 'f9c00000-0000-0000-0000-000000000014';
+SELECT test_assert(app.landlord_available_funds('a0000000-0000-0000-0000-000000000001', 'f5000000-0000-0000-0000-000000000003', 'GHS') = 300,
+  'reversal boundary: with the reversal entered, the 400 is back on Kofi''s ledger and back under the payout''s reservation');
+SELECT pg_temp.act('accountant');
+SELECT test_expect_error($$UPDATE supplier_invoices SET status = 'approved', approved_by = 'a4000000-0000-0000-0000-000000000003' WHERE id = 'f9400000-0000-0000-0000-000000000023'$$,
+  '23514', 'reversal boundary: a 600 invoice is refused before the reversal completes, as it is after');
+SELECT pg_temp.act('owner');
+UPDATE postings SET status = 'posted' WHERE id = 'f9c00000-0000-0000-0000-000000000015';
+SELECT test_assert(app.landlord_available_funds('a0000000-0000-0000-0000-000000000001', 'f5000000-0000-0000-0000-000000000003', 'GHS') = 300
+                   AND (SELECT status = 'reversed' FROM postings WHERE id = 'f9c00000-0000-0000-0000-000000000014'),
+  'reversal boundary: once the reversal completes the figure is the same 300');
 
 -- ================================================= finding 4: reversal integrity
 INSERT INTO finance_transactions (id, company_id, reference, txn_type, direction, txn_date, currency_code, amount, bank_account_id,

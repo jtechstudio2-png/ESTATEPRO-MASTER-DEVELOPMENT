@@ -403,13 +403,16 @@ RETURNS numeric LANGUAGE sql STABLE AS $$
   -- A payout stays committed until its own postings have taken its amount off
   -- the landlord's ledger: only debits to that landlord's ledger in postings
   -- whose source is the payout release it, never more than its amount, and
-  -- whatever their number or rule code.
+  -- whatever their number or rule code. A posting with a reversal under way
+  -- (open in this transaction) no longer counts, just as the balance already
+  -- includes the reversal's lines: both use the same boundary.
   SELECT coalesce((SELECT sum(greatest(po.amount - coalesce((
                        SELECT sum(le.debit - le.credit)
                          FROM ledger_entries le JOIN postings p ON p.company_id = le.company_id AND p.id = le.posting_id
                         WHERE le.company_id = po.company_id AND le.ledger_type = 'landlord' AND le.contact_id = po.payee_contact_id
                           AND le.currency_code = po.currency_code AND p.source_type = 'payout' AND p.source_id = po.id
-                          AND (p.status = 'posted' OR p.id = p_posting_id)), 0), 0))
+                          AND ((p.status = 'posted' AND NOT EXISTS (SELECT 1 FROM postings r WHERE r.company_id = p.company_id AND r.reversal_of_id = p.id))
+                               OR p.id = p_posting_id)), 0), 0))
                      FROM payouts po
                     WHERE po.company_id = p_company_id AND po.payee_type = 'landlord' AND po.payee_contact_id = p_landlord_id
                       AND po.currency_code = p_currency AND po.id IS DISTINCT FROM p_exclude_payout
@@ -418,7 +421,8 @@ RETURNS numeric LANGUAGE sql STABLE AS $$
                        SELECT sum(le.debit - le.credit)
                          FROM ledger_entries le JOIN postings p ON p.company_id = le.company_id AND p.id = le.posting_id
                         WHERE le.company_id = si.company_id AND le.ledger_type = 'landlord' AND le.contact_id = p_landlord_id
-                          AND (p.status = 'posted' OR p.id = p_posting_id)
+                          AND ((p.status = 'posted' AND NOT EXISTS (SELECT 1 FROM postings r WHERE r.company_id = p.company_id AND r.reversal_of_id = p.id))
+                               OR p.id = p_posting_id)
                           AND ((p.source_type = 'supplier_invoice' AND p.source_id = si.id)
                                OR (p.source_type = 'payout' AND p.source_id IN (SELECT x.id FROM payouts x
                                                                                  WHERE x.company_id = si.company_id
@@ -542,7 +546,7 @@ ALTER TABLE supplier_invoices
   ADD CONSTRAINT supplier_invoices_advance_complete CHECK (
     (advance_amount IS NULL AND advance_reason IS NULL AND advance_recovery IS NULL AND advance_landlord_contact_id IS NULL
      AND advance_approved_by IS NULL AND advance_approved_at IS NULL)
-    OR (advance_amount > 0 AND advance_amount <= amount + tax_amount AND chargeable_to = 'landlord'
+    OR (advance_amount IS NOT NULL AND advance_amount > 0 AND advance_amount <= amount + tax_amount AND chargeable_to = 'landlord'
         AND btrim(coalesce(advance_reason, '')) <> '' AND btrim(coalesce(advance_recovery, '')) <> ''
         AND advance_landlord_contact_id IS NOT NULL AND advance_approved_by IS NOT NULL AND advance_approved_at IS NOT NULL)),
   ADD CONSTRAINT supplier_invoices_advance_second_person CHECK (
@@ -607,13 +611,19 @@ BEGIN
   -- The landlord locks are already held (app.supplier_invoices_guard), so
   -- each figure below is read after any competing payout or invoice of the
   -- same landlord has committed or rolled back.
+  -- An invoice charged to landlords needs one to charge: without an active
+  -- agreement on the property nobody's funds are checked or reserved.
+  IF NOT EXISTS (SELECT 1 FROM management_agreements ma
+                  WHERE ma.company_id = NEW.company_id AND ma.property_id = NEW.property_id AND ma.status = 'active') THEN
+    RAISE EXCEPTION 'an invoice charged to the landlord needs an active management agreement on its property' USING ERRCODE = 'check_violation';
+  END IF;
   FOR landlord IN SELECT DISTINCT ma.landlord_contact_id FROM management_agreements ma
                    WHERE ma.company_id = NEW.company_id AND ma.property_id = NEW.property_id AND ma.status = 'active' ORDER BY 1 LOOP
     PERFORM app.finance_lock(app.party_lock_key(NEW.company_id, 'landlord', landlord, NEW.currency_code));
     balance := app.party_balance(NEW.company_id, 'landlord', landlord, NEW.currency_code);
     committed := app.landlord_committed_funds(NEW.company_id, landlord, NEW.currency_code);
     shortfall := NEW.amount + NEW.tax_amount - (balance - committed);
-    IF shortfall > 0 AND (NEW.advance_landlord_contact_id IS DISTINCT FROM landlord OR NEW.advance_amount < shortfall) THEN
+    IF shortfall > 0 AND (NEW.advance_landlord_contact_id IS DISTINCT FROM landlord OR coalesce(NEW.advance_amount, 0) < shortfall) THEN
       RAISE EXCEPTION 'approving this invoice would take % % already committed: landlord % holds % % against % % committed to approved payouts and invoices; record an agency advance approved by another member, or wait for funds',
         shortfall, NEW.currency_code, landlord, balance, NEW.currency_code, committed, NEW.currency_code USING ERRCODE = 'check_violation';
     END IF;

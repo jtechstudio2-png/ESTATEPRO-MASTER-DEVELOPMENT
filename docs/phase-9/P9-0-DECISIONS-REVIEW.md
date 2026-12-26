@@ -96,12 +96,25 @@ The existing races still pass: duplicate payouts, duplicate invoice payment, fee
 
 | Check | Result |
 |---|---|
-| SQL `verify.sh` (clean chain, 49 migrations) | OK, 35 files, 1,439 assertions (31: 178, 32: 52, 33: 89, 34: 59) |
+| SQL `verify.sh` (clean chain, 49 migrations) | OK, 35 files; suite 34 now 68 assertions after the 0.6 follow-up (31: 178, 32: 52, 33: 89) |
 | Rollback | 0049 down = 0048 schema (0 diff lines, event types identical); 0049 re-applies; 0049 + 0048 down = 0047 schema (0 diff lines). Refuses with an advance; refuses under a concurrent evidence write |
 | API | typecheck, lint; 69 files, 784 tests pass (`schema.ts` regenerated: six advance columns) |
 | Web | lint, typecheck, messages, 140 unit tests, build pass |
 | gitleaks | git and directory modes: no leaks |
 | CI (six required checks, OSV included) | Reported on the PR with the correction commit |
+
+## 0.6 Follow-up: re-review of 593f3b7
+
+The automated re-review of the payout follow-up raised four further defects. All four were confirmed against the code and corrected in place in 0048 and 0049. Each has a regression test in suite 34 that fails when only its own fix is reverted.
+
+| # | Defect | Correction | Regression test (fails against the defective code) |
+|---|---|---|---|
+| R1 | An advance could be approved with no amount: the CHECK evaluated to NULL, and the shortfall comparison then passed | `supplier_invoices_advance_complete` requires `advance_amount IS NOT NULL`; the shortfall check treats a missing amount as 0 | "an advance is never approved without an amount" |
+| R2 | An invoice charged to the landlord was approved, unchecked and unreserved, when the property had no active agreement | Approval is refused unless an active agreement names a landlord | "an invoice charged to the landlord of a property with no active agreement is not approved" |
+| R3 | A supplier payout's posting could debit an unrelated, funded landlord and still be linked | When a payout posting completes, landlord debits are limited to the payout's payee (landlord payouts) or to the landlords with an active agreement on the invoice's property (supplier payouts). The link check counts only those landlords | "a supplier payout for Kofi's invoice is never completed against Esi's funded ledger"; the posting that debits the right landlord completes and is linked |
+| R4 | The balance included an open reversal's lines, but the reversed payout posting still released its reservation, so an invoice could be approved against money committed again once the reversal completed | A payout posting with any reversal (open or completed) no longer releases the reservation, so balance and commitments use the same boundary | "with the reversal entered, the 400 is back … under the payout's reservation"; the 600 invoice is refused before the reversal completes, as it is after |
+
+Checks for this follow-up: SQL `verify.sh` OK (49 migrations, 35 files); rollback equivalence unchanged (0 diff lines both steps; 0049 re-applies); API typecheck, lint, 784 tests; web 140 tests; gitleaks clean in both modes. No web or API source changed, so the web build and the regenerated types are unaffected.
 
 Unchanged by this round: no posting engine (F1), no finance endpoint, no payment execution. F1–F9 remain blocked, and G5 remains mandatory. The risks in A8 are unchanged in status.
 

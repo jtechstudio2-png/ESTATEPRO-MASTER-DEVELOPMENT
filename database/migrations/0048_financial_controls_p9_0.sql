@@ -376,6 +376,27 @@ BEGIN
     END IF;
   END LOOP;
 
+  -- A payout's posting debits only the landlords the payout is for: the
+  -- payee of a landlord payout, or the landlords with an active agreement
+  -- on the property of a supplier invoice charged to the landlord. A
+  -- funded but unrelated landlord's ledger is never used to pay it.
+  IF p.source_type = 'payout' AND EXISTS (
+       SELECT 1 FROM ledger_entries le
+         JOIN payouts po ON po.company_id = le.company_id AND po.id = p.source_id
+        WHERE le.company_id = p.company_id AND le.posting_id = p.id AND le.ledger_type = 'landlord'
+          AND (po.payee_type = 'landlord' OR po.supplier_invoice_id IS NOT NULL)
+        GROUP BY le.contact_id, po.payee_type, po.payee_contact_id, po.supplier_invoice_id
+       HAVING sum(le.debit) > sum(le.credit)
+          AND CASE WHEN po.payee_type = 'landlord' THEN le.contact_id IS DISTINCT FROM po.payee_contact_id
+                   ELSE NOT EXISTS (SELECT 1 FROM supplier_invoices si JOIN management_agreements ma
+                                       ON ma.company_id = si.company_id AND ma.property_id = si.property_id AND ma.status = 'active'
+                                    WHERE si.company_id = p.company_id AND si.id = po.supplier_invoice_id
+                                      AND si.chargeable_to = 'landlord' AND ma.landlord_contact_id = le.contact_id)
+              END) THEN
+    RAISE EXCEPTION 'a payout''s posting debits only the landlord it pays for: the payee, or the landlord of the invoice''s property'
+      USING ERRCODE = 'check_violation';
+  END IF;
+
   -- Client and deposit bank accounts are never overdrawn in the ledger.
   FOR r IN SELECT l.bank_account_id
              FROM ledger_entries l JOIN ledger_accounts a ON a.code = l.account_code
@@ -996,7 +1017,11 @@ BEGIN
                                                                 WHERE si.company_id = NEW.company_id AND si.id = NEW.supplier_invoice_id
                                                                   AND si.chargeable_to = 'landlord') THEN
                     (SELECT coalesce(sum(le.debit - le.credit), 0) FROM ledger_entries le
-                      WHERE le.company_id = p.company_id AND le.posting_id = p.id AND le.ledger_type = 'landlord') = NEW.amount
+                      WHERE le.company_id = p.company_id AND le.posting_id = p.id AND le.ledger_type = 'landlord'
+                        AND le.contact_id IN (SELECT ma.landlord_contact_id
+                                                FROM supplier_invoices si2 JOIN management_agreements ma
+                                                  ON ma.company_id = si2.company_id AND ma.property_id = si2.property_id AND ma.status = 'active'
+                                               WHERE si2.company_id = NEW.company_id AND si2.id = NEW.supplier_invoice_id)) = NEW.amount
                   ELSE true
                 END) THEN
       RAISE EXCEPTION 'a payout names only its own completed posting, in its currency, paying its amount from its account and from the payee''s ledger'
