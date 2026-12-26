@@ -246,7 +246,9 @@ CREATE TABLE postings (
   CHECK ((status = 'reversed') = (reversed_at IS NOT NULL)),
   CHECK ((approved_by IS NULL) = (approved_at IS NULL)),
   CHECK (approved_by IS NULL OR approved_by IS DISTINCT FROM created_by),
-  CHECK (advance_approved_by IS NULL OR advance_approved_by IS DISTINCT FROM created_by)
+  -- An agency advance needs a recorded preparer and a different approver:
+  -- with no preparer on record, the approver could be the person who wrote it.
+  CHECK (advance_approved_by IS NULL OR (created_by IS NOT NULL AND advance_approved_by <> created_by))
 );
 COMMENT ON TABLE postings IS 'P9-D1/D2/D14: balanced journal header. Lines are ledger_entries.posting_id. Completed postings never change except posted → reversed.';
 COMMENT ON COLUMN postings.rule_code IS 'Posting rule that produced it. Rules come with F1, after G5; until then only the database controls exist.';

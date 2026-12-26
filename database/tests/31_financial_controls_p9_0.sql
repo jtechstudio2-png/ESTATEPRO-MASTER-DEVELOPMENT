@@ -179,8 +179,15 @@ SELECT test_expect_error($$SELECT pg_temp.post('c9c00000-0000-0000-0000-00000000
   '[{"a": "landlord_ledger", "c": "a5000000-0000-0000-0000-000000000001", "dr": 2100}, {"a": "agency_income", "cr": 2100}]')$$,
   '23514', 'P9-D3: a fee never takes a landlord ledger below zero');
 SAVEPOINT advance;
-SELECT pg_temp.post('c9c00000-0000-0000-0000-000000000021', '2026-03-05', 'GHS', 'management_fee',
-  '[{"a": "landlord_ledger", "c": "a5000000-0000-0000-0000-000000000001", "dr": 2100}, {"a": "agency_income", "cr": 2100}]', false);
+-- The fee is prepared by the owner (recorded), so a second member can approve the advance.
+INSERT INTO postings (id, company_id, posting_date, currency_code, source_type, source_id, rule_code, description, created_by)
+VALUES ('c9c00000-0000-0000-0000-000000000021', 'a0000000-0000-0000-0000-000000000001', '2026-03-05', 'GHS', 'management_fee',
+        'c9c00000-0000-0000-0000-000000000021', 'test.rule', 'Test management_fee', 'a4000000-0000-0000-0000-000000000001');
+INSERT INTO ledger_entries (company_id, posting_id, account_code, ledger_type, contact_id, entry_date, currency_code, debit, credit, description)
+SELECT 'a0000000-0000-0000-0000-000000000001', 'c9c00000-0000-0000-0000-000000000021', a.code, a.ledger_type,
+       CASE WHEN a.code = 'landlord_ledger' THEN 'a5000000-0000-0000-0000-000000000001'::uuid END, '2026-03-05', 'GHS',
+       CASE WHEN a.code = 'landlord_ledger' THEN 2100 ELSE 0 END, CASE WHEN a.code = 'agency_income' THEN 2100 ELSE 0 END, 'Test line'
+  FROM ledger_accounts a WHERE a.code IN ('landlord_ledger', 'agency_income');
 SELECT test_expect_error($$UPDATE postings SET advance_approved_by = 'a4000000-0000-0000-0000-000000000002' WHERE id = 'c9c00000-0000-0000-0000-000000000021'$$,
   '42501', 'P9-D3: an agency advance is approved only by the signed-in member with payout.approve');
 SELECT pg_temp.act('accountant');

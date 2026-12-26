@@ -392,6 +392,22 @@ SELECT test_assert(app.landlord_available_funds('a0000000-0000-0000-0000-0000000
                    AND (SELECT status = 'reversed' FROM postings WHERE id = 'f9c00000-0000-0000-0000-000000000014'),
   'reversal boundary: once the reversal completes the figure is the same 300');
 
+-- An agency advance on a posting with no recorded preparer: the approver could be its author.
+INSERT INTO postings (id, company_id, posting_date, currency_code, source_type, source_id, rule_code, description)
+VALUES ('f9c00000-0000-0000-0000-000000000016', 'a0000000-0000-0000-0000-000000000001', '2026-03-10', 'GHS', 'bank_line',
+        'f9c00000-0000-0000-0000-000000000016', 'test.rule', 'No preparer recorded');
+INSERT INTO ledger_entries (company_id, posting_id, account_code, ledger_type, contact_id, entry_date, currency_code, debit, credit, description)
+SELECT 'a0000000-0000-0000-0000-000000000001', 'f9c00000-0000-0000-0000-000000000016', a.code, a.ledger_type,
+       CASE WHEN a.code = 'landlord_ledger' THEN 'f5000000-0000-0000-0000-000000000003'::uuid END, '2026-03-10', 'GHS',
+       CASE WHEN a.code = 'landlord_ledger' THEN 800 ELSE 0 END, CASE WHEN a.code = 'suspense' THEN 800 ELSE 0 END, 'Test line'
+  FROM ledger_accounts a WHERE a.code IN ('landlord_ledger', 'suspense');
+SELECT pg_temp.act('accountant');
+SELECT test_expect_error($$UPDATE postings SET advance_approved_by = 'a4000000-0000-0000-0000-000000000003' WHERE id = 'f9c00000-0000-0000-0000-000000000016'$$,
+  '23514', 'P90-D16: no agency advance on a posting without a recorded preparer (the approver could be its author)');
+SELECT test_expect_error($$UPDATE postings SET status = 'posted' WHERE id = 'f9c00000-0000-0000-0000-000000000016'$$,
+  '23514', 'P90-D16: without an advance, the posting cannot take Kofi below zero');
+SELECT pg_temp.act('owner');
+
 -- ================================================= finding 4: reversal integrity
 INSERT INTO finance_transactions (id, company_id, reference, txn_type, direction, txn_date, currency_code, amount, bank_account_id,
                                   description, status, posted_at) VALUES
