@@ -193,9 +193,10 @@ SELECT pg_temp.reason('try');
 SELECT test_expect_error($$INSERT INTO role_permissions (role_id, permission_key, scope)
   VALUES ('e6000000-0000-0000-0000-000000000001', 'finance.reverse', 'all')$$,
   '42501', 'P90-R11: no member grants a permission they do not hold (role.manage alone is not enough)');
-SELECT test_expect_error($$INSERT INTO role_permissions (role_id, permission_key, scope)
-  VALUES ('e6000000-0000-0000-0000-000000000002', 'payout.approve', 'all')$$,
-  '42501', 'P90-R11: nobody widens their own role');
+-- Yaa holds user.manage, so removing it from another role would be allowed:
+-- only the own-role rule refuses this.
+SELECT test_expect_error($$DELETE FROM role_permissions WHERE role_id = 'e6000000-0000-0000-0000-000000000002' AND permission_key = 'user.manage'$$,
+  '42501', 'P90-R11: nobody changes their own role''s permissions, even one they hold (own-role rule)');
 SELECT test_expect_error($$UPDATE roles SET name = 'Chief admin' WHERE id = 'e6000000-0000-0000-0000-000000000002'$$,
   '42501', 'P90-R11: nobody changes their own role');
 
@@ -317,9 +318,17 @@ SELECT test_expect_error($$UPDATE supplier_invoices SET status = 'approved', app
 UPDATE supplier_invoices SET status = 'approved', approved_by = 'e4000000-0000-0000-0000-000000000004' WHERE id = 'e9400000-0000-0000-0000-000000000002';
 SELECT test_assert((SELECT status = 'approved' FROM supplier_invoices WHERE id = 'e9400000-0000-0000-0000-000000000002'),
   'P90-D9: an office accountant approves an invoice of their own office');
+-- Abena's role regains period.lock for her office, so only the scope rule
+-- can refuse the company-wide lock below.
+RESET ROLE;
+INSERT INTO role_permissions (role_id, permission_key, scope) VALUES ('e6000000-0000-0000-0000-000000000001', 'period.lock', 'office');
+SET LOCAL ROLE estatepro_app;
+SELECT test_assert(app.membership_has_permission('a0000000-0000-0000-0000-000000000001', 'e4000000-0000-0000-0000-000000000004', 'period.lock',
+                                                 ARRAY['a3000000-0000-0000-0000-000000000002']::uuid[]),
+  'P90-D9: Abena holds period.lock for the Tema office');
 SELECT test_expect_error($$INSERT INTO financial_periods (company_id, period_start, period_end, status, locked_by, locked_at)
   VALUES ('a0000000-0000-0000-0000-000000000001', '2025-03-01', '2025-03-31', 'locked', 'e4000000-0000-0000-0000-000000000004', now())$$,
-  '42501', 'P90-D9: locking a period needs company-wide authority');
+  '42501', 'P90-D9: locking a period needs company-wide authority (office-scoped period.lock is not enough)');
 SELECT pg_temp.act('accountant');
 UPDATE supplier_invoices SET status = 'approved', approved_by = 'a4000000-0000-0000-0000-000000000003' WHERE id = 'e9400000-0000-0000-0000-000000000001';
 SELECT test_assert((SELECT status = 'approved' FROM supplier_invoices WHERE id = 'e9400000-0000-0000-0000-000000000001'),

@@ -13,8 +13,10 @@
 -- run this script, then 0048_financial_controls_p9_0.down.sql.
 --
 -- It refuses to run while round-2 evidence is held: opening balances,
--- recorded payee changes, cancellations of payouts, or approved
--- reconciliation outcomes. Export those first and record the decision. Audit
+-- recorded payee changes, cancellations of payouts, approved reconciliation
+-- outcomes or agency advances on supplier invoices. The tables checked are
+-- locked first, so no such record can be written between the check and the
+-- drop. Export those first and record the decision. Audit
 -- records written by 0049 stay in audit_logs (append-only).
 --
 -- WARNING: after this rollback, access changes are no longer guarded or
@@ -25,11 +27,17 @@
 \set ON_ERROR_STOP 1
 BEGIN;
 
+-- Writers wait (or this waits for them) until the rollback commits or fails.
+LOCK TABLE bank_opening_balances, contact_payment_accounts, payouts, bank_reconciliations, supplier_invoices IN ACCESS EXCLUSIVE MODE;
+
 DO $$
 DECLARE
   held text := '';
 BEGIN
   IF EXISTS (SELECT 1 FROM bank_opening_balances) THEN held := held || ' bank_opening_balances'; END IF;
+  IF EXISTS (SELECT 1 FROM supplier_invoices WHERE advance_approved_by IS NOT NULL OR advance_amount IS NOT NULL) THEN
+    held := held || ' supplier_invoices(agency advance)';
+  END IF;
   IF EXISTS (SELECT 1 FROM contact_payment_accounts WHERE changed_by IS NOT NULL) THEN held := held || ' contact_payment_accounts.changed_by'; END IF;
   IF EXISTS (SELECT 1 FROM payouts WHERE cancelled_by IS NOT NULL OR cancellation_reason IS NOT NULL) THEN
     held := held || ' payouts(cancelled_by, cancellation_reason)';
@@ -87,6 +95,8 @@ DROP TRIGGER statements_isolation ON statements;
 DROP TRIGGER statements_office_scope ON statements;
 DROP TRIGGER supplier_invoices_isolation ON supplier_invoices;
 DROP TRIGGER supplier_invoices_office_scope ON supplier_invoices;
+DELETE FROM contact_reference_columns WHERE table_name = 'supplier_invoices' AND column_name = 'advance_landlord_contact_id';
+DROP TRIGGER supplier_invoices_reservation ON supplier_invoices;
 
 -- Objects created by 0049.
 DROP VIEW bank_statement_line_matching;
@@ -259,6 +269,7 @@ DROP FUNCTION app.payouts_reservation_policy();
 DROP FUNCTION app.postings_obligations_guard();
 DROP FUNCTION app.property_office(uuid,uuid);
 DROP FUNCTION app.role_permission_list(uuid);
+DROP FUNCTION app.supplier_invoices_reservation();
 
 -- Columns and constraints added by 0049.
 ALTER TABLE contact_payment_accounts
@@ -271,6 +282,17 @@ ALTER TABLE payouts
   DROP CONSTRAINT payouts_cancelled_by_fk,
   DROP COLUMN cancellation_reason,
   DROP COLUMN cancelled_by;
+ALTER TABLE supplier_invoices
+  DROP CONSTRAINT supplier_invoices_advance_second_person,
+  DROP CONSTRAINT supplier_invoices_advance_complete,
+  DROP CONSTRAINT supplier_invoices_advance_landlord_fk,
+  DROP CONSTRAINT supplier_invoices_advance_approved_by_fk,
+  DROP COLUMN advance_approved_at,
+  DROP COLUMN advance_approved_by,
+  DROP COLUMN advance_landlord_contact_id,
+  DROP COLUMN advance_recovery,
+  DROP COLUMN advance_reason,
+  DROP COLUMN advance_amount;
 ALTER TABLE bank_reconciliations
   DROP CONSTRAINT bank_reconciliations_difference_approved,
   DROP CONSTRAINT bank_reconciliations_balanced_means_zero,
@@ -288,7 +310,7 @@ ALTER TABLE bank_reconciliations
 -- the owner lifts that rule for this one deletion, inside this transaction.
 ALTER TABLE finance_audit_event_types DISABLE TRIGGER finance_audit_event_types_read_only;
 DELETE FROM finance_audit_event_types
- WHERE code IN ('opening_balance.proposed', 'opening_balance.approved', 'opening_balance.rejected');
+ WHERE code IN ('opening_balance.proposed', 'opening_balance.approved', 'opening_balance.rejected', 'supplier_invoice.advance_approved');
 ALTER TABLE finance_audit_event_types ENABLE TRIGGER finance_audit_event_types_read_only;
 
 COMMIT;

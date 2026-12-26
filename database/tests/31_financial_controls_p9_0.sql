@@ -404,9 +404,17 @@ UPDATE maintenance_requests SET approval_status = 'pending', currency_code = 'GH
  WHERE id = 'c9300000-0000-0000-0000-000000000001';
 UPDATE maintenance_requests SET approval_status = 'approved', approved_at = now(), approved_by_contact_id = 'a5000000-0000-0000-0000-000000000001'
  WHERE id = 'c9300000-0000-0000-0000-000000000001';
+SELECT test_expect_error($$UPDATE supplier_invoices SET status = 'approved', approved_by = 'a4000000-0000-0000-0000-000000000003' WHERE id = 'c9400000-0000-0000-0000-000000000001'$$,
+  '23514', 'P90-D16: an invoice is not approved with money committed elsewhere (Ama holds 2,000; 1,400 is committed to a paid, unposted payout; 1,200 > 600)');
+SAVEPOINT invoice_funds;
+SELECT pg_temp.act('owner');
+SELECT pg_temp.post('c9c00000-0000-0000-0000-000000000090', '2026-03-06', 'GHS', 'payment',
+  '[{"a": "client_bank", "b": "aa000000-0000-0000-0000-000000000001", "dr": 600}, {"a": "landlord_ledger", "c": "a5000000-0000-0000-0000-000000000001", "cr": 600}]');
+SELECT pg_temp.act('accountant');
 UPDATE supplier_invoices SET status = 'approved', approved_by = 'a4000000-0000-0000-0000-000000000003' WHERE id = 'c9400000-0000-0000-0000-000000000001';
 SELECT test_assert((SELECT status = 'approved' FROM supplier_invoices WHERE id = 'c9400000-0000-0000-0000-000000000001'),
-  'P9-D7: with the landlord''s recorded approval of 1,200, the invoice is approved');
+  'P9-D7: with the landlord''s recorded approval of 1,200 (and funds that cover it), the invoice is approved');
+ROLLBACK TO SAVEPOINT invoice_funds;
 
 -- Commissions (P9-D8).
 SELECT pg_temp.act('owner');
@@ -480,8 +488,8 @@ SELECT test_expect_error($$INSERT INTO bank_matches (company_id, bank_statement_
 SELECT test_expect_error($$UPDATE finance_transactions SET amount = 75 WHERE id = 'c9f00000-0000-0000-0000-000000000001'$$,
   '42501', 'P9-D11: a transaction of a locked period is not edited');
 SELECT test_assert((SELECT open_items = 2 FROM app.period_close_checklist('2026-03-01', '2026-03-31') WHERE check_code = 'payouts_in_progress')
-  AND (SELECT open_items = 1 FROM app.period_close_checklist('2026-03-01', '2026-03-31') WHERE check_code = 'supplier_invoices_not_approved'),
-  'P9-D11: the close checklist lists open items (one payout sent, one awaiting approval; one invoice awaiting approval)');
+  AND (SELECT open_items = 2 FROM app.period_close_checklist('2026-03-01', '2026-03-31') WHERE check_code = 'supplier_invoices_not_approved'),
+  'P9-D11: the close checklist lists open items (one payout sent, one awaiting approval; two invoices awaiting approval, KP-100 held back by P90-D16)');
 
 -- ------------------------------------------------- 9. reversal integrity
 SELECT test_expect_error($$SELECT pg_temp.reverse('c9c00000-0000-0000-0000-000000000040', 'c9c00000-0000-0000-0000-000000000003', '2026-03-05', 1)$$,

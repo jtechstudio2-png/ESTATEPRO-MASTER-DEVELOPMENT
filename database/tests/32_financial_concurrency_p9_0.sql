@@ -403,6 +403,72 @@ SELECT test_assert(dblink_error_message('a') LIKE '%is locked%', 'R2-2: the post
 SELECT count(*) FROM dblink_get_result('a', false) AS r(status text);
 SELECT test_assert(NOT EXISTS (SELECT 1 FROM postings WHERE id = 'd9c00000-0000-0000-0000-000000000028'), 'R2-2: nothing of it is kept');
 
+-- ------------------------------------------------- P90-D16: payout approval racing an invoice approval
+-- Ama Mensah (landlord of Labadi Flats) holds 600. A 500 payout and a 300
+-- invoice each fit alone; together they would commit more than she holds.
+SET app.user_id = 'a1000000-0000-0000-0000-000000000001';
+INSERT INTO contacts (id, company_id, contact_type, display_name)
+VALUES ('d9500000-0000-0000-0000-000000000010', 'a0000000-0000-0000-0000-000000000001', 'person', 'Ama Mensah (landlord, race)');
+INSERT INTO properties (id, company_id, reference, name, property_type_id, office_id, address_id, jurisdiction_code, timezone)
+VALUES ('d9700000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001', 'PRP-RACE-D16', 'Labadi Flats',
+        (SELECT id FROM property_types WHERE code = 'apartment_building' AND company_id IS NULL),
+        'a3000000-0000-0000-0000-000000000001', 'a2000000-0000-0000-0000-000000000001', 'GH', 'Africa/Accra');
+INSERT INTO management_agreements (id, company_id, reference, landlord_contact_id, property_id, service_level, status, currency_code,
+                                   fee_basis, fee_percent, start_date)
+VALUES ('d9d00000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000001', 'MGT-RACE-D16', 'd9500000-0000-0000-0000-000000000010',
+        'd9700000-0000-0000-0000-000000000001', 'fully_managed', 'active', 'GHS', 'percent_of_rent_collected', 10, '2026-01-01');
+RESET ROLE;
+INSERT INTO contact_payment_accounts (id, company_id, contact_id, account_type, account_name, provider_name, country_code, currency_code,
+                                      account_number_encrypted, last4, verified_at, verified_by, changed_at, changed_by) VALUES
+  ('d9b00000-0000-0000-0000-000000000010', 'a0000000-0000-0000-0000-000000000001', 'd9500000-0000-0000-0000-000000000010', 'bank', 'Ama Mensah', 'GCB', 'GH', 'GHS', '\x00', '1010', now() - interval '29 days', 'a4000000-0000-0000-0000-000000000001', now() - interval '30 days', 'a4000000-0000-0000-0000-000000000003');
+SET ROLE estatepro_app;
+BEGIN;
+INSERT INTO postings (id, company_id, posting_date, currency_code, source_type, source_id, rule_code, description)
+VALUES ('d9c00000-0000-0000-0000-000000000040', 'a0000000-0000-0000-0000-000000000001', '2026-05-04', 'GHS', 'payment',
+        'd9c10000-0000-0000-0000-000000000040', 'race.receipt', 'Rent May 2026 (Labadi)');
+INSERT INTO ledger_entries (company_id, posting_id, account_code, ledger_type, contact_id, bank_account_id, entry_date, currency_code, debit, credit, description) VALUES
+  ('a0000000-0000-0000-0000-000000000001', 'd9c00000-0000-0000-0000-000000000040', 'client_bank', 'bank', NULL, 'aa000000-0000-0000-0000-000000000001',
+   '2026-05-04', 'GHS', 600, 0, 'Rent May 2026'),
+  ('a0000000-0000-0000-0000-000000000001', 'd9c00000-0000-0000-0000-000000000040', 'landlord_ledger', 'landlord', 'd9500000-0000-0000-0000-000000000010', NULL,
+   '2026-05-04', 'GHS', 0, 600, 'Rent May 2026');
+UPDATE postings SET status = 'posted' WHERE id = 'd9c00000-0000-0000-0000-000000000040';
+COMMIT;
+INSERT INTO payouts (id, company_id, reference, payee_contact_id, payee_type, from_account_id, to_account_id, currency_code, amount, requested_by) VALUES
+  ('d9600000-0000-0000-0000-000000000040', 'a0000000-0000-0000-0000-000000000001', 'PAY-RACE-D16', 'd9500000-0000-0000-0000-000000000010', 'landlord',
+   'aa000000-0000-0000-0000-000000000001', 'd9b00000-0000-0000-0000-000000000010', 'GHS', 500, 'a4000000-0000-0000-0000-000000000001');
+INSERT INTO supplier_invoices (id, company_id, supplier_contact_id, invoice_number, invoice_date, currency_code, amount, tax_amount,
+                               chargeable_to, property_id, created_by) VALUES
+  ('d9400000-0000-0000-0000-000000000040', 'a0000000-0000-0000-0000-000000000001', 'd9500000-0000-0000-0000-000000000001', 'KP-RACE-D16',
+   '2026-05-05', 'GHS', 300, 0, 'landlord', 'd9700000-0000-0000-0000-000000000001', 'a4000000-0000-0000-0000-000000000001'),
+  ('d9400000-0000-0000-0000-000000000041', 'a0000000-0000-0000-0000-000000000001', 'd9500000-0000-0000-0000-000000000001', 'KP-RACE-D16B',
+   '2026-05-05', 'GHS', 100, 0, 'landlord', 'd9700000-0000-0000-0000-000000000001', 'a4000000-0000-0000-0000-000000000001');
+SELECT dblink_exec(c, $$SET app.user_id = 'a1000000-0000-0000-0000-000000000003'$$) FROM unnest(ARRAY['a', 'b']) AS c;
+SELECT dblink_exec('a', 'BEGIN');
+SELECT dblink_exec('a', $$UPDATE payouts SET status = 'approved', approved_by = 'a4000000-0000-0000-0000-000000000003' WHERE id = 'd9600000-0000-0000-0000-000000000040'$$);
+SELECT dblink_send_query('b', $$UPDATE supplier_invoices SET status = 'approved', approved_by = 'a4000000-0000-0000-0000-000000000003' WHERE id = 'd9400000-0000-0000-0000-000000000040'$$);
+SELECT pg_sleep(0.3);
+SELECT test_assert(dblink_is_busy('b') = 1, 'P90-D16: an invoice approval waits for a payout approval of the same landlord (landlord lock)');
+SELECT dblink_exec('a', 'COMMIT');
+SELECT count(*) FROM dblink_get_result('b', false) AS r(status text);
+SELECT test_assert(dblink_error_message('b') LIKE '%already committed%', 'P90-D16: the invoice is refused once the payout commits (600 − 500 < 300)');
+SELECT count(*) FROM dblink_get_result('b', false) AS r(status text);
+-- The other order: an invoice approval in progress holds back a payout request.
+SELECT dblink_exec('b', $$SET app.user_id = 'a1000000-0000-0000-0000-000000000001'$$);
+SELECT dblink_exec('a', 'BEGIN');
+SELECT dblink_exec('a', $$UPDATE supplier_invoices SET status = 'approved', approved_by = 'a4000000-0000-0000-0000-000000000003' WHERE id = 'd9400000-0000-0000-0000-000000000041'$$);
+SELECT dblink_send_query('b', $$INSERT INTO payouts (id, company_id, reference, payee_contact_id, payee_type, from_account_id, to_account_id, currency_code, amount, requested_by)
+  VALUES ('d9600000-0000-0000-0000-000000000041', 'a0000000-0000-0000-0000-000000000001', 'PAY-RACE-D16B', 'd9500000-0000-0000-0000-000000000010', 'landlord',
+          'aa000000-0000-0000-0000-000000000001', 'd9b00000-0000-0000-0000-000000000010', 'GHS', 100, 'a4000000-0000-0000-0000-000000000001')$$);
+SELECT pg_sleep(0.3);
+SELECT test_assert(dblink_is_busy('b') = 1, 'P90-D16: a payout request waits for an invoice approval of the same landlord');
+SELECT dblink_exec('a', 'COMMIT');
+SELECT count(*) FROM dblink_get_result('b', false) AS r(status text);
+SELECT test_assert(dblink_error_message('b') LIKE '%available%', 'P90-D16: the payout is refused once the invoice commits (600 − 500 − 100 = 0)');
+SELECT count(*) FROM dblink_get_result('b', false) AS r(status text);
+SELECT test_assert(app.landlord_available_funds('a0000000-0000-0000-0000-000000000001', 'd9500000-0000-0000-0000-000000000010', 'GHS') = 0
+  AND (SELECT status FROM supplier_invoices WHERE id = 'd9400000-0000-0000-0000-000000000040') = 'received',
+  'P90-D16: nothing is over-committed: 500 to the payout, 100 to the invoice, the 300 invoice still awaiting funds');
+
 -- ------------------------------------------------- clean up the committed rows
 SELECT dblink_disconnect('a');
 SELECT dblink_disconnect('b');
@@ -424,6 +490,7 @@ DELETE FROM contact_payment_accounts WHERE id::text LIKE 'd9b%';
 DELETE FROM bank_accounts WHERE id::text LIKE 'd9a2%';
 DELETE FROM financial_periods WHERE id::text LIKE 'd9f%';
 DELETE FROM management_agreements WHERE id::text LIKE 'd9d%';
+DELETE FROM properties WHERE id::text LIKE 'd97%';
 DELETE FROM contacts WHERE id::text LIKE 'd95%';
 SET session_replication_role = origin;
 SELECT test_assert((SELECT count(*) = 0 FROM postings) AND (SELECT count(*) = 0 FROM payouts) AND (SELECT count(*) = 0 FROM bank_matches),

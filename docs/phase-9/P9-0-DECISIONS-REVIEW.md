@@ -4,11 +4,104 @@
 |---|---|
 | Date | 26 December 2026 |
 | Branch | `phase-9/readiness`. **Not merged**, and not to be merged until these decisions are reviewed and approved |
-| Status | **Under review (round 2).** Round 1: P9-0 accepted as technically complete for review. Round 2: the isolation fix (`1b0b4a3`) is approved as an interim safeguard, subject to final architectural verification. Decisions are amended as in Part A. Final approval and merge are pending |
+| Status | **Under review (round 3: review corrections).** The PR #59 review found ten defects in the round-2 code. All ten and the recommended D16 invoice safeguard are corrected in Part 0, in a new commit on the same branch. Earlier commits are kept unchanged. Round 2 status: the isolation fix (`1b0b4a3`) was approved as an interim safeguard; the decisions as amended in Part A stand. Final approval and merge are pending |
 | Purpose | Part A answers the product owner's round-2 review: decision statuses, database changes, concurrency verification, the permission-change audit, test and CI results, remaining accountant items, risks, references and a merge recommendation. Part B keeps the round-1 record unchanged, except that its statuses are superseded by Part A |
 | Gates | G5 (independent accountant review) is mandatory. F1 to F9 stay blocked. P9-W is authorised and is kept separate from this branch's P9-0 files |
 
 **Correction found during this review.** Checking point 4 showed a concurrency defect in the P9-0 code as committed at `3df9dfb`. A session at REPEATABLE READ or SERIALIZABLE isolation could read a balance from a snapshot taken before it waited for the ledger lock. Two 500 payouts from 700 available were both accepted. The application's default, READ COMMITTED, was not affected. The fix refuses any financial write that is not at READ COMMITTED. It comes with three new concurrency assertions and is in the commit after `3df9dfb` (§4.3). `3df9dfb` and its CI evidence are kept unchanged (§8).
+
+---
+
+# Part 0 · Round 3: review corrections (26 December 2026)
+
+The PR #59 review (product owner, CodeRabbit and Graphify) confirmed ten defects in 0048 and 0049 as they stood at `6ba261f`. The product owner approved correcting all ten, plus the recommended safeguard for D16 supplier-invoice approval. The corrections are made in place in 0048 and 0049, because neither has been merged or applied to any shared database. No new migration was added. They come in one new commit on `phase-9/readiness`. Nothing was reset, rebased or force-pushed.
+
+Every corrected rule has a regression test. Each test was shown to **fail against the defective code** by putting the reviewed function body back, or removing the trigger, in a copy of the verified database. Each **passes after the correction** (§0.3).
+
+## 0.1 Findings and corrections
+
+| # | Finding (review) | Correction | Where |
+|---|---|---|---|
+| 1 | `created_by` of a supplier invoice or commission could be changed. Combined with approval in one statement, this let the person who entered a record approve it by naming someone else as the entrant | `created_by` is fixed once the row exists, on every update, alone or combined with any other change (42501) | 0048 `supplier_invoices_guard`, `commissions_guard` |
+| 2 | A payout's `posting_id` could name any posting, or be set at request time, releasing the payout's reservation without the money having been posted | `posting_id` cannot be set on insert. It is set once, after payment, and only to a **posted** posting of the same company whose source is this payout (`source_type = 'payout'`, `source_id` = the payout). That posting must be in the payout's currency, and its ledger entries must credit the payout's own `from_account_id` by exactly the payout amount. A duplicate posting for the same payout is refused by the existing unique source key | 0048 `payouts_guard` |
+| 3 | D16: a landlord-chargeable invoice could be approved even though the landlord's money was already committed to approved or unposted payouts, so commitments could exceed the ledger | **Safeguard.** Approval of a landlord-chargeable invoice takes the landlord lock and checks the invoice against the landlord's balance less committed funds, for every landlord with an active agreement on the property in the invoice's currency. It is refused with the figures if short. **The only exception is an authorised agency advance** (§0.2) | 0049 `supplier_invoices_reservation` |
+| 4 | A draft reversal was validated when created but not when its amount, account or original changed, or when it was posted | The reversal checks (same company, original posted, amount and accounts mirrored, one reversal per original) run on insert, on any change of the original, **and on every update of a draft, including the update that posts it** | 0048 `finance_transactions_reversal_guard` |
+| 5 | A received or disputed supplier invoice in a locked period could have its financial terms changed | Any change to invoice date, due date, amount, tax, currency, chargeable party, supplier, property, unit or work order is refused when the old **or** new date is in a locked period. Status changes (for example dispute) are still allowed | 0048 `supplier_invoices_guard` |
+| 6 | A paid commission's payment date and payroll reference could be edited afterwards | Once paid, every field is fixed except `notes` (and the version and timestamp). A change is recorded as an adjustment | 0048 `commissions_guard` |
+| 7 | The period of a commission payment was taken from the database session's time zone, so a payment near midnight could fall into the wrong (possibly locked or open) period | The date is taken in the **agency's** time zone (`companies.default_timezone`, UTC if unset). Tested at 23:30 on 31 March in Accra (UTC+0) with the session in Pacific/Auckland. Also tested for a London agency after the change to British Summer Time (29 March 2026, UTC+1): 22:30Z on 31 March is 23:30 local, still March, and is refused (locked); 23:30Z is 00:30 on 1 April and is accepted | 0048 `commissions_guard` |
+| 8 | The finance audit record lost a failed payout's failure reason. The reason was read from the first reason key present, and a JSON-null `cancellation_reason` hid `failure_reason` | The reason is the first **non-blank** of cancellation, failure, decision, difference explanation, unmatch, void and advance reasons. The before and after status of every transition is kept, as before | 0049 `finance_audit` |
+| 9 | The 0048 and 0049 rollbacks checked for evidence and then dropped tables. A transaction committing evidence between the two could have it destroyed | Each rollback takes `ACCESS EXCLUSIVE` locks on all evidence tables **before** the evidence check. A concurrent writer is waited for, its commit is seen, and the rollback refuses | rollback scripts |
+| 10 | Two tests passed for the wrong reason: the "own role" test was refused by a different rule (the actor did not hold the permission), and the office-scoped period-lock test was refused because the member's `period.lock` had been revoked earlier in the suite | The own-role test now removes a permission the actor holds (`user.manage`) from their own role, so only the own-role rule can refuse it. The period-lock test restores Abena's office-scoped `period.lock`, asserts she holds it, and then asserts a company-wide lock is refused | suite 33 |
+
+Also corrected while testing: the new `advance_landlord_contact_id` references contacts. It is registered in the contact-merge catalogue (0022) as `block`, like the invoice's supplier, so a merge cannot silently repoint a financial record. The API catalogue test found this.
+
+## 0.2 D16 agency advance (provisional until G5)
+
+When a landlord's funds do not cover an invoice, approval is refused, unless the agency explicitly agrees to advance its own money. The advance is recorded on the invoice, never as a change to client money:
+
+- **Recorded fields.** Amount, purpose (`advance_reason`), recovery obligation (`advance_recovery`), beneficiary landlord (`advance_landlord_contact_id`), approver and time. All or none must be set. The amount must be positive and no more than the invoice total. The invoice must be landlord-chargeable, and the reason and recovery must be non-blank.
+- **Second person.** The approver must hold `payout.approve` over the property's office, and must be neither the member who entered the invoice nor the member who approves it (two CHECK constraints plus the trigger).
+- **When.** Only on a received or disputed invoice, never in the same statement as a status change, and never on insert. The beneficiary must be a landlord with an active agreement on the property in the invoice's currency. The advance must cover the shortfall for that landlord.
+- **Fixed.** Once recorded, the advance cannot be changed. Nor can the invoice's amount, tax, currency, chargeable party, property, unit or supplier.
+- **Client money stays separate.** The advance lets the invoice be approved. The landlord's available funds then show the deficit (−300 in the test). Every later supplier payout *from client money* for that landlord, and every landlord payout, is refused until the ledger covers it. How agency money reaches the supplier, and how the advance is recovered, is not implemented: no posting engine, no payment.
+- **Audit.** A `supplier_invoice.advance_approved` event records the amount, purpose, recovery obligation and beneficiary.
+- **Rollback.** The 0049 rollback refuses while any advance exists.
+
+**Accounting treatment is provisional until G5** (added to A7): the account the advance is held in, how it is paid to the supplier from operating funds, and how and when it is recovered from the landlord.
+
+## 0.3 Regression evidence: each test fails against the defective code
+
+Method: a copy of the verified database (`createdb -T estatepro_verify`). The function body is restored with the reviewed code's line, or the new trigger is dropped. Then the suite is run.
+
+| Defective rule restored | Suite | Result against defect |
+|---|---|---|
+| 1 invoice `created_by` changeable | 34 | FAIL "the member who entered an invoice cannot approve it by naming another entrant in the same statement" |
+| 1 commission `created_by` changeable | 34 | FAIL "the member who recorded a commission cannot approve it by naming another recorder in the same statement" |
+| 2 posting on request | 34 | FAIL "a payout is never requested with a posting already named" |
+| 2 any posting accepted | 34 | FAIL "an unrelated completed posting cannot release a payout's reservation" |
+| 3 no invoice funds check | 34 | FAIL "an invoice of 300 is not approved when 500 of Yaw's 600 is committed to an approved payout" |
+| 4 reversal checked only on insert | 34 | FAIL "a draft reversal cannot be posted for another amount (1, not 600)" |
+| 5 period lock only on dates | 34 | FAIL "a received invoice of a locked period keeps its amount" |
+| 6 paid commission editable | 34 | FAIL "a paid commission keeps its payment date" |
+| 7 session time zone | 34 | FAIL "paid at 23:30 on 31 March in Accra is in March (locked), although it is 1 April in the session's zone" |
+| 8 reviewed `finance_audit` | 34 | FAIL "a failed payout's audit record keeps its failure reason" |
+| 9 reviewed rollbacks (0049, 0048) | race script | Reviewed: rollback exit 0, and the table is dropped together with the row committed during the rollback. Corrected: the rollback waits, then refuses ("evidence is held in bank_opening_balances" / "in postings"), and the row is kept |
+| 10 own-role rule removed | 33 | Reviewed suite: all pass (the rule is not isolated). Corrected suite: FAIL "nobody changes their own role's permissions, even one they hold" |
+| 10 company-wide period-lock scope removed | 33 | Reviewed suite: all pass. Corrected suite: FAIL "locking a period needs company-wide authority (office-scoped period.lock is not enough)" |
+
+## 0.4 Combined behaviour and concurrency
+
+Suite 34 (57 assertions, one transaction, as the runtime role) works through one landlord's money end to end:
+
+- a receipt; a payout reserved, posted and linked;
+- an invoice refused, then a smaller one approved to exactly zero available;
+- a refusal in another currency (USD);
+- an advance refused for missing recovery, wrong landlord, wrong currency, a short amount, the entrant, or an agent without `payout.approve`;
+- an advance recorded by a second member and audited, then terms changes refused, and approval by a third member;
+- supplier and landlord payouts from client money refused while the deficit stands;
+- cross-company access refused (company B sees none of the rows and cannot write them);
+- `audit_logs` cannot be updated by the runtime role.
+
+New races in suite 32 (two live sessions, now 52 assertions):
+
+- **invoice approval vs payout approval** for the same landlord: the invoice waits for the payout's lock and is refused once the payout commits (600 − 500 < 300);
+- **payout request vs invoice approval**: the request waits and is refused once the invoice commits (600 − 500 − 100 = 0);
+- **rollback vs a concurrent evidence write**: shown in §0.3 for both rollbacks.
+
+The existing races still pass: duplicate payouts, duplicate invoice payment, fee vs payout, duplicate posting, open posting, bank-line matching, isolation level, reversal, transfer, period lock vs posting.
+
+## 0.5 Verification (local, 26 December 2026)
+
+| Check | Result |
+|---|---|
+| SQL `verify.sh` (clean chain, 49 migrations) | OK, 35 files, 1,437 assertions (31: 178, 32: 52, 33: 89, 34: 57) |
+| Rollback | 0049 down = 0048 schema (0 diff lines, event types identical); 0049 re-applies; 0049 + 0048 down = 0047 schema (0 diff lines). Refuses with an advance; refuses under a concurrent evidence write |
+| API | typecheck, lint; 69 files, 784 tests pass (`schema.ts` regenerated: six advance columns) |
+| Web | lint, typecheck, messages, 140 unit tests, build pass |
+| gitleaks | git and directory modes: no leaks |
+| CI (six required checks, OSV included) | Reported on the PR with the correction commit |
+
+Unchanged by this round: no posting engine (F1), no finance endpoint, no payment execution. F1–F9 remain blocked, and G5 remains mandatory. The risks in A8 are unchanged in status.
 
 ---
 
@@ -226,7 +319,8 @@ No existing test was weakened. Changed assertions were made stricter: the provis
 | D16 point 5 | Treatment of agreement floats |
 | D10 | Default hold (24 hours) and range |
 | D7 | Whether `difference_approved` reconciliations need a value threshold or a suspense posting |
-| FC-1 to FC-23 | All rules in ADR-010 remain in G5 scope |
+| D16 agency advance (round 3) | The account the advance is held in; how agency money pays the supplier; how and when the advance is recovered from the landlord; whether a cap or ageing limit applies |
+| FC-1 to FC-28 | All rules in ADR-010 remain in G5 scope |
 
 ## A8. Outstanding risks
 

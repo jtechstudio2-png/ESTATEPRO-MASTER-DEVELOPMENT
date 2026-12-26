@@ -2769,6 +2769,15 @@ export interface Subscriptions {
 }
 
 export interface SupplierInvoices {
+  /**
+   * P90-D16: agency advance approved for this invoice (landlord funds short). Accounting treatment provisional until Gate G5.
+   */
+  advanceAmount: Numeric | null;
+  advanceApprovedAt: Timestamp | null;
+  advanceApprovedBy: string | null;
+  advanceLandlordContactId: string | null;
+  advanceReason: string | null;
+  advanceRecovery: string | null;
   amount: Numeric;
   approvedAt: Timestamp | null;
   approvedBy: string | null;

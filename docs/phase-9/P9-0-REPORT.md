@@ -182,3 +182,20 @@ Full detail: `P9-0-DECISIONS-REVIEW.md`, Part A. ADR-010 is amended with FC-16 t
 | CI | Reported with the round-2 commit |
 | Not introduced | No posting engine (F1), no finance endpoint, no payment execution. F1 to F9 remain blocked; G5 remains mandatory |
 
+---
+
+## 12. Round 3: review corrections (26 December 2026)
+
+Full detail: `P9-0-DECISIONS-REVIEW.md`, Part 0. ADR-010 is amended with FC-24 to FC-28.
+
+| Item | Result |
+|---|---|
+| Findings corrected | 10 of 10, plus the D16 invoice safeguard: (1) `created_by` fixed; (2) a payout names only its own posted posting, in its currency, paying its amount from its account; (3) invoice approval checks committed landlord funds, with an authorised agency advance as the only exception; (4) reversals re-validated on every draft change and when posted; (5) a locked period freezes an invoice's financial terms; (6) a paid commission is fixed; (7) the commission period follows the agency's time zone; (8) audit keeps the failure reason; (9) rollbacks lock before the evidence check; (10) two tests now isolate their rule |
+| Migrations | 0048 and 0049 corrected in place (never merged or applied to a shared database); no new migration |
+| Regression evidence | Every corrected rule has a test that fails against the reviewed code and passes after the correction (decisions review §0.3) |
+| SQL (`verify.sh`) | OK: 49 migrations and 35 files; 1,437 assertions (suite 34, new: 57; suite 33: 89; suite 32: 52; suite 31: 178) |
+| Rollback | Schema identical to 0048 after the 0049 rollback, and to 0047 after both; 0049 re-applies. Refuses with an agency advance, and refuses when evidence is committed while it waits |
+| API | 69 files, 784 tests; typecheck and lint pass. The contact-merge catalogue test found the new advance column, now registered as `block` |
+| Web | Lint, typecheck, messages, 140 unit tests, build: all pass |
+| Provisional until G5 | Accounting treatment of the agency advance: holding account, payment from operating funds, recovery |
+| Not introduced | No posting engine, finance endpoint or payment execution. F1 to F9 remain blocked; G5 remains mandatory |

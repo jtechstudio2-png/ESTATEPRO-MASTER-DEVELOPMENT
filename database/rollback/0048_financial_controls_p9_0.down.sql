@@ -12,10 +12,18 @@
 --
 -- It refuses to run while any P9-0 table or column holds data. Those rows are
 -- financial evidence: export them first (docs/phase-9/P9-0-REPORT.md §4) and
--- record the decision. Audit records written by P9-0 stay in audit_logs.
+-- record the decision. Audit records written by P9-0 stay in audit_logs. The
+-- tables checked are locked first, so no evidence can be written between the
+-- check and the drop. (ledger_accounts and finance_audit_event_types hold
+-- only the reference rows this migration seeds; the runtime roles can only
+-- read them.)
 -- =============================================================================
 \set ON_ERROR_STOP 1
 BEGIN;
+
+-- Writers wait (or this waits for them) until the rollback commits or fails.
+LOCK TABLE postings, bank_statement_batches, bank_matches, bank_reconciliations, ledger_entries, payouts, commissions,
+  bank_statement_lines IN ACCESS EXCLUSIVE MODE;
 
 DO $$
 DECLARE

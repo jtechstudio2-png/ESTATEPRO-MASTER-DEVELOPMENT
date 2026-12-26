@@ -553,7 +553,11 @@ BEGIN
     PERFORM app.assert_period_open(OLD.company_id, OLD.txn_date);
     RETURN OLD;
   END IF;
-  IF NEW.reversal_of_id IS NOT NULL AND (TG_OP = 'INSERT' OR NEW.reversal_of_id IS DISTINCT FROM OLD.reversal_of_id) THEN
+  -- A reversal is checked against its original when it is entered, whenever
+  -- it changes while a draft, and when it is posted: an edit can never turn
+  -- a valid draft reversal into a wrong posted one.
+  IF NEW.reversal_of_id IS NOT NULL
+     AND (TG_OP = 'INSERT' OR NEW.reversal_of_id IS DISTINCT FROM OLD.reversal_of_id OR OLD.status = 'draft') THEN
     SELECT * INTO orig FROM finance_transactions WHERE company_id = NEW.company_id AND id = NEW.reversal_of_id;
     IF orig.status IS DISTINCT FROM 'posted' OR orig.reversal_of_id IS NOT NULL THEN
       RAISE EXCEPTION 'only a posted transaction that is not itself a reversal can be reversed' USING ERRCODE = 'check_violation';
@@ -739,6 +743,11 @@ BEGIN
   IF NEW.approved_by IS NOT NULL AND NEW.approved_by = NEW.created_by THEN
     RAISE EXCEPTION 'the member who entered a supplier invoice cannot approve it' USING ERRCODE = 'check_violation';
   END IF;
+  -- Who entered an invoice never changes, so the approver can never be made
+  -- to look like a second person (not even in the approving statement).
+  IF TG_OP = 'UPDATE' AND NEW.created_by IS DISTINCT FROM OLD.created_by THEN
+    RAISE EXCEPTION 'the member who entered a supplier invoice is fixed' USING ERRCODE = 'insufficient_privilege';
+  END IF;
   IF TG_OP = 'INSERT' THEN
     IF NEW.status <> 'received' OR NEW.approved_by IS NOT NULL THEN
       RAISE EXCEPTION 'a supplier invoice is entered as received and approved afterwards' USING ERRCODE = 'check_violation';
@@ -766,8 +775,14 @@ BEGIN
     RETURN NEW;
   END IF;
 
-  -- received or disputed: terms may still change, within open periods.
-  IF NEW.invoice_date IS DISTINCT FROM OLD.invoice_date THEN
+  -- received or disputed: terms may still change, within open periods. Any
+  -- change of the financial terms (not only the date) is checked against the
+  -- period the invoice is in and the one it moves to.
+  IF (NEW.invoice_date, NEW.due_date, NEW.amount, NEW.tax_amount, NEW.currency_code, NEW.chargeable_to, NEW.supplier_contact_id,
+      NEW.property_id, NEW.unit_id, NEW.maintenance_request_id)
+     IS DISTINCT FROM
+     (OLD.invoice_date, OLD.due_date, OLD.amount, OLD.tax_amount, OLD.currency_code, OLD.chargeable_to, OLD.supplier_contact_id,
+      OLD.property_id, OLD.unit_id, OLD.maintenance_request_id) THEN
     PERFORM app.assert_period_open(OLD.company_id, OLD.invoice_date);
     PERFORM app.assert_period_open(NEW.company_id, NEW.invoice_date);
   END IF;
@@ -779,7 +794,9 @@ BEGIN
         gap, NEW.amount + NEW.tax_amount, NEW.currency_code USING ERRCODE = 'check_violation';
     END IF;
     NEW.approved_at := now();
-    -- The approval reserves the landlord's funds (app.landlord_available_funds).
+    -- The approval reserves the landlord's funds (app.landlord_available_funds);
+    -- whether the funds cover it is checked by app.supplier_invoices_reservation
+    -- (P90-D16, 0049) under the same lock.
     FOR landlord IN SELECT DISTINCT ma.landlord_contact_id FROM management_agreements ma
                      WHERE ma.company_id = NEW.company_id AND ma.property_id = NEW.property_id AND ma.status = 'active'
                        AND NEW.chargeable_to = 'landlord' ORDER BY 1 LOOP
@@ -805,12 +822,16 @@ CREATE FUNCTION app.commissions_guard() RETURNS trigger
 LANGUAGE plpgsql AS $$
 DECLARE
   movable text[] := ARRAY['status', 'paid_at', 'payroll_reference', 'notes', 'updated_at', 'version'];
+  tz text;
 BEGIN
   IF NEW.approved_by IS NOT NULL AND NEW.approved_by = NEW.membership_id THEN
     RAISE EXCEPTION 'an agent cannot approve their own commission' USING ERRCODE = 'check_violation';
   END IF;
   IF NEW.approved_by IS NOT NULL AND NEW.approved_by = NEW.created_by THEN
     RAISE EXCEPTION 'the member who recorded a commission cannot approve it' USING ERRCODE = 'check_violation';
+  END IF;
+  IF TG_OP = 'UPDATE' AND NEW.created_by IS DISTINCT FROM OLD.created_by THEN
+    RAISE EXCEPTION 'the member who recorded a commission is fixed' USING ERRCODE = 'insufficient_privilege';
   END IF;
   IF TG_OP = 'INSERT' THEN
     IF NEW.status NOT IN ('pending', 'held') OR NEW.approved_by IS NOT NULL THEN
@@ -837,8 +858,18 @@ BEGIN
   ELSIF OLD.status IN ('pending', 'held') AND (NEW.approved_by, NEW.approved_at) IS DISTINCT FROM (OLD.approved_by, OLD.approved_at) THEN
     RAISE EXCEPTION 'approval is recorded only by approving the commission' USING ERRCODE = 'check_violation';
   END IF;
+  -- A paid commission is final: its payment date and payroll reference are
+  -- evidence. A correction is an adjustment, never an edit.
+  IF OLD.status = 'paid' AND (to_jsonb(OLD) - ARRAY['notes', 'updated_at', 'version'])
+                             IS DISTINCT FROM (to_jsonb(NEW) - ARRAY['notes', 'updated_at', 'version']) THEN
+    RAISE EXCEPTION 'a paid commission keeps its payment date and reference; record an adjustment instead'
+      USING ERRCODE = 'insufficient_privilege';
+  END IF;
   IF NEW.status = 'paid' AND OLD.status <> 'paid' THEN
-    PERFORM app.assert_period_open(NEW.company_id, NEW.paid_at::date);
+    -- The period is the agency's calendar date of the payment, not the
+    -- database session's.
+    SELECT default_timezone INTO tz FROM companies WHERE id = NEW.company_id;
+    PERFORM app.assert_period_open(NEW.company_id, (NEW.paid_at AT TIME ZONE coalesce(tz, 'UTC'))::date);
   END IF;
   RETURN NEW;
 END
@@ -909,6 +940,9 @@ BEGIN
   END IF;
 
   IF TG_OP = 'INSERT' THEN
+    IF NEW.posting_id IS NOT NULL THEN
+      RAISE EXCEPTION 'a payout''s posting is recorded once, after it is paid' USING ERRCODE = 'check_violation';
+    END IF;
     IF NEW.status <> 'pending_approval' OR NEW.approved_by IS NOT NULL OR NEW.paid_on IS NOT NULL THEN
       RAISE EXCEPTION 'a payout is requested as pending approval' USING ERRCODE = 'check_violation';
     END IF;
@@ -932,6 +966,20 @@ BEGIN
     END IF;
     IF NEW.posting_id IS DISTINCT FROM OLD.posting_id AND (OLD.posting_id IS NOT NULL OR NEW.status <> 'paid') THEN
       RAISE EXCEPTION 'a payout''s posting is recorded once, after it is paid' USING ERRCODE = 'check_violation';
+    END IF;
+    -- The posting named must be the completed posting of this payout: its
+    -- source, company, currency and the amount it takes out of the paying
+    -- bank account. Naming any other posting would release the payout's
+    -- reservation while the money is still on the ledger.
+    IF NEW.posting_id IS NOT NULL AND OLD.posting_id IS NULL AND NOT EXISTS (
+         SELECT 1 FROM postings p
+          WHERE p.company_id = NEW.company_id AND p.id = NEW.posting_id AND p.status = 'posted'
+            AND p.source_type = 'payout' AND p.source_id = NEW.id AND p.currency_code = NEW.currency_code
+            AND (SELECT coalesce(sum(le.credit - le.debit), 0) FROM ledger_entries le
+                  WHERE le.company_id = p.company_id AND le.posting_id = p.id
+                    AND le.bank_account_id = NEW.from_account_id) = NEW.amount) THEN
+      RAISE EXCEPTION 'a payout names only its own completed posting, in its currency, paying its amount from its account'
+        USING ERRCODE = 'check_violation';
     END IF;
     IF NEW.status = 'approved' AND OLD.status = 'pending_approval' THEN
       PERFORM app.assert_finance_actor(NEW.company_id, NEW.approved_by, 'payout.approve', 'approving a payout');

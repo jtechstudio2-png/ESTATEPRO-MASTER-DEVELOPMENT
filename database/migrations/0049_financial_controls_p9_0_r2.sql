@@ -508,6 +508,117 @@ $$;
 CREATE TRIGGER payouts_reservation_policy BEFORE INSERT OR UPDATE ON payouts
   FOR EACH ROW EXECUTE FUNCTION app.payouts_reservation_policy();
 
+-- Supplier invoices (P90-D16, PR #59 review). Approving a landlord-chargeable
+-- invoice commits the landlord's money, so it is refused when the landlord's
+-- balance, less what is already committed to approved payouts and approved
+-- invoices, does not cover it: an invoice never takes money that an earlier
+-- commitment holds. Pending payout requests do not rank above it (a request
+-- reserves only against later requests).
+-- The one exception is an agency advance, recorded on the received invoice
+-- before its approval by a member with payout.approve who neither entered
+-- nor approves the invoice, naming the landlord it benefits, the amount, its
+-- purpose and how it is to be recovered. The advance is a record of the
+-- agency's commitment only: client money never pays the advanced part (a
+-- supplier payout from a client account is still refused while the
+-- landlord's funds do not cover the invoice), and how the agency's money
+-- reaches the supplier and is recovered is accounting treatment for Gate G5
+-- and the posting rules of F1. Once recorded, an advance is fixed.
+ALTER TABLE supplier_invoices
+  ADD COLUMN advance_amount numeric(19,4),
+  ADD COLUMN advance_reason text,
+  ADD COLUMN advance_recovery text,
+  ADD COLUMN advance_landlord_contact_id uuid,
+  ADD COLUMN advance_approved_by uuid,
+  ADD COLUMN advance_approved_at timestamptz,
+  ADD CONSTRAINT supplier_invoices_advance_approved_by_fk FOREIGN KEY (company_id, advance_approved_by) REFERENCES company_memberships (company_id, id),
+  ADD CONSTRAINT supplier_invoices_advance_landlord_fk FOREIGN KEY (company_id, advance_landlord_contact_id) REFERENCES contacts (company_id, id),
+  ADD CONSTRAINT supplier_invoices_advance_complete CHECK (
+    (advance_amount IS NULL AND advance_reason IS NULL AND advance_recovery IS NULL AND advance_landlord_contact_id IS NULL
+     AND advance_approved_by IS NULL AND advance_approved_at IS NULL)
+    OR (advance_amount > 0 AND advance_amount <= amount + tax_amount AND chargeable_to = 'landlord'
+        AND btrim(coalesce(advance_reason, '')) <> '' AND btrim(coalesce(advance_recovery, '')) <> ''
+        AND advance_landlord_contact_id IS NOT NULL AND advance_approved_by IS NOT NULL AND advance_approved_at IS NOT NULL)),
+  ADD CONSTRAINT supplier_invoices_advance_second_person CHECK (
+    advance_approved_by IS NULL OR (advance_approved_by IS DISTINCT FROM created_by AND advance_approved_by IS DISTINCT FROM approved_by));
+COMMENT ON COLUMN supplier_invoices.advance_amount IS 'P90-D16: agency advance approved for this invoice (landlord funds short). Accounting treatment provisional until Gate G5.';
+-- The landlord who owes the advance is named on a financial record: a contact
+-- merge is refused while it is set, as for the invoice's supplier (0022).
+INSERT INTO contact_reference_columns (table_name, column_name, handling, reason) VALUES
+  ('supplier_invoices', 'advance_landlord_contact_id', 'block', 'Landlord who owes an agency advance (financial record, P90-D16)');
+
+CREATE FUNCTION app.supplier_invoices_reservation() RETURNS trigger
+LANGUAGE plpgsql AS $$
+DECLARE
+  landlord uuid;
+  balance numeric;
+  committed numeric;
+  shortfall numeric;
+  advance_changed boolean;
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    IF num_nonnulls(NEW.advance_amount, NEW.advance_reason, NEW.advance_recovery, NEW.advance_landlord_contact_id,
+                    NEW.advance_approved_by, NEW.advance_approved_at) > 0 THEN
+      RAISE EXCEPTION 'an agency advance is approved on an entered invoice, before the invoice is approved' USING ERRCODE = 'check_violation';
+    END IF;
+    RETURN NEW;
+  END IF;
+  advance_changed := (NEW.advance_amount, NEW.advance_reason, NEW.advance_recovery, NEW.advance_landlord_contact_id,
+                      NEW.advance_approved_by, NEW.advance_approved_at)
+                     IS DISTINCT FROM
+                     (OLD.advance_amount, OLD.advance_reason, OLD.advance_recovery, OLD.advance_landlord_contact_id,
+                      OLD.advance_approved_by, OLD.advance_approved_at);
+  IF advance_changed THEN
+    IF OLD.advance_approved_by IS NOT NULL THEN
+      RAISE EXCEPTION 'an approved agency advance is fixed; void and re-enter the invoice' USING ERRCODE = 'insufficient_privilege';
+    END IF;
+    IF OLD.status NOT IN ('received', 'disputed') OR NEW.status IS DISTINCT FROM OLD.status THEN
+      RAISE EXCEPTION 'an agency advance is approved on a received invoice, apart from and before the invoice''s approval'
+        USING ERRCODE = 'check_violation';
+    END IF;
+    PERFORM app.assert_finance_actor(NEW.company_id, NEW.advance_approved_by, 'payout.approve', 'approving an agency advance');
+    PERFORM app.assert_finance_scope(NEW.company_id, NEW.advance_approved_by, 'payout.approve',
+                                     ARRAY[app.property_office(NEW.company_id, NEW.property_id)], 'approving an agency advance');
+    IF NOT EXISTS (SELECT 1 FROM management_agreements ma
+                    WHERE ma.company_id = NEW.company_id AND ma.property_id = NEW.property_id AND ma.status = 'active'
+                      AND ma.landlord_contact_id = NEW.advance_landlord_contact_id AND ma.currency_code = NEW.currency_code) THEN
+      RAISE EXCEPTION 'an agency advance benefits a landlord whose active agreement covers the invoiced property, in its currency'
+        USING ERRCODE = 'check_violation';
+    END IF;
+    NEW.advance_approved_at := now();
+    RETURN NEW;
+  END IF;
+  IF OLD.advance_approved_by IS NOT NULL
+     AND (NEW.amount, NEW.tax_amount, NEW.currency_code, NEW.chargeable_to, NEW.property_id, NEW.unit_id, NEW.supplier_contact_id)
+         IS DISTINCT FROM
+         (OLD.amount, OLD.tax_amount, OLD.currency_code, OLD.chargeable_to, OLD.property_id, OLD.unit_id, OLD.supplier_contact_id) THEN
+    RAISE EXCEPTION 'an invoice with an approved agency advance keeps its terms; void and re-enter it' USING ERRCODE = 'insufficient_privilege';
+  END IF;
+
+  IF NOT (OLD.status = 'received' AND NEW.status = 'approved' AND NEW.chargeable_to = 'landlord') THEN
+    RETURN NEW;
+  END IF;
+  -- The landlord locks are already held (app.supplier_invoices_guard), so
+  -- each figure below is read after any competing payout or invoice of the
+  -- same landlord has committed or rolled back.
+  FOR landlord IN SELECT DISTINCT ma.landlord_contact_id FROM management_agreements ma
+                   WHERE ma.company_id = NEW.company_id AND ma.property_id = NEW.property_id AND ma.status = 'active' ORDER BY 1 LOOP
+    PERFORM app.finance_lock(app.party_lock_key(NEW.company_id, 'landlord', landlord, NEW.currency_code));
+    balance := app.party_balance(NEW.company_id, 'landlord', landlord, NEW.currency_code);
+    committed := app.landlord_committed_funds(NEW.company_id, landlord, NEW.currency_code);
+    shortfall := NEW.amount + NEW.tax_amount - (balance - committed);
+    IF shortfall > 0 AND (NEW.advance_landlord_contact_id IS DISTINCT FROM landlord OR NEW.advance_amount < shortfall) THEN
+      RAISE EXCEPTION 'approving this invoice would take % % already committed: landlord % holds % % against % % committed to approved payouts and invoices; record an agency advance approved by another member, or wait for funds',
+        shortfall, NEW.currency_code, landlord, balance, NEW.currency_code, committed, NEW.currency_code USING ERRCODE = 'check_violation';
+    END IF;
+  END LOOP;
+  RETURN NEW;
+END
+$$;
+-- Fires after supplier_invoices_guard (trigger names run in order), which
+-- has already checked the transition, the approver and taken the locks.
+CREATE TRIGGER supplier_invoices_reservation BEFORE INSERT OR UPDATE ON supplier_invoices
+  FOR EACH ROW EXECUTE FUNCTION app.supplier_invoices_reservation();
+
 -- ------------------------------------------------- R2-7 P90-D6 verified opening bank balance
 CREATE TABLE bank_opening_balances (
   id                  uuid           PRIMARY KEY DEFAULT app.uuid_v7(),
@@ -744,7 +855,8 @@ COMMENT ON VIEW bank_statement_line_matching IS 'P90-D15: matched and unmatched 
 INSERT INTO finance_audit_event_types (code, description) VALUES
   ('opening_balance.proposed', 'An opening bank balance was proposed with its evidence'),
   ('opening_balance.approved', 'An opening bank balance was approved by a second member'),
-  ('opening_balance.rejected', 'An opening bank balance was rejected with a reason');
+  ('opening_balance.rejected', 'An opening bank balance was rejected with a reason'),
+  ('supplier_invoice.advance_approved', 'An agency advance was approved for a supplier invoice the landlord''s funds do not cover');
 
 CREATE OR REPLACE FUNCTION app.finance_audit() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public, app AS $$
@@ -763,6 +875,8 @@ BEGIN
                   WHEN old_j ->> 'unmatched_at' IS NULL AND new_j ->> 'unmatched_at' IS NOT NULL THEN 'unmatched' END;
   ELSIF TG_OP = 'INSERT' OR (old_j ->> 'status') IS DISTINCT FROM (new_j ->> 'status') THEN
     event := new_j ->> 'status';
+  ELSIF TG_TABLE_NAME = 'supplier_invoices' AND old_j ->> 'advance_approved_by' IS NULL AND new_j ->> 'advance_approved_by' IS NOT NULL THEN
+    event := 'advance_approved';
   END IF;
   IF event IS NULL OR (prefix || '.' || event) IN ('posting.open', 'bank_statement.open') THEN
     RETURN NULL;
@@ -779,11 +893,18 @@ BEGIN
           prefix || '.' || event, TG_TABLE_NAME, (new_j ->> 'id')::uuid,
           jsonb_strip_nulls(jsonb_build_object(
             'from', old_j ->> 'status', 'to', new_j ->> 'status',
-            'amount', coalesce(new_j -> 'amount', new_j -> 'balance', CASE WHEN prefix = 'reconciliation' THEN new_j -> 'difference_amount' END),
+            'amount', CASE WHEN event = 'advance_approved' THEN new_j -> 'advance_amount'
+                           ELSE coalesce(new_j -> 'amount', new_j -> 'balance', CASE WHEN prefix = 'reconciliation' THEN new_j -> 'difference_amount' END) END,
             'currency_code', new_j -> 'currency_code',
             'outcome', new_j -> 'outcome',
-            'reason', coalesce(new_j -> 'cancellation_reason', new_j -> 'failure_reason', new_j -> 'decision_reason',
-                               new_j -> 'difference_explanation', new_j -> 'unmatch_reason', new_j -> 'void_reason'),
+            -- Text extraction: a JSON null in an earlier field never hides a
+            -- reason given in a later one (a failed payout's failure_reason).
+            'reason', coalesce(nullif(btrim(new_j ->> 'cancellation_reason'), ''), nullif(btrim(new_j ->> 'failure_reason'), ''),
+                               nullif(btrim(new_j ->> 'decision_reason'), ''), nullif(btrim(new_j ->> 'difference_explanation'), ''),
+                               nullif(btrim(new_j ->> 'unmatch_reason'), ''), nullif(btrim(new_j ->> 'void_reason'), ''),
+                               CASE WHEN event = 'advance_approved' THEN new_j ->> 'advance_reason' END),
+            'recovery', CASE WHEN event = 'advance_approved' THEN new_j ->> 'advance_recovery' END,
+            'beneficiary', CASE WHEN event = 'advance_approved' THEN new_j -> 'advance_landlord_contact_id' END,
             'on_behalf_of', new_j -> 'locked_by')),
           jsonb_build_object('source', 'database', 'control', 'P9-0') || app.audit_session());
   RETURN NULL;
