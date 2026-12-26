@@ -193,6 +193,7 @@ export class PortalInvitationsService {
     await this.staffContact(tx, ctx, contactId, 'portal.invite');
     const membershipId = actingMembership(ctx);
     if (membershipId === null) throw Problems.forbidden();
+    await accessChange(tx, 'portal.access_remove', 'Portal access removed by staff');
     const ended = await tx
       .updateTable('companyMemberships')
       .set({ status: 'ended', endedAt: sql<Date>`now()` })
@@ -304,6 +305,7 @@ export class PortalInvitationsService {
       const landlord = invitation.portal === 'landlord' || portal === 'landlord' || (existing?.status !== 'ended' && existing?.roleKey === 'landlord');
       const role = await tx.selectFrom('roles').select('id').where('key', '=', landlord ? 'landlord' : 'tenant').where('companyId', 'is', null).executeTakeFirstOrThrow();
       const values = { roleId: role.id, contactId, status: 'active', mfaRequired: landlord, invitedBy: invitation.invitedBy, joinedAt: sql<Date>`now()`, endedAt: null };
+      await accessChange(tx, 'portal.invitation_accept', 'Portal invitation accepted by the invitee');
       const membership = existing
         ? await tx.updateTable('companyMemberships').set(values).where('id', '=', existing.id).returning('id').executeTakeFirstOrThrow()
         : await tx
@@ -443,6 +445,9 @@ function invitationDto(row: InvitationRow): PortalInvitationDto {
  * current ownership or agreement) are ended and audited.
  */
 export async function portalAccessEndBatch(tx: Tx, ctx: TenantContext, audit: AuditService, limit = ACCESS_END_BATCH): Promise<number> {
+  // The database audits each ended membership under this service (P90-R11).
+  await sql`select set_config('app.service', 'portal-access-job', true)`.execute(tx);
+  await accessChange(tx, 'portal.access_end', 'Nothing left to see in the portal (P7-D13)');
   const { rows } = await sql<{ id: string; contactId: string }>`
     update company_memberships m set status = 'ended', ended_at = now()
      where m.id in (select x.id from company_memberships x
@@ -460,4 +465,9 @@ export async function portalAccessEndBatch(tx: Tx, ctx: TenantContext, audit: Au
     );
   }
   return rows.length;
+}
+
+/** Names the operation and reason that the database records with a membership change (P90-R11). */
+async function accessChange(tx: Tx, operation: string, reason: string): Promise<void> {
+  await sql`select set_config('app.source_operation', ${operation}, true), set_config('app.access_reason', ${reason}, true)`.execute(tx);
 }

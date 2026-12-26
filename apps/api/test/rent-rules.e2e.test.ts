@@ -63,10 +63,7 @@ describe('L2: rent rules', () => {
     live = await lease('active', '2026-01-01', '2026-12-31');
     draft = await lease('draft', '2031-01-01', '2031-12-31');
     foreignCode = (await fx.db.insertInto('taxCodes').values({ companyId: company.companyId, jurisdictionCode: 'QA', code: `qa_${counter++}`, name: 'Other' }).returning('id').executeTakeFirstOrThrow()).id;
-    await fx.db
-      .insertInto('financialPeriods')
-      .values({ companyId: company.companyId, periodStart: '2026-02-01', periodEnd: '2026-02-28', status: 'locked', lockedBy: company.ownerMembershipId, lockedAt: new Date() })
-      .execute();
+    await fx.lockPeriod(company.companyId, company.ownerMembershipId, '2026-02-01', '2026-02-28');
   });
 
   afterAll(async () => {

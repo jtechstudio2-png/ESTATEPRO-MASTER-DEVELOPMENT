@@ -314,20 +314,7 @@ describe('key rotation, erasure and restore replay (ADR-007 E5–E6)', () => {
         .values({ companyId: payees.companyId, contactType: 'person', displayName: 'Payee person' })
         .returning('id')
         .executeTakeFirstOrThrow();
-      await fx.db
-        .insertInto('contactPaymentAccounts')
-        .values({
-          companyId: payees.companyId,
-          contactId: payee.id,
-          accountType: 'bank',
-          accountName: 'Payee person',
-          providerName: 'Test Bank',
-          countryCode: 'GH',
-          currencyCode: 'GHS',
-          accountNumberEncrypted: Buffer.from('not-used'),
-          last4: '1234',
-        })
-        .execute();
+      await fx.paymentAccount(payees.companyId, payees.ownerUserId, { contactId: payee.id });
       await expect(erasure.eraseContact(payees.companyId, payee.id, { requestReference: 'DSR-4', requestedBy: 'dpo' })).rejects.toMatchObject({
         code: 'blocked',
         blockers: ['contact_payment_accounts'],

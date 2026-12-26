@@ -192,11 +192,23 @@ SELECT test_expect_error($$UPDATE payments SET instrument_number = NULL WHERE id
 SELECT set_config('app.erasure', 'off', true);
 
 -- ------------------------------------------------- #13: statements
-INSERT INTO ledger_entries (id, company_id, ledger_type, contact_id, lease_id, entry_date, currency_code, credit, description) VALUES
-  ('b1000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001', 'landlord', 'a5000000-0000-0000-0000-000000000001',
-   'ab000000-0000-0000-0000-000000000001', '2026-01-02', 'GHS', 5500, 'Rent January 2026'),
-  ('b1000000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000001', 'landlord', 'a5000000-0000-0000-0000-000000000001',
-   'ab000000-0000-0000-0000-000000000001', '2026-01-03', 'GHS', 100, 'Late credit');
+-- P9-0: ledger lines belong to balanced postings; the statement's fee is a
+-- ledger line too (issue-time totals equal the lines, P9-D5).
+INSERT INTO postings (id, company_id, posting_date, currency_code, source_type, source_id, rule_code, description) VALUES
+  ('b1100000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001', '2026-01-02', 'GHS', 'payment',
+   'b1200000-0000-0000-0000-000000000001', 'test.receipt', 'Rent January 2026'),
+  ('b1100000-0000-0000-0000-000000000003', 'a0000000-0000-0000-0000-000000000001', '2026-01-31', 'GHS', 'management_fee',
+   'b1200000-0000-0000-0000-000000000003', 'test.fee', 'Management fee January 2026');
+INSERT INTO ledger_entries (id, company_id, posting_id, account_code, ledger_type, contact_id, bank_account_id, lease_id, entry_date, currency_code, debit, credit, description) VALUES
+  (app.uuid_v7(), 'a0000000-0000-0000-0000-000000000001', 'b1100000-0000-0000-0000-000000000001', 'client_bank', 'bank', NULL,
+   'aa000000-0000-0000-0000-000000000001', NULL, '2026-01-02', 'GHS', 5500, 0, 'Rent January 2026'),
+  ('b1000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001', 'b1100000-0000-0000-0000-000000000001', 'landlord_ledger', 'landlord',
+   'a5000000-0000-0000-0000-000000000001', NULL, 'ab000000-0000-0000-0000-000000000001', '2026-01-02', 'GHS', 0, 5500, 'Rent January 2026'),
+  ('b1000000-0000-0000-0000-000000000003', 'a0000000-0000-0000-0000-000000000001', 'b1100000-0000-0000-0000-000000000003', 'landlord_ledger', 'landlord',
+   'a5000000-0000-0000-0000-000000000001', NULL, NULL, '2026-01-31', 'GHS', 550, 0, 'Management fee January 2026'),
+  (app.uuid_v7(), 'a0000000-0000-0000-0000-000000000001', 'b1100000-0000-0000-0000-000000000003', 'agency_income', 'agency', NULL,
+   NULL, NULL, '2026-01-31', 'GHS', 0, 550, 'Management fee January 2026');
+UPDATE postings SET status = 'posted' WHERE id IN ('b1100000-0000-0000-0000-000000000001', 'b1100000-0000-0000-0000-000000000003');
 SELECT test_expect_error(
   $$INSERT INTO statements (company_id, reference, landlord_contact_id, period_start, period_end, currency_code,
                             opening_balance, total_income, total_fees, total_expenses, total_payouts, closing_balance)
@@ -208,10 +220,24 @@ INSERT INTO statements (id, company_id, reference, landlord_contact_id, period_s
   ('b2000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001', 'STM-T-1', 'a5000000-0000-0000-0000-000000000001',
    '2026-01-01', '2026-01-31', 'GHS', 0, 5500, 550, 0, 0, 4950);
 INSERT INTO statement_lines (company_id, statement_id, ledger_entry_id, line_group, sort_order) VALUES
-  ('a0000000-0000-0000-0000-000000000001', 'b2000000-0000-0000-0000-000000000001', 'b1000000-0000-0000-0000-000000000001', 'income', 1);
-UPDATE statement_lines SET sort_order = 2 WHERE statement_id = 'b2000000-0000-0000-0000-000000000001';
-SELECT test_assert((SELECT sort_order = 2 FROM statement_lines WHERE statement_id = 'b2000000-0000-0000-0000-000000000001'), 'draft statement lines can change');
+  ('a0000000-0000-0000-0000-000000000001', 'b2000000-0000-0000-0000-000000000001', 'b1000000-0000-0000-0000-000000000001', 'income', 1),
+  ('a0000000-0000-0000-0000-000000000001', 'b2000000-0000-0000-0000-000000000001', 'b1000000-0000-0000-0000-000000000003', 'fee', 3);
+UPDATE statement_lines SET sort_order = 2
+ WHERE statement_id = 'b2000000-0000-0000-0000-000000000001' AND ledger_entry_id = 'b1000000-0000-0000-0000-000000000001';
+SELECT test_assert((SELECT sort_order = 2 FROM statement_lines
+                     WHERE statement_id = 'b2000000-0000-0000-0000-000000000001' AND ledger_entry_id = 'b1000000-0000-0000-0000-000000000001'),
+                   'draft statement lines can change');
 UPDATE statements SET status = 'issued', issued_at = now() WHERE id = 'b2000000-0000-0000-0000-000000000001';
+-- A late credit dated in the period arrives after the statement is issued.
+INSERT INTO postings (id, company_id, posting_date, currency_code, source_type, source_id, rule_code, description) VALUES
+  ('b1100000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000001', '2026-01-03', 'GHS', 'payment',
+   'b1200000-0000-0000-0000-000000000002', 'test.receipt', 'Late credit');
+INSERT INTO ledger_entries (id, company_id, posting_id, account_code, ledger_type, contact_id, bank_account_id, lease_id, entry_date, currency_code, debit, credit, description) VALUES
+  (app.uuid_v7(), 'a0000000-0000-0000-0000-000000000001', 'b1100000-0000-0000-0000-000000000002', 'client_bank', 'bank', NULL,
+   'aa000000-0000-0000-0000-000000000001', NULL, '2026-01-03', 'GHS', 100, 0, 'Late credit'),
+  ('b1000000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000001', 'b1100000-0000-0000-0000-000000000002', 'landlord_ledger', 'landlord',
+   'a5000000-0000-0000-0000-000000000001', NULL, 'ab000000-0000-0000-0000-000000000001', '2026-01-03', 'GHS', 0, 100, 'Late credit');
+UPDATE postings SET status = 'posted' WHERE id = 'b1100000-0000-0000-0000-000000000002';
 SELECT test_expect_error(
   $$INSERT INTO statement_lines (company_id, statement_id, ledger_entry_id, line_group)
     VALUES ('a0000000-0000-0000-0000-000000000001', 'b2000000-0000-0000-0000-000000000001', 'b1000000-0000-0000-0000-000000000002', 'income')$$,

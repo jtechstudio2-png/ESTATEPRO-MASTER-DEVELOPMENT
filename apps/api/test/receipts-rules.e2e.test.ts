@@ -93,10 +93,7 @@ describe('L3: receipt and arrears rules', () => {
     await t.http.put('/api/v1/settings/lettings').auth(token, { type: 'bearer' }).set('X-Company-Id', company.companyId).send({ chargeLeadDays: 14, requireSignedLease: false }).expect(200);
     await worker.runRentSchedule(company.companyId);
     charges = (await as().get(`/api/v1/rent-charges?filter[leaseId]=${lease.id}&sort=dueDate`).expect(200)).body.data;
-    await fx.db
-      .insertInto('financialPeriods')
-      .values({ companyId: company.companyId, periodStart: '2026-07-01', periodEnd: '2026-07-31', status: 'locked', lockedBy: company.ownerMembershipId, lockedAt: new Date() })
-      .execute();
+    await fx.lockPeriod(company.companyId, company.ownerMembershipId, '2026-07-01', '2026-07-31');
   });
 
   afterAll(async () => {
