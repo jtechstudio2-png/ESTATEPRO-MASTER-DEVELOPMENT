@@ -2,12 +2,13 @@
 
 | | |
 |---|---|
-| Date | 25 December 2026 |
+| Date | 25 December 2026; round 2 added 26 December 2026 (§11) |
 | Branch | `phase-9/readiness` (from `main` at `178a19f`); commits listed in §8 |
 | Approvals | P9-D1 to P9-D20 conditionally approved; R1 to R13 accepted for tracking; P9-0 and P9-W approved; G5 independent accountant review mandatory; F1 to F9 not authorised (product owner, 25 December 2026; recorded in the readiness report) |
 | Scope | The twelve database controls of the P9-0 authorisation: balanced journals, immutable postings, reversals and corrections, period locking, client-money separation, payout limits, supplier invoice approval separation, statement integrity, multi-currency controls, bank reconciliation safeguards, permissions and tenant isolation, audit trail |
 | Not in scope | No posting engine or posting rules (F1), no finance endpoint, no screen, no payment execution, no wireframes (P9-W is reported separately). No API code writes to the finance tables |
-| Result | **Submitted for approval.** All twelve controls are enforced in the database and tested (197 assertions in two new SQL suites). Existing suites, API checks and CI are reported in §5. Choices that the authorisation left open are listed for approval in §9 (P90-D1 to P90-D16). **Every rule remains subject to the independent accountant review (G5)**; EstatePro is not production-ready |
+| Round 2 | **Under review; not merged.** Migration 0049 implements the amended decisions (P90-D6, D7, D8, D9, D10, D14, D15, D16), READ COMMITTED on every financial table, and the permission-change audit (P90-R11). See §11 and the decisions review, Part A. Some statements below are superseded by §11 (marked) |
+| Result (round 1) | **Submitted for approval.** All twelve controls are enforced in the database and tested (197 assertions in two new SQL suites). Existing suites, API checks and CI are reported in §5. Choices that the authorisation left open are listed for approval in §9 (P90-D1 to P90-D16). **Every rule remains subject to the independent accountant review (G5)**; EstatePro is not production-ready |
 
 ## 1. Implemented controls
 
@@ -117,7 +118,7 @@ Risks P90-R8 to P90-R13, found in the product-owner review, are in `P9-0-DECISIO
 - An approved landlord-chargeable invoice is reserved against, and payable from, a landlord's client money only when an active management agreement names that landlord for the property (P90-D13). Without one, the payment is refused.
 - Operating (agency) bank balances are not checked; only client and deposit accounts are (P90-D11).
 - Payee accounts must be verified, but no cooling-off period after a change of bank details is enforced (P90-D10).
-- Permission scope (own, team, office) is not applied to finance permissions; they are company-wide (P90-D9).
+- ~~Permission scope (own, team, office) is not applied to finance permissions; they are company-wide (P90-D9).~~ Superseded in round 2: office scope applies (§11).
 - Rows written before P9-0 are not checked retroactively (checks are `NOT VALID`); all such counts were zero in every database used.
 - Legacy unbatched bank lines keep the earlier single-target match rule.
 
@@ -132,6 +133,8 @@ Risks P90-R8 to P90-R13, found in the product-owner review, are in `P9-0-DECISIO
 | Pull request | None yet (one reviewed pull request for Phase 9, after close-out) |
 
 ## 9. Decisions for approval (P90-D1 to P90-D16)
+
+Round-1 wording, kept for the record. Current statuses are in the decisions review, Part A, §A1.
 
 These are choices that the readiness decisions left open. Each one is in the accountant review scope.
 
@@ -160,3 +163,22 @@ These are choices that the readiness decisions left open. Each one is in the acc
 2. **Appoint the independent accountant (G5)** and send `ACCOUNTANT-REVIEW-SCOPE.md` with this report, ADR-010 and the two test suites. F1 to F9 stay unauthorised until the review is complete and each stage is approved.
 3. **Continue P9-W** (already approved): wireframes for the finance screens, with design system, accessibility, translation and role permissions, using the refusals of §1 as the error states. No finance function is built through them.
 4. After G5: F1 (posting rules) on top of these controls, with the performance test of P90-R2.
+
+## 11. Round 2 (26 December 2026)
+
+Full detail: `P9-0-DECISIONS-REVIEW.md`, Part A. ADR-010 is amended with FC-16 to FC-23.
+
+| Item | Result |
+|---|---|
+| Migration | `0049_financial_controls_p9_0_r2.sql`: non-destructive (no row changed; new checks `NOT VALID`; one transaction) |
+| Rollback | `database/rollback/0049_financial_controls_p9_0_r2.down.sql`. After applying it, the schema dump is identical to 0048's (0 lines of difference). Applying it and then the 0048 rollback gives a schema identical to 0047's. 0049 re-applies afterwards. The rollback refuses while round-2 evidence exists |
+| Amended decisions | D6 approved opening balance; D7 quantified and approved differences; D8 actor or service on period locks; D9 office scope with company-wide oversight; D10 independent verification and a configurable hold; D14 compatibility rule; D15 partly matched reported separately; D16 reservation and priority policy |
+| Approved without change | D4 and D12 (second person). D3 is accepted subject to G5 and jurisdiction review |
+| Concurrency | READ COMMITTED is enforced on all 18 financial tables; period locks are serialised with postings. New races: fee vs approved payout, returned-payment reversal, client→operating transfer vs payout, period lock vs posting (both orders), and seven write paths at REPEATABLE READ and SERIALIZABLE |
+| Permission-change audit | Memberships, offices, role permissions, roles, platform staff and finance settings are guarded and audited with actor or service, affected user and memberships, permissions before and after, offices, time, a required reason and the source operation. Audit rows cannot be changed, deleted or forged |
+| SQL (`verify.sh`) | OK: 49 migrations and 34 files; 1,373 assertions (suite 33: 88; suite 32: 47; suite 31: 177) |
+| API | 69 files, 784 tests passed; typecheck and lint pass |
+| Web | Lint (0 errors), typecheck, messages, 140 unit tests and build: all pass |
+| CI | Reported with the round-2 commit |
+| Not introduced | No posting engine (F1), no finance endpoint, no payment execution. F1 to F9 remain blocked; G5 remains mandatory |
+

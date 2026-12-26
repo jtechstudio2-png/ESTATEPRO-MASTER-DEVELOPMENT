@@ -79,14 +79,27 @@ INSERT INTO management_agreements (id, company_id, reference, landlord_contact_i
    'a7000000-0000-0000-0000-000000000001', 'fully_managed', 'active', 'GHS', 'percent_of_rent_collected', 10, '2026-01-01', 500, 1000),
   ('c9d00000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000001', 'MGT-P9-2', 'c9500000-0000-0000-0000-000000000001',
    'c9700000-0000-0000-0000-000000000001', 'fully_managed', 'active', 'GHS', 'percent_of_rent_collected', 10, '2026-01-01', 0, NULL);
+-- Payee accounts entered by Esi and verified by Ama a month ago (P90-D10:
+-- written by the owner role so the dates lie outside the payout hold).
+RESET ROLE;
 INSERT INTO contact_payment_accounts (id, company_id, contact_id, account_type, account_name, provider_name, country_code, currency_code,
-                                      account_number_encrypted, last4, verified_at, verified_by) VALUES
-  ('c9b00000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001', 'a5000000-0000-0000-0000-000000000001', 'bank', 'Kofi Owusu', 'GCB', 'GH', 'GHS', '\x00', '1111', now(), 'a4000000-0000-0000-0000-000000000001'),
-  ('c9b00000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000001', 'c9500000-0000-0000-0000-000000000001', 'bank', 'Esi Owusu', 'GCB', 'GH', 'GHS', '\x00', '2222', now(), 'a4000000-0000-0000-0000-000000000001'),
-  ('c9b00000-0000-0000-0000-000000000003', 'a0000000-0000-0000-0000-000000000001', 'a5000000-0000-0000-0000-000000000001', 'bank', 'Kofi Owusu', 'GCB', 'GH', 'USD', '\x00', '3333', now(), 'a4000000-0000-0000-0000-000000000001'),
-  ('c9b00000-0000-0000-0000-000000000004', 'a0000000-0000-0000-0000-000000000001', 'c9500000-0000-0000-0000-000000000002', 'bank', 'Kojo Plumbing', 'GCB', 'GH', 'GHS', '\x00', '4444', now(), 'a4000000-0000-0000-0000-000000000001'),
-  ('c9b00000-0000-0000-0000-000000000005', 'a0000000-0000-0000-0000-000000000001', 'a5000000-0000-0000-0000-000000000001', 'mobile_money', 'Kofi Owusu', 'MTN', 'GH', 'GHS', '\x00', '5555', NULL, NULL),
-  ('c9b00000-0000-0000-0000-000000000006', 'a0000000-0000-0000-0000-000000000001', 'a5000000-0000-0000-0000-000000000002', 'bank', 'Abena Darko', 'GCB', 'GH', 'GHS', '\x00', '6666', now(), 'a4000000-0000-0000-0000-000000000001');
+                                      account_number_encrypted, last4, verified_at, verified_by, changed_at, changed_by) VALUES
+  ('c9b00000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001', 'a5000000-0000-0000-0000-000000000001', 'bank', 'Kofi Owusu', 'GCB', 'GH', 'GHS', '\x00', '1111', now() - interval '29 days', 'a4000000-0000-0000-0000-000000000001', now() - interval '30 days', 'a4000000-0000-0000-0000-000000000003'),
+  ('c9b00000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000001', 'c9500000-0000-0000-0000-000000000001', 'bank', 'Esi Owusu', 'GCB', 'GH', 'GHS', '\x00', '2222', now() - interval '29 days', 'a4000000-0000-0000-0000-000000000001', now() - interval '30 days', 'a4000000-0000-0000-0000-000000000003'),
+  ('c9b00000-0000-0000-0000-000000000003', 'a0000000-0000-0000-0000-000000000001', 'a5000000-0000-0000-0000-000000000001', 'bank', 'Kofi Owusu', 'GCB', 'GH', 'USD', '\x00', '3333', now() - interval '29 days', 'a4000000-0000-0000-0000-000000000001', now() - interval '30 days', 'a4000000-0000-0000-0000-000000000003'),
+  ('c9b00000-0000-0000-0000-000000000004', 'a0000000-0000-0000-0000-000000000001', 'c9500000-0000-0000-0000-000000000002', 'bank', 'Kojo Plumbing', 'GCB', 'GH', 'GHS', '\x00', '4444', now() - interval '29 days', 'a4000000-0000-0000-0000-000000000001', now() - interval '30 days', 'a4000000-0000-0000-0000-000000000003'),
+  ('c9b00000-0000-0000-0000-000000000005', 'a0000000-0000-0000-0000-000000000001', 'a5000000-0000-0000-0000-000000000001', 'mobile_money', 'Kofi Owusu', 'MTN', 'GH', 'GHS', '\x00', '5555', NULL, NULL, now() - interval '30 days', 'a4000000-0000-0000-0000-000000000003'),
+  ('c9b00000-0000-0000-0000-000000000006', 'a0000000-0000-0000-0000-000000000001', 'a5000000-0000-0000-0000-000000000002', 'bank', 'Abena Darko', 'GCB', 'GH', 'GHS', '\x00', '6666', now() - interval '29 days', 'a4000000-0000-0000-0000-000000000001', now() - interval '30 days', 'a4000000-0000-0000-0000-000000000003');
+SET LOCAL ROLE estatepro_app;
+-- Approved opening balances (P90-D6): proposed by Ama, approved by Esi.
+INSERT INTO bank_opening_balances (id, company_id, bank_account_id, balance_date, balance, currency_code, evidence_reference, prepared_by) VALUES
+  ('c9a10000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001', 'c9a00000-0000-0000-0000-000000000001', '2026-01-31', 0, 'GHS', 'Bank letter OPS-0131', 'a4000000-0000-0000-0000-000000000001'),
+  ('c9a10000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000001', 'aa000000-0000-0000-0000-000000000001', '2026-02-28', 0, 'GHS', 'Bank letter CLI-0228', 'a4000000-0000-0000-0000-000000000001'),
+  ('c9a10000-0000-0000-0000-000000000003', 'a0000000-0000-0000-0000-000000000001', 'c9a00000-0000-0000-0000-000000000003', '2026-02-28', 0, 'USD', 'Bank letter USD-0228', 'a4000000-0000-0000-0000-000000000001');
+SELECT pg_temp.act('accountant');
+UPDATE bank_opening_balances SET status = 'approved', decided_by = 'a4000000-0000-0000-0000-000000000003'
+ WHERE id IN ('c9a10000-0000-0000-0000-000000000001', 'c9a10000-0000-0000-0000-000000000002', 'c9a10000-0000-0000-0000-000000000003');
+SELECT pg_temp.act('owner');
 
 -- February activity, recorded before February is locked.
 SELECT pg_temp.post('c9c00000-0000-0000-0000-000000000003', '2026-02-20', 'GHS', 'bank_line',
@@ -735,7 +748,9 @@ SELECT pg_temp.act('accountant');
 SELECT test_expect_error($$UPDATE bank_reconciliations SET status = 'completed', reviewed_by = 'a4000000-0000-0000-0000-000000000003' WHERE id = 'c9700000-0000-0000-0000-0000000000b1'$$,
   '23514', 'P9-D10: a difference between statement and ledger is explained before completion');
 UPDATE bank_reconciliations SET status = 'completed', reviewed_by = 'a4000000-0000-0000-0000-000000000003',
-       notes = 'Payout PAY-P9-3 sent, not yet posted; East Legon receipt not yet matched'
+       notes = 'Payout PAY-P9-3 sent, not yet posted; East Legon receipt not yet matched',
+       difference_explanation = 'Payout PAY-P9-3 sent, not yet posted; East Legon receipt not yet matched',
+       difference_approved_by = 'a4000000-0000-0000-0000-000000000003', difference_approved_amount = difference_amount
  WHERE id = 'c9700000-0000-0000-0000-0000000000b1';
 SELECT test_expect_error($$UPDATE bank_reconciliations SET notes = 'changed' WHERE id = 'c9700000-0000-0000-0000-0000000000b1'$$,
   '42501', 'P9-D10: a completed reconciliation is not changed');

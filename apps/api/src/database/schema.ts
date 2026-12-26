@@ -269,24 +269,48 @@ export interface BankMatches {
   unmatchReason: string | null;
 }
 
+export interface BankOpeningBalances {
+  balance: Numeric;
+  balanceDate: string;
+  bankAccountId: string;
+  companyId: string;
+  createdAt: Generated<Timestamp>;
+  currencyCode: string;
+  decidedAt: Timestamp | null;
+  decidedBy: string | null;
+  decisionReason: string | null;
+  documentId: string | null;
+  evidenceReference: string;
+  id: Generated<string>;
+  preparedBy: string;
+  status: Generated<string>;
+}
+
 export interface BankReconciliations {
   bankAccountId: string;
   companyId: string;
   completedAt: Timestamp | null;
   createdAt: Generated<Timestamp>;
   currencyCode: string;
+  differenceAmount: Generated<Numeric>;
+  differenceApprovedAmount: Numeric | null;
+  differenceApprovedAt: Timestamp | null;
+  differenceApprovedBy: string | null;
+  differenceExplanation: string | null;
   id: Generated<string>;
   ledgerBalance: Generated<Numeric>;
   /**
    * Explanation of any difference. Free text: name no person beyond what the reconciliation needs.
    */
   notes: string | null;
+  outcome: string | null;
   periodEnd: string;
   periodStart: string;
   preparedBy: string;
   reviewedBy: string | null;
   statementBalance: Generated<Numeric>;
   status: Generated<string>;
+  unmatchedLineCount: Generated<number>;
   unmatchedStatementTotal: Generated<Numeric>;
 }
 
@@ -304,6 +328,19 @@ export interface BankStatementBatches {
   statementEnd: string;
   statementStart: string;
   status: Generated<string>;
+}
+
+export interface BankStatementLineMatching {
+  amount: Numeric | null;
+  bankAccountId: string | null;
+  bankStatementLineId: string | null;
+  batchId: string | null;
+  companyId: string | null;
+  currencyCode: string | null;
+  lineDate: string | null;
+  matchedAmount: Numeric | null;
+  matchState: string | null;
+  unmatchedAmount: Numeric | null;
 }
 
 export interface BankStatementLines {
@@ -498,6 +535,10 @@ export interface ContactPaymentAccounts {
   accountType: string;
   archivedAt: Timestamp | null;
   changedAt: Generated<Timestamp>;
+  /**
+   * P90-D10: the member who last entered or changed the account details.
+   */
+  changedBy: string | null;
   companyId: string;
   contactId: string;
   countryCode: string;
@@ -2079,6 +2120,8 @@ export interface Payouts {
   approvedAt: Timestamp | null;
   approvedBy: string | null;
   bankReference: string | null;
+  cancellationReason: string | null;
+  cancelledBy: string | null;
   companyId: string;
   createdAt: Generated<Timestamp>;
   currencyCode: string;
@@ -3029,8 +3072,10 @@ export interface DB {
   automationRuns: AutomationRuns;
   bankAccounts: BankAccounts;
   bankMatches: BankMatches;
+  bankOpeningBalances: BankOpeningBalances;
   bankReconciliations: BankReconciliations;
   bankStatementBatches: BankStatementBatches;
+  bankStatementLineMatching: BankStatementLineMatching;
   bankStatementLines: BankStatementLines;
   billingProfiles: BillingProfiles;
   commissionPlans: CommissionPlans;

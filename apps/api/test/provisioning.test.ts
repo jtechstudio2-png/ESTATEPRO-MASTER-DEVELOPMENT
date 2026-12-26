@@ -61,8 +61,27 @@ describe('company provisioning (audit IS-5)', () => {
     const sequences = await fx.db.selectFrom('numberSequences').select('sequenceKey').where('companyId', '=', result.companyId).execute();
     expect(sequences.map((s) => s.sequenceKey)).toEqual(expect.arrayContaining(['property', 'unit', 'listing']));
 
-    const audit = await fx.db.selectFrom('auditLogs').selectAll().where('companyId', '=', result.companyId).execute();
-    expect(audit).toEqual([expect.objectContaining({ action: 'company.provisioned', actorType: 'platform_staff' })]);
+    const audit = await fx.db.selectFrom('auditLogs').selectAll().where('companyId', '=', result.companyId).orderBy('entryNo').execute();
+    expect(audit.map((row) => row.action)).toEqual(['access.membership_created', 'access.office_assigned', 'company.provisioned']);
+    expect(audit[2]).toMatchObject({ action: 'company.provisioned', actorType: 'platform_staff' });
+    // P90-R11: the database audits the owner's access under the named staff
+    // member, the provisioning service, the operation and its reason.
+    const staffUser = audit[2]!.actorUserId;
+    for (const row of audit.slice(0, 2)) {
+      expect(row).toMatchObject({ actorType: 'platform_staff', actorUserId: staffUser, actorMembershipId: null });
+      expect(row.metadata).toMatchObject({
+        source: 'database',
+        control: 'P90-R11',
+        service: 'provisioning',
+        source_operation: 'company.provision',
+        reason: 'Company provisioned with its owner',
+        affected_user_id: result.ownerUserId,
+        affected_membership_ids: [result.ownerMembershipId],
+        db_role: 'estatepro_platform',
+      });
+    }
+    expect(audit[0]!.changes).toMatchObject({ after: { status: 'active' }, permissions_after: expect.arrayContaining(['user.manage:all', 'role.manage:all']) });
+    expect(audit[1]!.changes).toMatchObject({ offices_after: [result.officeId] });
 
     const events = await fx.db.selectFrom('outboxEvents').select('eventType').where('companyId', '=', result.companyId).execute();
     expect(events).toEqual([{ eventType: 'company.provisioned' }]);

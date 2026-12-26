@@ -4,13 +4,251 @@
 |---|---|
 | Date | 26 December 2026 |
 | Branch | `phase-9/readiness`. **Not merged**, and not to be merged until these decisions are reviewed and approved |
-| Status | P9-0 is accepted as technically complete for review (product owner, 26 December 2026). Final approval and merge are pending |
-| Purpose | The product owner's nine review points: the exact wording of P90-D1 to P90-D16 with alternatives, implications and risks (§1); decisions that need the independent accountant (§2); existing records (§3); concurrency (§4); approval identities (§5); rollback limitations (§6); unresolved risks (§7); CI evidence (§8) |
+| Status | **Under review (round 2).** Round 1: P9-0 accepted as technically complete for review. Round 2: the isolation fix (`1b0b4a3`) is approved as an interim safeguard, subject to final architectural verification. Decisions are amended as in Part A. Final approval and merge are pending |
+| Purpose | Part A answers the product owner's round-2 review: decision statuses, database changes, concurrency verification, the permission-change audit, test and CI results, remaining accountant items, risks, references and a merge recommendation. Part B keeps the round-1 record unchanged, except that its statuses are superseded by Part A |
 | Gates | G5 (independent accountant review) is mandatory. F1 to F9 stay blocked. P9-W is authorised and is kept separate from this branch's P9-0 files |
 
 **Correction found during this review.** Checking point 4 showed a concurrency defect in the P9-0 code as committed at `3df9dfb`. A session at REPEATABLE READ or SERIALIZABLE isolation could read a balance from a snapshot taken before it waited for the ledger lock. Two 500 payouts from 700 available were both accepted. The application's default, READ COMMITTED, was not affected. The fix refuses any financial write that is not at READ COMMITTED. It comes with three new concurrency assertions and is in the commit after `3df9dfb` (§4.3). `3df9dfb` and its CI evidence are kept unchanged (§8).
 
 ---
+
+# Part A · Round 2 (26 December 2026)
+
+Implemented in migration `0049_financial_controls_p9_0_r2.sql`, with SQL suite `33_financial_controls_p9_0_r2.sql`, new races in suite 32, and rollback `database/rollback/0049_financial_controls_p9_0_r2.down.sql`. The rules are recorded in ADR-010 as FC-16 to FC-23. Migration 0048 is unchanged. 0049 changes no existing row: it adds columns, `NOT VALID` checks, one table, one view, triggers and functions, and replaces four function bodies.
+
+## A1. Status of P90-D1 to P90-D16
+
+"Provisional" means accepted by the product owner and still subject to G5. No accountant-dependent decision is final before G5.
+
+| ID | Product-owner decision (round 2) | What the database now does | Status |
+|---|---|---|---|
+| D1 | Provisionally accepted | Unchanged (statement totals by line type) | Provisional, G5 |
+| D2 | Provisionally accepted | Unchanged (issue after lock allowed) | Provisional, G5 |
+| D3 | Conservative client-account rule accepted, subject to accountant and jurisdiction review | Unchanged (no lease receipt or deposit in an operating account) | Accepted, G5 and jurisdiction review |
+| D4 | Second-person authorisation approved for client ↔ operating transfers | Unchanged (second member with `finance.approve`, company-wide since D9). Race-tested with payouts (A3) | **Approved** |
+| D5 | Provisionally accepted; design controlled recovery of returned payments after payout | The recovery path is a reversal **with an agency advance approved by a second member** (`advance_approved_by`). The landlord's shortfall stays visible as a negative ledger balance. Without the approval the reversal is refused. Tested in suite 32 under concurrency (A3). Whether the shortfall is landlord debt or agency loss is for G5 | Provisional, G5 |
+| D6 | Amended: verified, approved opening balance | FC-17: `bank_opening_balances` (proposed with evidence → approved or rejected by a second member with office authority; final; audited; never deleted). The first statement must start the day after it, at its balance | **Implemented** (amended) |
+| D7 | Amended: differences quantified, investigated and explicitly approved; never treated as zero | FC-18: `difference_amount` and `unmatched_line_count` are computed; `outcome` is `balanced` only at zero with nothing unmatched; otherwise `difference_approved` needs an explanation, an approved amount equal to the difference, and a second approver | **Implemented** (amended) |
+| D8 | Amended: lock audit names the actual actor or service | Through the app, the locker is the signed-in member. A platform or owner lock must name a service (`app.service`), and its audit row records the service, the database role and the member on whose behalf it acted (`on_behalf_of`). A lock without a service is refused | **Implemented** (amended) |
+| D9 | Amended: office-level restriction where applicable, company-wide oversight kept | FC-19: scope `all` = company-wide; scope `office` covers a record only if all of its offices are assigned to the member. Triggers on payouts, supplier invoices, commissions, bank matches, reconciliations, postings, periods and statements. Postings, reversals, advances, period locks and statement issue need company-wide authority | **Implemented** (amended) |
+| D10 | No-hold default rejected: independent verification and a configurable hold | FC-20: `changed_by` and `changed_at` are recorded; a change clears verification; the verifier must be another member; payouts wait for verification after the change plus `finance.payee_change_hold_hours` (default 24, 1–720; changing it needs company-wide `payout.approve` and a reason, and is audited) | **Implemented** (amended); default hold for G5 advice |
+| D11 | Provisionally accepted | Unchanged (operating balances not checked) | Provisional, G5 |
+| D12 | Mandatory second-person authorisation for manual journals approved | Unchanged (preparer with `finance.post`; a different approver with `finance.approve`, now company-wide) | **Approved** |
+| D13 | Provisionally accepted | Unchanged (landlord invoices through the active agreement) | Provisional, G5 |
+| D14 | Matching model accepted, with documented compatibility rules | Rules in A2.4; new check `bank_statement_lines_one_matching_model` | **Implemented** |
+| D15 | Accepted, provided reports separate unmatched from partly matched amounts | View `bank_statement_line_matching` (security invoker): `matched_amount`, `unmatched_amount`, `matching_state` = `unmatched`, `partly_matched`, `matched` or `ignored` | **Implemented** |
+| D16 | Amended: reservation and priority policy; no silent invalidation of approved payouts | FC-21 (A2.5) | **Implemented** (amended); priority of fees vs payouts for G5 |
+
+## A2. Database architecture changes (0049)
+
+### A2.1 Identity and audit context
+- `app.invoking_role()`, `app.audit_actor_type()` and `app.audit_session()` record who acted: the member, the platform staff user, or a named service (`app.service`), together with the database role and the source operation (`app.source_operation`).
+- `finance_audit` (from 0048) now also writes these fields, so every finance audit row says who or what acted.
+
+### A2.2 Office scope (D9)
+`membership_has_permission(company, membership, key, offices[])` and `assert_finance_scope` check the scope rule. The `<table>_office_scope` triggers work out a record's offices (bank account, property, deal, lease) and check the acting member against them, and the approver or reviewer where one is named.
+
+### A2.3 Payee accounts (D10), opening balances (D6), reconciliations (D7)
+- `contact_payment_accounts`: new column `changed_by`, checks `independent_verification` (verifier ≠ changer) and `verified_after_change`, and a guard trigger.
+- `payouts_payee_hold` refuses approval, sending or payment within the hold.
+- `bank_opening_balances`: a new table with RLS, a guard, an audit trigger and an isolation trigger. `bank_statement_batches_opening` ties the first batch to it.
+- `bank_reconciliations`: seven new columns, three checks and the extended guard.
+
+### A2.4 Matching compatibility rules (D14)
+1. A line imported in a statement batch is matched only through `bank_matches`. Its legacy single-target columns must stay empty (new check `bank_statement_lines_one_matching_model`, tested).
+2. Such a line is `matched` only when its live match records add up to its amount exactly (0048). It is `ignored` only with no live matches.
+3. Unbatched legacy lines keep the 0010 single-target rule. None exist; `batch_id` is required for new lines (0048), so the legacy form cannot be created again.
+4. Reports use `bank_statement_line_matching`, never `match_status` alone (D15).
+
+### A2.5 Reservation and priority policy (D16)
+1. **Committed obligations.** These are approved, sent and paid-not-yet-posted landlord payouts, and approved or scheduled landlord-chargeable invoices, net of what has already been posted (`landlord_committed_funds`). A posting that debits the landlord ledger, such as a fee, is refused if it would leave the ledger below these commitments (`postings_obligations` trigger). The exception is an agency advance approved by a second member. So a fee never silently invalidates an approved payout.
+2. **Pending requests, first come first served.** A request reserves funds against later requests. When it is made and when it is approved, it is checked against the ledger, less floats, commitments and earlier pending requests. An approved payout that is being sent or paid is checked against commitments other than itself.
+3. **Fees and pending requests.** A fee may use funds reserved only by *pending* requests (not approved ones). Those requests are then re-checked and refused at approval if funds are short. This is the remaining part of round-1 D16 and is a G5 question (A7).
+4. **Cancelling an approved payout** needs a reason and a member holding `payout.approve` over the payout's office. It is audited (`cancelled_by`, `cancellation_reason`).
+5. **Agreement floats** are held back before any payout. Their treatment is also a G5 question.
+
+### A2.6 Concurrency (A3)
+- `assert_read_committed()`, with statement-level `<table>_isolation` triggers on all 18 financial tables: bank_matches, bank_opening_balances, bank_reconciliations, bank_statement_batches, bank_statement_lines, commissions, contact_payment_accounts, deposits, finance_transactions, financial_periods, ledger_entries, payment_allocations, payments, payouts, postings, statement_lines, statements and supplier_invoices.
+- `assert_period_open` now takes a shared per-company period lock. `financial_periods_actor` takes it exclusively.
+
+### A2.7 Permission-change control (P90-R11, A4)
+- Functions: `role_permission_list`, `membership_office_list`, `access_reason_required`, `can_assign_role`.
+- Guards: `access_guard` (the `*_privilege_guard` triggers on company_memberships, membership_offices, role_permissions and roles) and `company_settings_finance_guard`.
+- Audit: `access_audit` (AFTER triggers on the same tables, plus platform_staff and finance settings) and `audit_logs_origin_guard`.
+- Event types: `opening_balance.proposed`, `.approved` and `.rejected` are registered.
+
+### A2.8 Grants
+The new functions are revoked from PUBLIC and granted only to `estatepro_app` and `estatepro_platform` where needed. The runtime role cannot execute `access_audit`, and it holds no DELETE on `bank_opening_balances`.
+
+## A3. Concurrency verification
+
+### A3.1 Why the locking design is safe at READ COMMITTED
+1. Every path that reduces a balance first takes a transaction-scoped advisory lock on the ledger or bank account (`app.finance_lock`), then reads the balance.
+2. At READ COMMITTED, **each statement takes a new snapshot**. The balance read after the lock is granted therefore sees every row committed by the previous lock holder, which released the lock only at commit.
+3. Two transactions on the same ledger are therefore serialised: the second sees the first's effect and is checked against it. Writers to different ledgers do not block each other.
+4. Period locks follow the same pattern. Postings and other period-checked writes take the company's period lock in shared mode; locking a period takes it in exclusive mode. A posting in progress therefore delays a lock, and a lock in progress delays a posting, which then sees the lock and is refused.
+5. Balancing is enforced at commit by a deferred constraint trigger. Duplicate postings are blocked by a unique index.
+
+At REPEATABLE READ or SERIALIZABLE, the snapshot is taken at the transaction's first statement, which may come before the lock is granted. Point 2 then fails, which is the round-1 defect.
+
+### A3.2 Every financial write path enforces it
+- Round 1 put the check in `finance_lock`, which covers only paths that take a balance lock.
+- Round 2 adds a statement-level trigger on **every** financial table (A2.6). It fires on any INSERT, UPDATE or DELETE, whether or not a balance is involved. Suite 32 checks this on seven representative write paths (ledger line, supplier invoice, payee account, period lock, opening balance, receipt, bank match) at both REPEATABLE READ and SERIALIZABLE. All are refused at the first write.
+
+### A3.3 No bypass through supported API or worker operations
+- The API and the worker use `TenantDb`, which opens transactions at the server default. The code never sets an isolation level (searched: no `setIsolationLevel`, `SET TRANSACTION` or `default_transaction_isolation` in `apps/`).
+- Neither `estatepro_app` nor `estatepro_platform` can disable triggers, change `session_replication_role` or replace functions (suite 33). A session that changes its own isolation level is refused at the first financial write. A server misconfigured with a different default fails closed: financial writes are refused, never accepted unsafely.
+- The checks run inside the database for every role, the owner included. Only a superuser can get around them (P90-R3).
+
+### A3.4 Stronger designs for other isolation levels (assessed, not adopted)
+
+| Option | What it takes | Assessment |
+|---|---|---|
+| A. Row locks instead of advisory locks (`SELECT … FOR UPDATE` on a per-ledger balance row) | A running-balance table maintained in the same transaction as each ledger line | Locking alone still fails at REPEATABLE READ: the balance must be read from the locked row itself, not recomputed from a snapshot. Requires every reader to use the balance row. Large change; best done with the volume work (P90-R2) |
+| B. SERIALIZABLE everywhere, with retries | Every finance transaction in the API and worker retries on serialisation failure | PostgreSQL's serialisable checks can replace the locks, but only if every path retries correctly. A missed retry becomes a user error, and throughput falls under contention |
+| C. Keep READ COMMITTED and enforce it (current) | Done | Simple and tested, and fails closed. No supported path needs another level |
+
+Recommendation: keep C. Revisit A with the F1 volume test if balance sums become slow. These safeguards are not weakened to allow another isolation level.
+
+### A3.5 Races tested (suite 32, two live sessions; 47 assertions)
+
+| Race | Result |
+|---|---|
+| Two payouts, 500 + 500 from 700 | Second waits, then is refused |
+| Same invoice paid twice; same source posted twice; two matches on one line | Second refused |
+| Fee vs pending payout | Fee waits; the payout is re-checked and refused at approval (D16 point 3) |
+| **New:** fee vs an approved payout | Fee refused: "committed to approved payouts" |
+| **New:** returned-payment reversal vs payout approval | Refused without an advance; with a second member's `advance_approved_by` it succeeds and the −300 shortfall is visible |
+| **New:** client → operating transfer vs payout from the same client account | Payout refused ("overdraw"); balance stays 200 |
+| **New:** period lock vs a posting in progress | The lock waits for the posting |
+| **New:** posting vs a period lock in progress | The posting waits, then is refused ("is locked") |
+| **New:** writes at REPEATABLE READ or SERIALIZABLE on seven paths | All refused at the first write |
+| One-sided posting; nothing kept from refused transactions | Confirmed |
+
+**Performance:** the period check costs about 13 µs per call and the isolation check about 2 µs (20,000-call loop on the CI-size database). Neither changes the per-ledger serialisation already in place.
+
+## A4. Permission-change audit (P90-R11)
+
+### A4.1 What is audited
+Every INSERT, UPDATE or DELETE on the following writes one `audit_logs` row in the same transaction:
+- company_memberships (role, status, type, contact, MFA);
+- membership_offices;
+- role_permissions;
+- roles;
+- platform_staff;
+- company_settings `finance.*`.
+
+The actions are `access.membership_created/changed`, `access.office_assigned/removed`, `access.permission_granted/changed/revoked`, `access.role_*`, `access.platform_staff_*` and `finance_setting.*`.
+
+| Required field | Where it is recorded |
+|---|---|
+| Actual actor or service | `actor_type` (company_member, platform_staff or system), `actor_user_id`, `actor_membership_id`; metadata `service` and `db_role` |
+| Affected user or membership | `metadata.affected_user_id`, `affected_membership_ids` (for a role permission change: every membership holding that role) |
+| Previous and new permissions | `metadata.permissions_before` / `permissions_after` (key:scope lists); offices before and after |
+| Company and office | `company_id`; `metadata.offices_before/after`, office of the setting |
+| Time | `occurred_at` (transaction time) |
+| Reason | `metadata.reason`, which is **required**: without `app.access_reason` the change is refused (23514) |
+| Source operation | `metadata.source_operation` (e.g. `company.provision`, `portal.invitation_accept`, `portal.access_end`) |
+
+### A4.2 Escalation guards (runtime role)
+- Nobody changes their own membership, offices or role.
+- Changing a member needs `user.manage` over every office of that member.
+- Giving a role, or changing a member who holds one, needs **all** of that role's permissions at the same or a wider scope. So an office admin cannot appoint an accountant, or suspend or demote the owner.
+- Granting a permission needs holding it. System roles cannot be changed.
+- Staff memberships are ended, never deleted. A membership's person is fixed.
+- A background service with nobody signed in may only **end** a portal membership, and must name itself.
+
+### A4.3 Integrity of the audit records
+- `audit_logs` stays append-only for every role, including the owner (0012, 0026). UPDATE and DELETE are refused.
+- `audit_logs_origin_guard` stops the application, platform and authentication roles from inserting rows that pose as database records (`access.*`, `finance_setting.*`, or metadata source `database`).
+- The runtime role cannot disable triggers, switch replication mode, replace functions or execute `access_audit`. All tested.
+
+### A4.4 Application changes needed for the reason requirement
+- Provisioning sets the service, source operation and reason.
+- Portal invitation acceptance and staff removal set the source operation and reason.
+- The portal access-end job names itself (`portal-access-job`).
+- Test fixtures that wrote payee accounts and period locks as the platform role now act as a member, or as a named service.
+
+### A4.5 Tests
+Suite 33 has 88 assertions. The access-control group covers:
+- the reason requirement and every audit field;
+- self-change, missing `user.manage`, self office and missing `role.manage`;
+- an office admin trying to appoint an accountant or owner, or suspend the owner or financial staff;
+- role, office and permission changes and revocation, with affected memberships;
+- system roles, granting an unheld permission, and the service path (unnamed refused, anything but an end refused, end allowed and audited, restore refused);
+- provisioning and platform staff audits;
+- audit integrity: UPDATE and DELETE by app, platform and owner; forged rows; replication mode; disabling triggers; replacing functions.
+
+`provisioning.test.ts` checks the two access rows created when a company is provisioned.
+
+### A4.6 Real defects found by the new tests and fixed
+1. `access_audit`: an ambiguous `role_id` variable.
+2. Setting `verified_by` on a payee account alone was silently treated as withdrawing verification. It is now recorded or refused.
+3. Finance settings could be changed without a reason.
+4. An office admin could suspend or demote the owner. The seniority rule was added.
+5. Fixtures and the portal access-end job wrote access or finance rows without an identity.
+
+## A5. Financial integrity test results (local, 26 December 2026)
+
+| Suite | Result |
+|---|---|
+| `database/scripts/verify.sh` (all 49 migrations from empty, 34 SQL files) | **OK**, 1,373 assertions; suite 31: 177, suite 32: 47, suite 33: 88 |
+| Rollback 0049 → schema identical to 0048 (`pg_dump -s` diff: 0 lines; event types identical) | Pass |
+| Rollback 0049 then 0048 → schema identical to 0047 | Pass |
+| 0049 re-applies after rollback | Pass |
+| Rollback refuses while round-2 evidence exists | Pass |
+| API (`test:ci`): 69 files | **784 passed** |
+| API typecheck, lint | Pass |
+| Web lint (0 errors; 9 existing warnings in files not changed here), typecheck, messages, unit tests (23 files, 140 tests), build | Pass |
+
+No existing test was weakened. Changed assertions were made stricter: the provisioning audit and the suite 01 audit isolation check. Where the fixtures had acted with no identity, they now act as a member or as a named service.
+
+## A6. Rollback (0049)
+`database/rollback/0049_financial_controls_p9_0_r2.down.sql`:
+- Run by the owner after a backup. Not applied by `verify.sh`.
+- Refuses while opening balances, payee changes, payout cancellations or reconciliation outcomes exist.
+- Restores the four 0048 or 0008 function bodies, drops everything 0049 added, and removes the three event types. Lifting the registry's append-only rule for that deletion is scoped to the transaction.
+- Audit rows written under 0049 remain.
+
+**After rollback, access changes are no longer guarded or audited, and financial writes are again accepted at any isolation level.** The round-1 limitations (Part B §6) also apply.
+
+## A7. Decisions that still need the independent accountant (G5)
+
+| Item | Question for G5 |
+|---|---|
+| D1 | Presentation of statement adjustments |
+| D2 | Statements issued after the period lock |
+| D3 | Client-account rule against applicable client-money requirements (and jurisdiction) |
+| D5 | Returned payment after payout: landlord debt or agency loss; the recovery entry |
+| D11 | Operating account balances |
+| D13 | Landlord invoices through the agreement |
+| D16 point 3 | Whether earned fees may take priority over *pending* (not approved) payout requests |
+| D16 point 5 | Treatment of agreement floats |
+| D10 | Default hold (24 hours) and range |
+| D7 | Whether `difference_approved` reconciliations need a value threshold or a suspense posting |
+| FC-1 to FC-23 | All rules in ADR-010 remain in G5 scope |
+
+## A8. Outstanding risks
+
+| # | Risk | Status after round 2 |
+|---|---|---|
+| P90-R1 | Rules not reviewed by an accountant | Open; G5 before F1 |
+| P90-R2 | Locks and sums untested at volume | Open; with F1 (A3.4 option A) |
+| P90-R3 | Superuser bypass | Open; operational control |
+| P90-R4, R5, R6, R7 | Tax and exchange (G4); bank-detail encryption keys (#17, G6); technical error messages; dependency exception to 31 March 2027 | Open, unchanged |
+| P90-R8 | Identity trusted from the API or runtime credential | **Reduced**: access changes are now guarded and audited, and audit rows cannot be forged or changed. Still open: someone holding the runtime credential can set any `app.user_id`. A signed session context is still advised before live payouts |
+| P90-R9 | Overspend at non-default isolation | **Closed**: enforced on all 18 tables |
+| P90-R10 | Old rows breaking `NOT VALID` rules become uneditable | Open; also applies to 0049's three new checks; procedure with F1 |
+| P90-R11 | Permission changes not audited | **Closed** (A4) |
+| P90-R12 | Payee bank-detail fraud | **Reduced** (D10). Out-of-band confirmation with the payee (call-back) remains an operational procedure for F-stage |
+| P90-R13 | Returned payments after payout | **Reduced** (D5 path); accounting treatment open for G5 |
+| P90-R14 (new) | Alerting on finance-permission grants | Grants are audited, but no alert is sent yet. Alerting belongs to the notification work, and needs approval |
+| P90-R15 (new) | Reason text quality | The database requires a reason but cannot judge it. The API sets standard reasons for system operations; staff-entered reasons come with F-stage screens |
+
+
+---
+
+# Part B · Round 1 record (statuses superseded by Part A)
 
 ## 1. P90-D1 to P90-D16
 
