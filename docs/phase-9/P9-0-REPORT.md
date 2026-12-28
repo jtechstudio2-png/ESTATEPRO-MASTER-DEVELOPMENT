@@ -2,12 +2,13 @@
 
 | | |
 |---|---|
-| Date | 25 December 2026; round 2 added 26 December 2026 (§11) |
-| Branch | `phase-9/readiness` (from `main` at `178a19f`); commits listed in §8 |
+| Date | 25 December 2026; round 2 added 26 December 2026 (§11); round 3 26 December 2026 (§12); merged 28 December 2026 (§13) |
+| Status | **Merged to `main`** in pull request #59, merge commit `6e561fa`, with the product owner's conditional approval after every merge condition was verified (§13). Merging is not financial certification and EstatePro is not production-ready |
+| Branch | `phase-9/readiness` (from `main` at `178a19f`), merged to `main` as `6e561fa`; commits listed in §8 |
 | Approvals | P9-D1 to P9-D20 conditionally approved; R1 to R13 accepted for tracking; P9-0 and P9-W approved; G5 independent accountant review mandatory; F1 to F9 not authorised (product owner, 25 December 2026; recorded in the readiness report) |
 | Scope | The twelve database controls of the P9-0 authorisation: balanced journals, immutable postings, reversals and corrections, period locking, client-money separation, payout limits, supplier invoice approval separation, statement integrity, multi-currency controls, bank reconciliation safeguards, permissions and tenant isolation, audit trail |
 | Not in scope | No posting engine or posting rules (F1), no finance endpoint, no screen, no payment execution, no wireframes (P9-W is reported separately). No API code writes to the finance tables |
-| Round 2 | **Under review; not merged.** Migration 0049 implements the amended decisions (P90-D6, D7, D8, D9, D10, D14, D15, D16), READ COMMITTED on every financial table, and the permission-change audit (P90-R11). See §11 and the decisions review, Part A. Some statements below are superseded by §11 (marked) |
+| Round 2 | Merged with the rest of P9-0 (§13). Migration 0049 implements the amended decisions (P90-D6, D7, D8, D9, D10, D14, D15, D16), READ COMMITTED on every financial table, and the permission-change audit (P90-R11). See §11 and the decisions review, Part A. Some statements below are superseded by §11 (marked) |
 | Result (round 1) | **Submitted for approval.** All twelve controls are enforced in the database and tested (197 assertions in two new SQL suites). Existing suites, API checks and CI are reported in §5. Choices that the authorisation left open are listed for approval in §9 (P90-D1 to P90-D16). **Every rule remains subject to the independent accountant review (G5)**; EstatePro is not production-ready |
 
 ## 1. Implemented controls
@@ -127,10 +128,12 @@ Risks P90-R8 to P90-R13, found in the product-owner review, are in `P9-0-DECISIO
 | Item | Reference |
 |---|---|
 | Repository | `jtechstudio2-png/ESTATEPRO-MASTER-DEVELOPMENT` |
-| Branch | `phase-9/readiness` |
+| Branch | `phase-9/readiness` (merged) |
 | Earlier Phase 9 commit | `c34d05a` (readiness report and accountant review scope) |
 | P9-0 commits | `1687463` (migration, suites, rollback, ADR-010, report, readiness approvals); the dependency fix that follows it; see `git log c34d05a..phase-9/readiness` |
-| Pull request | None yet (one reviewed pull request for Phase 9, after close-out) |
+| Pull request | #59, "Phase 9: P9-0 financial database controls", merged 28 December 2026 |
+| Merge commit | `6e561fa` on `main` (parents `178a19f` and `ec98187`) |
+| Review follow-ups | `593f3b7`, `4ce24ec`, `2531c10`, `ec98187` (§13) |
 
 ## 9. Decisions for approval (P90-D1 to P90-D16)
 
@@ -199,3 +202,47 @@ Full detail: `P9-0-DECISIONS-REVIEW.md`, Part 0. ADR-010 is amended with FC-24 t
 | Web | Lint, typecheck, messages, 140 unit tests, build: all pass |
 | Provisional until G5 | Accounting treatment of the agency advance: holding account, payment from operating funds, recovery |
 | Not introduced | No posting engine, finance endpoint or payment execution. F1 to F9 remain blocked; G5 remains mandatory |
+
+## 13. Merge and post-merge verification (28 December 2026)
+
+### 13.1 Follow-ups after round 3
+
+Automated review of the round-3 corrections found six further issues. Each was fixed on the branch with a regression test that fails against the earlier code (decisions review §0.6, rows R1 to R6):
+
+| # | Correction | Commit |
+|---|---|---|
+| R1 | An agency advance cannot be approved without an amount | `4ce24ec` |
+| R2 | An invoice charged to the landlord cannot be approved without an active management agreement on its property | `4ce24ec` |
+| R3 | A payout's posting debits only the landlord it pays for: the payee, or the landlord of the invoice's property | `4ce24ec` |
+| R4 | A payout under an open (not yet posted) reversal stays committed, the same boundary as the balance, so its funds cannot be committed twice | `4ce24ec` |
+| R5 | An agency advance on a posting needs a recorded preparer and a different approver | `2531c10` |
+| R6 | A paid supplier payout can still be linked to its completed posting after the landlord's agreement ends | `ec98187` |
+
+### 13.2 Product-owner decision: office-scoped administrators
+
+Recorded on the review thread of pull request #59. An Office Administrator whose permissions are limited to one office does not create staff accounts. Creating staff accounts and assigning privileged roles stays with Company Owners and suitably authorised company-wide administrators. The current fail-closed behaviour is intended. If office-level staff provisioning is needed later, it is a separate, explicitly authorised workflow with its own permission boundaries, approval controls and audit trail.
+
+### 13.3 Merge conditions (verified before merging)
+
+| Condition | Result |
+|---|---|
+| Head of the pull request | `ec98187` (the merge was pinned to it) |
+| Six required checks | All passed on `ec98187`: database migrations and SQL tests; API; web; web end-to-end; secret scanning; dependency scanning |
+| Up to date with `main` | Yes: 0 commits behind `178a19f` |
+| Ten confirmed defects and the D16 safeguard | Corrected with regression tests (§12), plus follow-ups R1 to R6 (§13.1) |
+| CodeRabbit and Graphify findings | All review threads answered with the fix and test evidence, and resolved; the last open thread (office-scoped administrators) was resolved by the product-owner decision (§13.2) |
+| Unresolved critical or high financial or security issue | None known |
+| Branch protection | Satisfied without bypass: pull request, required checks, resolved threads; GitHub reported the pull request as mergeable (`clean`). No administrator bypass was used |
+
+### 13.4 Post-merge verification
+
+| Check | Result |
+|---|---|
+| Required checks on `main` at `6e561fa` | All six passed: database migrations and SQL tests; API; web; web end-to-end; secret scanning; dependency scanning |
+| Migrations on `main` | `0048_financial_controls_p9_0.sql` and `0049_financial_controls_p9_0_r2.sql` present |
+| SQL suites on `main` | 31 (controls), 32 (concurrency), 33 (round 2), 34 (review corrections) present and run by the database check |
+
+### 13.5 Still open
+
+Merging changes none of the risks in §6, the decisions review §7, or the accountant-dependent decisions. These stay tracked and are not resolved without evidence: G5 (independent accountant review; the reviewer must not be the product owner, Claude or another AI); runtime database identity impersonation; alerting on permission changes; performance at high volume; accounting for returned payments; market-specific financial and tax requirements; production encryption keys. The accounting treatment of the agency advance remains provisional until G5. F1 to F9 remain blocked. Next milestone: P9-W (finance wireframes).
+
