@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **Accepted in principle (28 December 2026); final approval pending** review of decisions W9-D1 to W9-D8 in the [verification report](./P9-W-VERIFICATION.md) §5 |
+| Status | **Approved by the product owner on 28 December 2026** as the Phase 9 finance interface-design baseline. W9-D1 to W9-D4 approved; W9-D5 to W9-D8 provisionally approved, subject to G5 (and #23 for W9-D5, F3 database controls for W9-D8); clarifications C1 to C3 apply ([verification report](./P9-W-VERIFICATION.md) §5.0). Not independently verified |
 | Authority | P9-W approved by the product owner on 25 December 2026 (readiness report, Approval) and again on 28 December 2026 after P9-0 merged. Conditions: keep the design system, accessibility, English and Arabic, and role-based financial permissions; build no finance function through the wireframes |
 | Builds on | Phase 3 design set (`docs/phase-3-ui-ux/`): shell and tokens (01), Finance section of the information architecture (02), flows C and E (03), components (04), finance dashboard (06 §8), portal homes (06 §11), confirmation and step-up rules (07 §3). Phase 7 and Phase 8 wireframe conventions (`P7-W-WIREFRAMES.md`, `P8-W-WIREFRAMES.md`). Those rules apply here and are not repeated |
 | Backed by | The approved readiness report (scope §2.1, capabilities §5, separation of duties §6, decisions P9-D1 to P9-D20) and the P9-0 database controls on `main` (migrations 0048 and 0049, ADR-010 FC-1 to FC-28). **No finance endpoint exists.** Each screen names the endpoint its F milestone must provide (verification report §3) |
@@ -543,7 +543,7 @@ The full permission matrix, with what the database enforces today and what F3 mu
 | Approve (step-up) | `payout.approve` in scope; not the requester (database) | Available funds, payee verification and hold re-checked (FC-7, FC-20) |
 | Generate payment file (step-up) | `payout.approve` in scope; not the requester (proposed) | Approved payouts only; numbers unmasked only inside the file; audited (P9-D17) |
 | Record submission to the bank (mark sent) | `payout.approve` in scope; not the requester (proposed) | Recorded, not executed; payee verification and hold re-checked (database, FC-20) |
-| Confirm paid | By matching the bank statement line (FB-4, `finance.post`); not whoever approved, generated the file or recorded submission (proposed) | The payout names its own posting only once paid (FC-25) |
+| Confirm paid | `finance.post` with reliable supporting evidence; a manually matched bank line alone is not proof (C1); not whoever approved, generated the file or recorded submission (proposed) | The payout names its own posting only once paid (FC-25) |
 | Record failure {reason} | `finance.post` in scope (proposed) | Reason required (database, 0010); funds return to available |
 | Cancel an approved payout {reason} (step-up) | `payout.approve` in scope (database, 0049) | Releases its reservation |
 | Reconcile | `finance.post`; reviewer not the preparer (database, FC-18) | FB-4, FB-5 |
@@ -642,7 +642,7 @@ View: opening, income by property and unit, fees, expenses, payouts, closing; ea
 
 | Device | Available |
 |---|---|
-| Phone, staff | FD-1, lists and records read-only; every approval, issue, lock, reverse and match says "Open on a larger screen" (W9-D2) |
+| Phone, staff | FD-1, lists and records read-only; every approval, issue, lock, reverse and match says "Open on a larger screen" (W9-D2). Screen size never decides authorisation: the same server permissions, step-up and database controls apply on every device (C2) |
 | Tablet | Everything |
 | Portal | PL-5 at 320 px |
 

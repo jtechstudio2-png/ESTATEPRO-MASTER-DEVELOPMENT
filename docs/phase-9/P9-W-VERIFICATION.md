@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| Status | **Draft for approval**, together with the [wireframes](./P9-W-WIREFRAMES.md) |
+| Status | **Approved by the product owner on 28 December 2026** as the Phase 9 finance interface-design baseline, together with the [wireframes](./P9-W-WIREFRAMES.md). W9-D1 to W9-D4 approved; W9-D5 to W9-D8 provisionally approved (§5.0). Not independently verified |
 | Scope | Checks the Phase 9 wireframes against the approved readiness report (§2.1, §5, §6, §8, §11, P9-D1 to P9-D20), the seeded permission model (migration 0014), the schema and the P9-0 controls on `main` (migrations 0010, 0048, 0049; ADR-010 FC-1 to FC-28). Lists the endpoints each F milestone must provide, the schema gaps, and the decisions needed before F8 builds the screens |
-| Result | **Accepted in principle** by the product owner on 28 December 2026; final approval waits for review of the eight decisions (§5). Every in-scope requirement has a screen. Three schema gaps (§4.1). One documentation inconsistency in the P9-0 decisions review, now corrected (§4.2). No business, accounting, tax or legal rule is re-decided; every accounting treatment remains provisional until G5 |
+| Result | **Approved** on 28 December 2026, with four decisions provisional and three clarifications (§5.0). Every in-scope requirement has a screen. Three schema gaps (§4.1). One documentation inconsistency in the P9-0 decisions review, now corrected (§4.2). No business, accounting, tax or legal rule is re-decided; every accounting treatment remains provisional until G5 |
 | Order | P9-W runs beside P9-A (G5). It builds nothing: F1 to F9 stay blocked until the accountant review and the product owner's approvals. Findings from G5 may change these wireframes before F8 |
 
 ## 1. Requirements coverage
@@ -89,7 +89,31 @@ This verification also found that the first draft of the wireframes understated 
 
 ## 5. Decisions
 
-The product owner accepted the P9-W direction in principle on 28 December 2026. Final approval of each decision, and of the pull request, waits for review of the wording below. Preliminary product-owner direction is recorded on W9-D4, W9-D6 and W9-D8.
+The product owner reviewed the wording below and approved all eight decisions on 28 December 2026 as the Phase 9 finance interface-design baseline, subject to the recorded accountant, security and implementation dependencies.
+
+### 5.0 Approval record (28 December 2026)
+
+| Decision | Status | Condition |
+|---|---|---|
+| W9-D1 Navigation and landing | **Approved** | — |
+| W9-D2 Phone scope | **Approved** | Clarification C2 below |
+| W9-D3 Provisional notice | **Approved** | Clarification C3 below |
+| W9-D4 Landlord statement privacy | **Approved** | — |
+| W9-D5 Fee invoice permission | **Provisionally approved** | Subject to G5 and market review #23 |
+| W9-D6 Manual journals | **Provisionally approved** | Subject to G5 |
+| W9-D7 Payouts to an unverified or held payee account | **Provisionally approved** | Subject to G5 |
+| W9-D8 Payout permission matrix | **Provisionally approved** | Subject to G5 and to F3 implementing the missing database controls (W9-S3); clarification C1 below |
+
+Provisionally approved decisions are not independently verified. They become final only after G5 (and #23 where named) and the product owner's confirmation.
+
+Product-owner clarifications, binding on F3, F6 and F8:
+
+| # | Clarification |
+|---|---|
+| C1 | **Payout confirmation.** A manually matched bank line does not by itself count as independent proof that a payout succeeded. F3 and F6 must keep four steps distinct, each with its own record, actor and evidence: payment-file generation, submission to the bank, bank confirmation, and reconciliation. Bank confirmation needs reliable supporting evidence (for example the imported bank statement line with the bank's own reference, or a bank-issued confirmation document), and the separation of duties in W9-D8. The evidence standard is for G5 to confirm |
+| C2 | **Mobile security.** The read-only phone design is approved, but screen size never determines financial authorisation. The same server-side permissions, step-up multi-factor authentication and database controls apply on every device |
+| C3 | **Provisional finance.** The provisional notice is not a substitute for accounting or legal review. Finance functionality that is not approved stays disabled for production use until its approval gates (G5, #23 where applicable, the product owner's approval) are satisfied |
+
 
 Each decision states the recommendation, business purpose, security and financial implications, alternatives, main risks and its dependency on the accountant review (G5). None changes a P9-0 database control.
 
@@ -114,7 +138,7 @@ Each decision states the recommendation, business purpose, security and financia
 | Security implications | Reduces mistaken approvals and confirmation errors on small screens. Step-up multi-factor authentication still applies on every device. The restriction is a screen-design choice; the API applies the same rules whatever the device |
 | Financial implications | Approvals made away from the desk wait until a larger screen is available. This can delay a payout by hours |
 | Alternatives | (a) Full functionality on phones: faster, more error-prone. (b) Phone approvals under a value limit: more complex, needs a limit per company. (c) No finance on phones: loses useful read access |
-| Main risks | Users find the restriction slow at month end. Users try to work around it by requesting the desktop site on a phone (the screen layout, not the device, decides; mitigated by the same confirmation and step-up rules) |
+| Main risks | Users find the restriction slow at month end. Users try to work around it by requesting the desktop site on a phone. The layout is only a usability safeguard: authorisation is always decided by the server's permissions, step-up and database controls, identical on every device (C2) |
 | Accountant review | None |
 
 ### W9-D3 Provisional notice
@@ -184,13 +208,13 @@ Each decision states the recommendation, business purpose, security and financia
 | | |
 |---|---|
 | Preliminary product-owner direction (28 December 2026) | Prepare an explicit permission matrix covering payout request, approval, payment-file generation, submission, bank confirmation, failure recording and reconciliation. Enforce separation of duties. Do not grant unrestricted financial control to a single user |
-| Recommendation | The matrix below. Each step names its permission, scope, who must not perform it, and whether the database enforces it today or F3 must add it. Separation rule: **for any one payout, the requester cannot approve it, generate its payment file or record its submission; whoever approved it, generated the file or recorded the submission cannot confirm it paid.** Confirmation is evidence from the bank statement (a matched line), and the reconciliation that contains it is reviewed by another member (FC-18). This applies to every role, including the company owner, who holds all finance permissions but is still bound by the separation rule on each payout. A payout therefore always needs at least two people |
+| Recommendation | The matrix below. Each step names its permission, scope, who must not perform it, and whether the database enforces it today or F3 must add it. Separation rule: **for any one payout, the requester cannot approve it, generate its payment file or record its submission; whoever approved it, generated the file or recorded the submission cannot confirm it paid.** Bank confirmation needs reliable supporting evidence, not a manual match alone (C1), and the reconciliation that later contains it is a separate step reviewed by another member (FC-18). This applies to every role, including the company owner, who holds all finance permissions but is still bound by the separation rule on each payout. A payout therefore always needs at least two people |
 | Business purpose | Payouts move client money out of the agency. Splitting the steps between people is the main control against error and fraud |
 | Security implications | No single member can take a payout from request to paid. Gaps today (marked "F3") are closed in the database by F3, with tests, before any payout screen exists. Payment files contain unmasked account numbers, so generating one is a sensitive action with step-up and an audit record |
 | Financial implications | Payouts are not paid until they are confirmed against the bank statement, so a payout marked sent but not paid stays visible as outstanding. Funds stay reserved from approval until paid, failed or cancelled (FC-21) |
 | Alternatives | (a) Approver may also confirm paid: fewer people needed, but the same person authorises and confirms. (b) Mark paid manually without a bank line: faster, but no bank evidence. (c) A separate `payout.execute` permission for file and submission: finer, but a new permission key and role changes |
 | Main risks | With two finance members, one requests and later confirms against the bank line, the other approves, generates the file and records submission; a single absent member stops payouts (intended). Schema gap W9-S3 must be closed in F3 before any payout screen is built |
-| Accountant review | Yes: G5 to confirm the confirmation evidence (bank-line match) and the treatment of failed and returned payouts (tracked risk: returned-payment accounting) |
+| Accountant review | Yes: G5 to confirm the confirmation evidence standard (C1) and the treatment of failed and returned payouts (tracked risk: returned-payment accounting) |
 
 | Step | Permission and scope | Must not be performed by | Enforced today | F3 adds |
 |---|---|---|---|---|
@@ -198,7 +222,7 @@ Each decision states the recommendation, business purpose, security and financia
 | 2. Approve (step-up) | `payout.approve` in scope | The requester | Database: permission, scope, approver ≠ requester (0010), funds re-checked and reserved (FC-7, FC-21), payee verified and hold ended (FC-20) | — |
 | 3. Generate payment file (step-up) | `payout.approve` in scope | The requester | Not yet: no file record exists | A payment-file record (who, when, which payouts, file hash); only approved payouts; audited; requester refused (W9-S3) |
 | 4. Record submission to the bank (mark sent) | `payout.approve` in scope | The requester | Database: payee verified and hold ended on `sent` (FC-20) | Who recorded it (`sent_by`, `sent_at`), the bank reference, permission check and requester refused (W9-S3) |
-| 5. Bank confirmation (paid) | `finance.post` in scope, through a bank-line match (FB-4) | Whoever approved it, generated its file or recorded its submission | Database: payee verified and hold ended on `paid` (FC-20); the payout names its posting only once paid (FC-25) | Who confirmed it (`confirmed_by`), the matched bank line, permission check, approver, file generator and submitter refused (W9-S3) |
+| 5. Bank confirmation (paid) | `finance.post` in scope, with reliable supporting evidence (C1); a manually matched bank line alone is not enough | Whoever approved it, generated its file or recorded its submission | Database: payee verified and hold ended on `paid` (FC-20); the payout names its posting only once paid (FC-25) | Who confirmed it (`confirmed_by`), the evidence (bank line with the bank's reference or a confirmation document), permission check, approver, file generator and submitter refused (W9-S3, C1) |
 | 6. Record failure | `finance.post` in scope | — | Database: reason required (0010); reservation released | Who recorded it (`failed_by`), permission check (W9-S3) |
 | 7. Cancel an approved payout (step-up) | `payout.approve` in scope | — | Database: permission, scope, reason, recorded by the signed-in member (0049) | — |
 | 8. Reconcile | `finance.post` in scope | Reviewer must not be the preparer | Database: preparer ≠ reviewer, difference approved by another member (FC-18) | — |
@@ -233,10 +257,12 @@ Each decision states the recommendation, business purpose, security and financia
 
 ## 8. Exit criteria for P9-W
 
-1. Wireframes approved, with any changes recorded.
-2. Decisions W9-D1 to W9-D8 approved in their final wording (preliminary direction recorded on W9-D4, W9-D6 and W9-D8).
-3. Gaps W9-S1, W9-S2 and W9-S3 accepted into F2, F6 and F3. The §4.2 correction is made.
-4. Risks W9-R1 to W9-R5 reviewed.
-5. G5 findings, when they arrive, applied to the wireframes before F8.
+| # | Criterion | Status (28 December 2026) |
+|---|---|---|
+| 1 | Wireframes approved, with any changes recorded | Met: approved by the product owner |
+| 2 | Decisions W9-D1 to W9-D8 approved in their final wording | Met: W9-D1 to W9-D4 approved; W9-D5 to W9-D8 provisionally approved (§5.0) |
+| 3 | Gaps W9-S1, W9-S2 and W9-S3 accepted into F2, F6 and F3; the §4.2 correction made | Met: gaps open and carried into those milestones; correction made |
+| 4 | Risks W9-R1 to W9-R5 reviewed | Met: carried forward |
+| 5 | G5 findings applied to the wireframes before F8 | Open: G5 reviewer not yet appointed |
 
 F1 does not start on approval of P9-W. It starts only after G5 and the product owner's approval.
