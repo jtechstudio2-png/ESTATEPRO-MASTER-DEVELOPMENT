@@ -7,6 +7,7 @@
 | Status | **Under review (round 3: review corrections).** The PR #59 review found ten defects in the round-2 code. All ten and the recommended D16 invoice safeguard are corrected in Part 0, in a new commit on the same branch. Earlier commits are kept unchanged. Round 2 status: the isolation fix (`1b0b4a3`) was approved as an interim safeguard; the decisions as amended in Part A stand. Final approval and merge are pending |
 | Purpose | Part A answers the product owner's round-2 review: decision statuses, database changes, concurrency verification, the permission-change audit, test and CI results, remaining accountant items, risks, references and a merge recommendation. Part B keeps the round-1 record unchanged, except that its statuses are superseded by Part A |
 | Gates | G5 (independent accountant review) is mandatory. F1 to F9 stay blocked. P9-W is authorised and is kept separate from this branch's P9-0 files |
+| Correction (28 December 2026) | Four rows (A1 D4 and D12; Part B D4 and D12) named a `finance.approve` permission. No such permission exists. The database has always checked `finance.post`, company-wide since D9 (0048 `postings_guard` and `posting_money_checks`, 0049 FC-19). The text now says `finance.post`. Only the documentation changed; no control changed. Found in the P9-W verification (§4.2) and corrected at the product owner's direction |
 
 **Correction found during this review.** Checking point 4 showed a concurrency defect in the P9-0 code as committed at `3df9dfb`. A session at REPEATABLE READ or SERIALIZABLE isolation could read a balance from a snapshot taken before it waited for the ledger lock. Two 500 payouts from 700 available were both accepted. The application's default, READ COMMITTED, was not affected. The fix refuses any financial write that is not at READ COMMITTED. It comes with three new concurrency assertions and is in the commit after `3df9dfb` (§4.3). `3df9dfb` and its CI evidence are kept unchanged (§8).
 
@@ -135,7 +136,7 @@ Implemented in migration `0049_financial_controls_p9_0_r2.sql`, with SQL suite `
 | D1 | Provisionally accepted | Unchanged (statement totals by line type) | Provisional, G5 |
 | D2 | Provisionally accepted | Unchanged (issue after lock allowed) | Provisional, G5 |
 | D3 | Conservative client-account rule accepted, subject to accountant and jurisdiction review | Unchanged (no lease receipt or deposit in an operating account) | Accepted, G5 and jurisdiction review |
-| D4 | Second-person authorisation approved for client ↔ operating transfers | Unchanged (second member with `finance.approve`, company-wide since D9). Race-tested with payouts (A3) | **Approved** |
+| D4 | Second-person authorisation approved for client ↔ operating transfers | Unchanged (second member with `finance.post`, company-wide since D9). Race-tested with payouts (A3) | **Approved** |
 | D5 | Provisionally accepted; design controlled recovery of returned payments after payout | The recovery path is a reversal **with an agency advance approved by a second member** (`advance_approved_by`). The landlord's shortfall stays visible as a negative ledger balance. Without the approval the reversal is refused. Tested in suite 32 under concurrency (A3). Whether the shortfall is landlord debt or agency loss is for G5 | Provisional, G5 |
 | D6 | Amended: verified, approved opening balance | FC-17: `bank_opening_balances` (proposed with evidence → approved or rejected by a second member with office authority; final; audited; never deleted). The first statement must start the day after it, at its balance | **Implemented** (amended) |
 | D7 | Amended: differences quantified, investigated and explicitly approved; never treated as zero | FC-18: `difference_amount` and `unmatched_line_count` are computed; `outcome` is `balanced` only at zero with nothing unmatched; otherwise `difference_approved` needs an explanation, an approved amount equal to the difference, and a second approver | **Implemented** (amended) |
@@ -143,7 +144,7 @@ Implemented in migration `0049_financial_controls_p9_0_r2.sql`, with SQL suite `
 | D9 | Amended: office-level restriction where applicable, company-wide oversight kept | FC-19: scope `all` = company-wide; scope `office` covers a record only if all of its offices are assigned to the member. Triggers on payouts, supplier invoices, commissions, bank matches, reconciliations, postings, periods and statements. Postings, reversals, advances, period locks and statement issue need company-wide authority | **Implemented** (amended) |
 | D10 | No-hold default rejected: independent verification and a configurable hold | FC-20: `changed_by` and `changed_at` are recorded; a change clears verification; the verifier must be another member; payouts wait for verification after the change plus `finance.payee_change_hold_hours` (default 24, 1–720; changing it needs company-wide `payout.approve` and a reason, and is audited) | **Implemented** (amended); default hold for G5 advice |
 | D11 | Provisionally accepted | Unchanged (operating balances not checked) | Provisional, G5 |
-| D12 | Mandatory second-person authorisation for manual journals approved | Unchanged (preparer with `finance.post`; a different approver with `finance.approve`, now company-wide) | **Approved** |
+| D12 | Mandatory second-person authorisation for manual journals approved | Unchanged (preparer with `finance.post`; a different approver with `finance.post`, now company-wide) | **Approved** |
 | D13 | Provisionally accepted | Unchanged (landlord invoices through the active agreement) | Provisional, G5 |
 | D14 | Matching model accepted, with documented compatibility rules | Rules in A2.4; new check `bank_statement_lines_one_matching_model` | **Implemented** |
 | D15 | Accepted, provided reports separate unmatched from partly matched amounts | View `bank_statement_line_matching` (security invoker): `matched_amount`, `unmatched_amount`, `matching_state` = `unmatched`, `partly_matched`, `matched` or `ignored` | **Implemented** |
@@ -400,7 +401,7 @@ The wording of each decision is quoted from P9-0 report §9. "G5" marks decision
 
 | | |
 |---|---|
-| Implemented as | `posting_money_checks`: a posting moving money between those purposes needs `approved_by` ≠ `created_by`, holding `finance.approve` |
+| Implemented as | `posting_money_checks`: a posting moving money between those purposes needs `approved_by` ≠ `created_by`, holding `finance.post` (company-wide since D9) |
 | Alternatives | (a) Single person under a value limit. (b) Allowed only for posted fees (agency taking its earned fee) without second approval |
 | Implications | Even routine fee sweeps need a second person, which is slower for small agencies |
 | Risk | Single-person agencies cannot sweep fees at all. Exempting fee sweeps (alternative b) would be safe only if the fee itself was posted under its own controls |
@@ -480,7 +481,7 @@ The wording of each decision is quoted from P9-0 report §9. "G5" marks decision
 
 | | |
 |---|---|
-| Implemented as | `postings_guard`: source `manual` or `opening_balance` needs a preparer with `finance.post`, and completion by a different member with `finance.approve` |
+| Implemented as | `postings_guard`: source `manual` or `opening_balance` needs a preparer with `finance.post`, and completion by a different member with `finance.post` (company-wide since D9) |
 | Alternatives | (a) Single person under a value limit. (b) Manual journals forbidden on client ledgers entirely |
 | Implications | Every manual correction needs two people |
 | Risk | Low. Single-person agencies cannot post manual journals |
