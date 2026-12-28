@@ -104,7 +104,9 @@ SELECT test_expect_error($$DELETE FROM audit_logs$$, '42501', 'audit log cannot 
 SELECT set_config('app.company_id', 'b0000000-0000-0000-0000-000000000001', true);
 SELECT set_config('app.user_id', 'b1000000-0000-0000-0000-000000000001', true);
 SELECT test_assert((SELECT count(*) FROM contacts) = 1, 'B sees its 1 contact');
-SELECT test_assert((SELECT count(*) FROM audit_logs) = 0, 'B cannot see A audit events');
+-- B's own fixture memberships are audited (0049); none of A's rows is visible.
+SELECT test_assert((SELECT count(*) FROM audit_logs WHERE company_id IS DISTINCT FROM 'b0000000-0000-0000-0000-000000000001') = 0
+  AND NOT EXISTS (SELECT 1 FROM audit_logs WHERE action = 'contact.viewed'), 'B cannot see A audit events');
 SELECT test_assert(NOT EXISTS (SELECT 1 FROM property_types WHERE code = 'a_shop_and_flat'), 'B cannot see A property type');
 SELECT test_assert((SELECT count(*) FROM rent_charge_balances) = 0, 'B sees no A balances');
 

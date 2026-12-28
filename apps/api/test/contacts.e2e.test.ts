@@ -575,10 +575,7 @@ describe('contacts API (Phase 5 milestone C1)', () => {
     it('refuses merges that would re-attribute financial records, mix types, repeat or use stale versions', async () => {
       const keep = await create('owner', person());
       const withAccount = await create('owner', person());
-      await fx.db
-        .insertInto('contactPaymentAccounts')
-        .values({ companyId: company.companyId, contactId: withAccount.id, accountType: 'bank', accountName: 'Test', providerName: 'GCB', countryCode: 'GH', currencyCode: 'GHS', accountNumberEncrypted: Buffer.from([1]), last4: '1234' })
-        .execute();
+      await fx.paymentAccount(company.companyId, company.ownerUserId, { contactId: withAccount.id });
       const blocked = await as('owner').action(`/api/v1/contacts/${keep.id}/merge`, keep.version, { mergeContactId: withAccount.id, mergeVersion: withAccount.version });
       expect(blocked.status).toBe(422);
       expect(blocked.body.detail).toMatch(/payout accounts/);

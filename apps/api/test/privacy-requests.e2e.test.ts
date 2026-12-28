@@ -263,10 +263,7 @@ describe('data-subject request register (gap G3)', () => {
 
     it('explains why a person cannot be erased and lets the request be refused with the reason', async () => {
       const person = await contact();
-      await fx.db
-        .insertInto('contactPaymentAccounts')
-        .values({ companyId: company.companyId, contactId: person.id, accountType: 'bank', accountName: 'Payee', providerName: 'Test Bank', countryCode: 'GH', currencyCode: 'GHS', accountNumberEncrypted: Buffer.from('not-used'), last4: '9876' })
-        .execute();
+      await fx.paymentAccount(company.companyId, company.ownerUserId, { contactId: person.id, last4: '9876' });
       const created = await request(person.id);
       const working = await started(created.id, created.version);
       expect(working).toMatchObject({ erasureBlockers: ['contact_payment_accounts'], canFulfil: false });

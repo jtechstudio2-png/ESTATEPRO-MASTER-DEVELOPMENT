@@ -83,6 +83,11 @@ export class ProvisioningService {
       if (!staff || !PROVISIONING_ROLES.includes(staff.role)) {
         throw new ProvisioningError(`${input.staffEmail} is not active platform staff allowed to provision companies.`);
       }
+      // The database audits the owner's membership and office (P90-R11) under
+      // the named staff member, this service and this operation.
+      await sql`select set_config('app.user_id', ${staff.id}, true), set_config('app.service', 'provisioning', true),
+                       set_config('app.source_operation', 'company.provision', true),
+                       set_config('app.access_reason', 'Company provisioned with its owner', true)`.execute(tx);
 
       const country = await tx
         .selectFrom('countries')

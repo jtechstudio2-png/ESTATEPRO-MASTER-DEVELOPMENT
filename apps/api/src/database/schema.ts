@@ -254,10 +254,100 @@ export interface BankAccounts {
   version: Generated<number>;
 }
 
+export interface BankMatches {
+  amount: Numeric;
+  bankStatementLineId: string;
+  companyId: string;
+  financeTransactionId: string | null;
+  id: Generated<string>;
+  matchedAt: Generated<Timestamp>;
+  matchedBy: string;
+  paymentId: string | null;
+  payoutId: string | null;
+  unmatchedAt: Timestamp | null;
+  unmatchedBy: string | null;
+  unmatchReason: string | null;
+}
+
+export interface BankOpeningBalances {
+  balance: Numeric;
+  balanceDate: string;
+  bankAccountId: string;
+  companyId: string;
+  createdAt: Generated<Timestamp>;
+  currencyCode: string;
+  decidedAt: Timestamp | null;
+  decidedBy: string | null;
+  decisionReason: string | null;
+  documentId: string | null;
+  evidenceReference: string;
+  id: Generated<string>;
+  preparedBy: string;
+  status: Generated<string>;
+}
+
+export interface BankReconciliations {
+  bankAccountId: string;
+  companyId: string;
+  completedAt: Timestamp | null;
+  createdAt: Generated<Timestamp>;
+  currencyCode: string;
+  differenceAmount: Generated<Numeric>;
+  differenceApprovedAmount: Numeric | null;
+  differenceApprovedAt: Timestamp | null;
+  differenceApprovedBy: string | null;
+  differenceExplanation: string | null;
+  id: Generated<string>;
+  ledgerBalance: Generated<Numeric>;
+  /**
+   * Explanation of any difference. Free text: name no person beyond what the reconciliation needs.
+   */
+  notes: string | null;
+  outcome: string | null;
+  periodEnd: string;
+  periodStart: string;
+  preparedBy: string;
+  reviewedBy: string | null;
+  statementBalance: Generated<Numeric>;
+  status: Generated<string>;
+  unmatchedLineCount: Generated<number>;
+  unmatchedStatementTotal: Generated<Numeric>;
+}
+
+export interface BankStatementBatches {
+  bankAccountId: string;
+  closedAt: Timestamp | null;
+  closingBalance: Numeric;
+  companyId: string;
+  createdAt: Generated<Timestamp>;
+  createdBy: string;
+  currencyCode: string;
+  id: Generated<string>;
+  importJobId: string | null;
+  openingBalance: Numeric;
+  statementEnd: string;
+  statementStart: string;
+  status: Generated<string>;
+}
+
+export interface BankStatementLineMatching {
+  amount: Numeric | null;
+  bankAccountId: string | null;
+  bankStatementLineId: string | null;
+  batchId: string | null;
+  companyId: string | null;
+  currencyCode: string | null;
+  lineDate: string | null;
+  matchedAmount: Numeric | null;
+  matchState: string | null;
+  unmatchedAmount: Numeric | null;
+}
+
 export interface BankStatementLines {
   amount: Numeric;
   bankAccountId: string;
   bankReference: string | null;
+  batchId: string | null;
   companyId: string;
   createdAt: Generated<Timestamp>;
   currencyCode: string;
@@ -314,6 +404,7 @@ export interface Commissions {
   commissionPlanId: string | null;
   companyId: string;
   createdAt: Generated<Timestamp>;
+  createdBy: string | null;
   currencyCode: string;
   dealId: string;
   id: Generated<string>;
@@ -444,6 +535,10 @@ export interface ContactPaymentAccounts {
   accountType: string;
   archivedAt: Timestamp | null;
   changedAt: Generated<Timestamp>;
+  /**
+   * P90-D10: the member who last entered or changed the account details.
+   */
+  changedBy: string | null;
   companyId: string;
   contactId: string;
   countryCode: string;
@@ -941,6 +1036,11 @@ export interface ExternalIdentities {
   userId: string;
 }
 
+export interface FinanceAuditEventTypes {
+  code: string;
+  description: string;
+}
+
 export interface FinanceTransactions {
   amount: Numeric;
   bankAccountId: string | null;
@@ -1366,6 +1466,13 @@ export interface Leases {
   version: Generated<number>;
 }
 
+export interface LedgerAccounts {
+  bankPurpose: string | null;
+  code: string;
+  ledgerType: string;
+  name: string;
+}
+
 export interface LedgerBalances {
   balance: Numeric | null;
   companyId: string | null;
@@ -1376,6 +1483,8 @@ export interface LedgerBalances {
 }
 
 export interface LedgerEntries {
+  accountCode: string | null;
+  bankAccountId: string | null;
   companyId: string;
   contactId: string | null;
   createdAt: Generated<Timestamp>;
@@ -1390,6 +1499,10 @@ export interface LedgerEntries {
   leaseId: string | null;
   ledgerType: string;
   paymentAllocationId: string | null;
+  /**
+   * P9-D1: the balanced posting this line belongs to; required for every line written from P9-0.
+   */
+  postingId: string | null;
   propertyId: string | null;
   rentChargeId: string | null;
   reversalOfId: string | null;
@@ -2007,6 +2120,8 @@ export interface Payouts {
   approvedAt: Timestamp | null;
   approvedBy: string | null;
   bankReference: string | null;
+  cancellationReason: string | null;
+  cancelledBy: string | null;
   companyId: string;
   createdAt: Generated<Timestamp>;
   currencyCode: string;
@@ -2017,6 +2132,10 @@ export interface Payouts {
   paidOn: string | null;
   payeeContactId: string;
   payeeType: string;
+  /**
+   * P9-D6: the posting that recorded the payment. Until it exists, a paid payout still counts against available funds.
+   */
+  postingId: string | null;
   reference: string;
   requestedAt: Generated<Timestamp>;
   requestedBy: string;
@@ -2137,6 +2256,29 @@ export interface PlatformStaff {
   isActive: Generated<boolean>;
   role: string;
   userId: string;
+}
+
+export interface Postings {
+  advanceApprovedBy: string | null;
+  approvedAt: Timestamp | null;
+  approvedBy: string | null;
+  companyId: string;
+  createdAt: Generated<Timestamp>;
+  createdBy: string | null;
+  currencyCode: string;
+  description: string;
+  id: Generated<string>;
+  postedAt: Timestamp | null;
+  postingDate: string;
+  reversalOfId: string | null;
+  reversedAt: Timestamp | null;
+  /**
+   * Posting rule that produced it. Rules come with F1, after G5; until then only the database controls exist.
+   */
+  ruleCode: string;
+  sourceId: string;
+  sourceType: string;
+  status: Generated<string>;
 }
 
 export interface Properties {
@@ -2627,6 +2769,15 @@ export interface Subscriptions {
 }
 
 export interface SupplierInvoices {
+  /**
+   * P90-D16: agency advance approved for this invoice (landlord funds short). Accounting treatment provisional until Gate G5.
+   */
+  advanceAmount: Numeric | null;
+  advanceApprovedAt: Timestamp | null;
+  advanceApprovedBy: string | null;
+  advanceLandlordContactId: string | null;
+  advanceReason: string | null;
+  advanceRecovery: string | null;
   amount: Numeric;
   approvedAt: Timestamp | null;
   approvedBy: string | null;
@@ -2929,6 +3080,11 @@ export interface DB {
   automationRules: AutomationRules;
   automationRuns: AutomationRuns;
   bankAccounts: BankAccounts;
+  bankMatches: BankMatches;
+  bankOpeningBalances: BankOpeningBalances;
+  bankReconciliations: BankReconciliations;
+  bankStatementBatches: BankStatementBatches;
+  bankStatementLineMatching: BankStatementLineMatching;
   bankStatementLines: BankStatementLines;
   billingProfiles: BillingProfiles;
   commissionPlans: CommissionPlans;
@@ -2969,6 +3125,7 @@ export interface DB {
   documentVersions: DocumentVersions;
   exportJobs: ExportJobs;
   externalIdentities: ExternalIdentities;
+  financeAuditEventTypes: FinanceAuditEventTypes;
   financeTransactions: FinanceTransactions;
   financialPeriods: FinancialPeriods;
   fxRates: FxRates;
@@ -2991,6 +3148,7 @@ export interface DB {
   leadStatusHistory: LeadStatusHistory;
   leaseParties: LeaseParties;
   leases: Leases;
+  ledgerAccounts: LedgerAccounts;
   ledgerBalances: LedgerBalances;
   ledgerEntries: LedgerEntries;
   listingMedia: ListingMedia;
@@ -3034,6 +3192,7 @@ export interface DB {
   planPrices: PlanPrices;
   plans: Plans;
   platformStaff: PlatformStaff;
+  postings: Postings;
   properties: Properties;
   propertyMedia: PropertyMedia;
   propertyNoteRevisions: PropertyNoteRevisions;

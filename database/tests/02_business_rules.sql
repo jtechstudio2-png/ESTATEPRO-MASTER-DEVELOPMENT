@@ -136,24 +136,46 @@ SELECT test_expect_error(
 SELECT test_expect_error(
   $$DELETE FROM finance_transactions WHERE id = 'af000000-0000-0000-0000-000000000001'$$,
   '42501', 'posted transactions cannot be deleted');
+-- P9-0: a transaction is marked reversed once its posted mirror reversal exists.
+INSERT INTO finance_transactions (company_id, reference, txn_type, direction, txn_date, currency_code, amount,
+                                  description, status, posted_at, reversal_of_id)
+VALUES ('a0000000-0000-0000-0000-000000000001', 'FIN-T1-R', 'management_fee', 'out', '2026-01-31', 'GHS', 600,
+        'Reversal of management fee January', 'posted', now(), 'af000000-0000-0000-0000-000000000001');
 UPDATE finance_transactions SET status = 'reversed', reversed_at = now() WHERE id = 'af000000-0000-0000-0000-000000000001';
 SELECT test_assert(true, 'posted transaction can be marked reversed');
 
-INSERT INTO ledger_entries (id, company_id, ledger_type, contact_id, entry_date, currency_code, credit, description)
-VALUES ('b0e00000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001', 'landlord',
-        'a5000000-0000-0000-0000-000000000001', '2026-01-02', 'GHS', 6000, 'Rent received Jan');
-INSERT INTO ledger_entries (company_id, ledger_type, contact_id, entry_date, currency_code, debit, description)
-VALUES ('a0000000-0000-0000-0000-000000000001', 'landlord', 'a5000000-0000-0000-0000-000000000001', '2026-01-31', 'GHS', 600,
-        'Management fee Jan');
+-- P9-0: ledger lines belong to balanced postings.
+INSERT INTO postings (id, company_id, posting_date, currency_code, source_type, source_id, rule_code, description) VALUES
+  ('b0f00000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001', '2026-01-02', 'GHS', 'payment',
+   'b0f10000-0000-0000-0000-000000000001', 'test.receipt', 'Rent received Jan'),
+  ('b0f00000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000001', '2026-01-31', 'GHS', 'management_fee',
+   'b0f10000-0000-0000-0000-000000000002', 'test.fee', 'Management fee Jan');
+INSERT INTO ledger_entries (company_id, posting_id, account_code, ledger_type, bank_account_id, entry_date, currency_code, debit, description)
+VALUES ('a0000000-0000-0000-0000-000000000001', 'b0f00000-0000-0000-0000-000000000001', 'client_bank', 'bank',
+        'aa000000-0000-0000-0000-000000000001', '2026-01-02', 'GHS', 6000, 'Rent received Jan');
+INSERT INTO ledger_entries (id, company_id, posting_id, account_code, ledger_type, contact_id, entry_date, currency_code, credit, description)
+VALUES ('b0e00000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001', 'b0f00000-0000-0000-0000-000000000001',
+        'landlord_ledger', 'landlord', 'a5000000-0000-0000-0000-000000000001', '2026-01-02', 'GHS', 6000, 'Rent received Jan');
+UPDATE postings SET status = 'posted' WHERE id = 'b0f00000-0000-0000-0000-000000000001';
+INSERT INTO ledger_entries (company_id, posting_id, account_code, ledger_type, contact_id, entry_date, currency_code, debit, description)
+VALUES ('a0000000-0000-0000-0000-000000000001', 'b0f00000-0000-0000-0000-000000000002', 'landlord_ledger', 'landlord',
+        'a5000000-0000-0000-0000-000000000001', '2026-01-31', 'GHS', 600, 'Management fee Jan');
+INSERT INTO ledger_entries (company_id, posting_id, account_code, ledger_type, entry_date, currency_code, credit, description)
+VALUES ('a0000000-0000-0000-0000-000000000001', 'b0f00000-0000-0000-0000-000000000002', 'agency_income', 'agency',
+        '2026-01-31', 'GHS', 600, 'Management fee Jan');
+UPDATE postings SET status = 'posted' WHERE id = 'b0f00000-0000-0000-0000-000000000002';
 SELECT test_assert((SELECT balance FROM ledger_balances WHERE contact_id = 'a5000000-0000-0000-0000-000000000001') = 5400,
                    'landlord ledger balance = 5400');
 SELECT test_expect_error(
   $$UPDATE ledger_entries SET credit = 1 WHERE id = 'b0e00000-0000-0000-0000-000000000001'$$,
   '42501', 'ledger entries are append-only');
+INSERT INTO postings (id, company_id, posting_date, currency_code, source_type, source_id, rule_code, description) VALUES
+  ('b0f00000-0000-0000-0000-000000000003', 'a0000000-0000-0000-0000-000000000001', '2026-01-31', 'GHS', 'manual_journal',
+   'b0f10000-0000-0000-0000-000000000003', 'test.both_sides', 'Both sides');
 SELECT test_expect_error(
-  $$INSERT INTO ledger_entries (company_id, ledger_type, contact_id, entry_date, currency_code, debit, credit, description)
-    VALUES ('a0000000-0000-0000-0000-000000000001', 'landlord', 'a5000000-0000-0000-0000-000000000001', '2026-01-31', 'GHS',
-            10, 10, 'both sides')$$,
+  $$INSERT INTO ledger_entries (company_id, posting_id, account_code, ledger_type, contact_id, entry_date, currency_code, debit, credit, description)
+    VALUES ('a0000000-0000-0000-0000-000000000001', 'b0f00000-0000-0000-0000-000000000003', 'landlord_ledger', 'landlord',
+            'a5000000-0000-0000-0000-000000000001', '2026-01-31', 'GHS', 10, 10, 'both sides')$$,
   '23514', 'a ledger entry is either a debit or a credit');
 
 INSERT INTO financial_periods (company_id, period_start, period_end, status, locked_by, locked_at)

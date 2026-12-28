@@ -32,6 +32,30 @@ export class Fixtures {
     });
   }
 
+  /**
+   * Records a payee's account as a signed-in member holding bank_details.manage
+   * (P90-D10): the database stamps who entered it and leaves it unverified.
+   */
+  async paymentAccount(companyId: string, userId: string, values: { contactId: string; last4?: string }): Promise<string> {
+    return this.db.transaction().execute(async (tx) => {
+      await sql`select set_config('app.company_id', ${companyId}, true), set_config('app.user_id', ${userId}, true)`.execute(tx);
+      const row = await tx
+        .insertInto('contactPaymentAccounts')
+        .values({ companyId, contactId: values.contactId, accountType: 'bank', accountName: 'Test', providerName: 'GCB', countryCode: 'GH', currencyCode: 'GHS', accountNumberEncrypted: Buffer.from([1]), last4: values.last4 ?? '1234' })
+        .returning('id')
+        .executeTakeFirstOrThrow();
+      return row.id;
+    });
+  }
+
+  /** Locks a financial period as the period-close service on behalf of a member (P90-D8). */
+  async lockPeriod(companyId: string, membershipId: string, periodStart: string, periodEnd: string): Promise<void> {
+    await this.db.transaction().execute(async (tx) => {
+      await sql`select set_config('app.service', 'test-period-close', true)`.execute(tx);
+      await tx.insertInto('financialPeriods').values({ companyId, periodStart, periodEnd, status: 'locked', lockedBy: membershipId, lockedAt: new Date() }).execute();
+    });
+  }
+
   uniqueSuffix(): string {
     return randomUUID().slice(0, 8);
   }
