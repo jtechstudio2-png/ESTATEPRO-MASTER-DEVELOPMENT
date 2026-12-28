@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **Draft for approval.** Submitted with the [verification report](./P9-W-VERIFICATION.md) |
+| Status | **Accepted in principle (28 December 2026); final approval pending** review of decisions W9-D1 to W9-D8 in the [verification report](./P9-W-VERIFICATION.md) §5 |
 | Authority | P9-W approved by the product owner on 25 December 2026 (readiness report, Approval) and again on 28 December 2026 after P9-0 merged. Conditions: keep the design system, accessibility, English and Arabic, and role-based financial permissions; build no finance function through the wireframes |
 | Builds on | Phase 3 design set (`docs/phase-3-ui-ux/`): shell and tokens (01), Finance section of the information architecture (02), flows C and E (03), components (04), finance dashboard (06 §8), portal homes (06 §11), confirmation and step-up rules (07 §3). Phase 7 and Phase 8 wireframe conventions (`P7-W-WIREFRAMES.md`, `P8-W-WIREFRAMES.md`). Those rules apply here and are not repeated |
 | Backed by | The approved readiness report (scope §2.1, capabilities §5, separation of duties §6, decisions P9-D1 to P9-D20) and the P9-0 database controls on `main` (migrations 0048 and 0049, ADR-010 FC-1 to FC-28). **No finance endpoint exists.** Each screen names the endpoint its F milestone must provide (verification report §3) |
@@ -264,7 +264,7 @@ Drawn in Phase 3 06 §8 (To do; Client money by account; Agency income per curre
 | Roles | `finance.post` (Own, Acc; company-wide) |
 | Data | Ledger accounts `GET /ledger-accounts`†; parties by account type |
 | Actions | `POST /postings` {source: manual, lines, reason}† (open); Submit sends it for approval |
-| States | Unbalanced (Submit disabled, difference shown in words); one currency only; restricted accounts refused (W9-D6) |
+| States | Unbalanced (Submit disabled, difference shown in words); one currency only; restricted accounts refused (W9-D6); would take a landlord or deposit ledger or a client or deposit bank account below zero (refused by the database) |
 | Database rule | Balanced per currency (FC-1); preparer recorded as the signed-in member (FC-8) |
 | Security | Reason required; audited on create and on submit |
 
@@ -277,7 +277,7 @@ Drawn in Phase 3 06 §8 (To do; Client money by account; Agency income per curre
 | Data | `GET /postings/{id}`† |
 | Actions | Approve and post `POST /postings/{id}/approve`†; Reject `POST /postings/{id}/reject`† {reason} |
 | States | Preparer sees "Waiting for another member to approve"; date fell into a locked period since preparation (refused) |
-| Database rule | When a posting is approved, the approver must hold `finance.post` company-wide and differ from the preparer (FC-8, FC-19). The database requires a second-person approval for client ↔ operating transfers (P90-D4); for every other manual journal the second approval is P9-D14, enforced by the F7 endpoint (W9-D6) |
+| Database rule | A manual journal posts only with a preparer holding `finance.post` and a different approver holding `finance.post` company-wide (P90-D12, FC-8, FC-19); client ↔ operating transfers also need the second approval (P90-D4). Ledger and bank-account limits apply to manual journals as to every posting (FC-6). Restricted accounts (W9-D6) are added by F7 |
 | Security | Confirmation restates the lines and totals (Phase 3 07 §3) |
 
 ### FP-6 Ledger view
@@ -509,7 +509,7 @@ Issued: frozen · [Credit note…] (reason required)
 | Data | `GET /statements/{id}`† (lines from the landlord's ledger only) |
 | Actions | Issue `POST /statements/{id}/issue`† (frozen; PDF generated, DOC-04); void with a superseding statement `POST …/{id}/void`† {reason} in an open period |
 | States | Draft; issued (frozen, PDF link); void (reason, superseded by) |
-| Security | Tenant names on statement lines follow W9-D4 |
+| Security | Tenant names hidden by default (W9-D4): lines show property, unit and lease reference |
 
 ### FO-1 Payouts list and FO-2 Request a payout
 
@@ -536,14 +536,17 @@ Issued: frozen · [Credit note…] (reason required)
 
 ### FO-3 Payout actions
 
-| Action | Permission | Rule shown |
+The full permission matrix, with what the database enforces today and what F3 must add, is W9-D8 in the verification report (§5.8). In short:
+
+| Action | Permission (who may not) | Rule shown |
 |---|---|---|
-| Approve (step-up) | `payout.approve`, not the requester, in scope (database) | FC-8; available funds and payee verification and hold re-checked (FC-7, FC-20) |
-| Mark sent {bank reference} | Proposed: `payout.approve` (W9-D8) | Recorded, not executed; payee verification and hold re-checked (FC-20) |
-| Mark paid {paid on, reference} | Proposed: `finance.post` (W9-D8) | The payout names its own posting only once paid (FC-25) |
-| Failed {reason} | Proposed: `finance.post` (W9-D8) | Failure reason required (0010) |
-| Cancel an approved payout {reason} | `payout.approve` in scope, step-up (database, 0049) | Releases its reservation |
-| Export payment file | Proposed: `payout.approve` (W9-D8) | CSV per bank format; audited; numbers unmasked only inside the file (P9-D17) |
+| Approve (step-up) | `payout.approve` in scope; not the requester (database) | Available funds, payee verification and hold re-checked (FC-7, FC-20) |
+| Generate payment file (step-up) | `payout.approve` in scope; not the requester (proposed) | Approved payouts only; numbers unmasked only inside the file; audited (P9-D17) |
+| Record submission to the bank (mark sent) | `payout.approve` in scope; not the requester (proposed) | Recorded, not executed; payee verification and hold re-checked (database, FC-20) |
+| Confirm paid | By matching the bank statement line (FB-4, `finance.post`); not whoever approved, generated the file or recorded submission (proposed) | The payout names its own posting only once paid (FC-25) |
+| Record failure {reason} | `finance.post` in scope (proposed) | Reason required (database, 0010); funds return to available |
+| Cancel an approved payout {reason} (step-up) | `payout.approve` in scope (database, 0049) | Releases its reservation |
+| Reconcile | `finance.post`; reviewer not the preparer (database, FC-18) | FB-4, FB-5 |
 
 ### FO-4 Payee accounts (contact record panel)
 
