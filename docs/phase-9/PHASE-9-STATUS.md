@@ -12,7 +12,7 @@
 |---|---|---|---|
 | Readiness | Phase 9 readiness report, decisions P9-D1 to P9-D20 (conditionally approved), risks R1 to R13, accountant review scope | Earlier phase work | Accepted as the Phase 9 checkpoint, 25 December 2026 |
 | P9-0 | Financial database controls: migrations 0048 and 0049; ADR-010 rules FC-1 to FC-28; SQL suites 31 to 34 including concurrency; three review rounds, ten defects corrected | #59, `6e561fa`; report #60, `16cc349` | Six required checks green on `main` at both merges. Product owner closed P9-0, 28 December 2026 |
-| P9-W | Finance wireframes (about 30 screens) and verification report; decisions W9-D1 to W9-D8; clarifications C1 to C3; correction of the `finance.approve` documentation error to `finance.post` | #61, `bbaff13` | Six required checks green on the pull request; `main` result in §7. Documentation only |
+| P9-W | Finance wireframes (about 30 screens) and verification report; decisions W9-D1 to W9-D8; clarifications C1 to C3; correction of the `finance.approve` documentation error to `finance.post` | #61, `bbaff13` | Six required checks green on the pull request and on `main` (§7). Documentation only |
 
 P9-W decision status (verification report §5.0): W9-D1 to W9-D4 **approved**; W9-D5 to W9-D8 **provisionally approved** and not independently verified (W9-D5 subject to G5 and #23; W9-D6 and W9-D7 subject to G5; W9-D8 subject to G5 and to F3 adding the missing database controls).
 
@@ -97,6 +97,6 @@ Not proposed: anything in F1 to F9, any finance screen implementation, schema wo
 | Check | Result |
 |---|---|
 | Merge commit | `bbaff13` (PR #61), parents `16cc349` and `46aa884` |
-| Required checks on `main` | MAIN_CI_RESULT |
+| Required checks on `main` | All six passed at `bbaff13`: database migrations and SQL tests; API; web; web end-to-end (English and Arabic, axe, 320 px to desktop); secret scanning; dependency scanning |
 | Content merged | Three documentation files only: `P9-W-WIREFRAMES.md`, `P9-W-VERIFICATION.md`, and the `finance.post` correction in `P9-0-DECISIONS-REVIEW.md` (four references and a header note). No code, migration, test or configuration change |
 | Open dependencies preserved | W9-S1, W9-S2, W9-S3; accountant-dependent decisions; tracked risks (§3) |
