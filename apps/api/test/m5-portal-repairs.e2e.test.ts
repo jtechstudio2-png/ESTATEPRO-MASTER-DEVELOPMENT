@@ -20,6 +20,13 @@ const ghs = (amount: string) => ({ amount, currency: 'GHS' });
  * #10), on the same work orders and workflow as staff. Two tenants, two
  * landlords and two technicians in one company, and another company.
  */
+
+/** Every primitive value in a response body, at any depth. */
+function leafValues(value: unknown): unknown[] {
+  if (Array.isArray(value)) return value.flatMap(leafValues);
+  if (value !== null && typeof value === 'object') return Object.values(value).flatMap(leafValues);
+  return [value];
+}
 describe('M5: portal repairs, landlord approvals and technician jobs', () => {
   let t: TestApp;
   let fx: Fixtures;
@@ -209,9 +216,10 @@ describe('M5: portal repairs, landlord approvals and technician jobs', () => {
       expect(seen.timeline.map((x: Body) => x.status)).toEqual(['reported', 'assigned']);
       expect(seen).not.toHaveProperty('estimate');
       expect(seen.cost).toBeNull();
-      // The quote amount as the API serialises money (ADR-003: decimal string). A bare '150'
-      // also matches timestamps such as 08:21:25.150Z and failed main CI on fd0093a.
-      expect(JSON.stringify(seen)).not.toContain('150.00');
+      // No value in the response is the quote amount, as a number or a string. Values are compared
+      // whole: a substring check on the serialised body also matched timestamps such as
+      // 08:21:25.150Z and failed main CI on fd0093a.
+      expect(leafValues(seen).filter((value) => value === 150 || value === '150' || value === '150.00')).toEqual([]);
       const messaged = await as('abena').post(`/api/v1/portal/tenant/repairs/${repair.id}/messages`, { body: 'I will be home after 10' });
       expect(messaged.status, JSON.stringify(messaged.body)).toBe(201);
       expect(messaged.body.updates.at(-1)).toMatchObject({ author: 'you', body: 'I will be home after 10' });
