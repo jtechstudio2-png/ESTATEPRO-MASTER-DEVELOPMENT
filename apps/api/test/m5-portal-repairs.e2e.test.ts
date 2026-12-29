@@ -209,7 +209,9 @@ describe('M5: portal repairs, landlord approvals and technician jobs', () => {
       expect(seen.timeline.map((x: Body) => x.status)).toEqual(['reported', 'assigned']);
       expect(seen).not.toHaveProperty('estimate');
       expect(seen.cost).toBeNull();
-      expect(JSON.stringify(seen)).not.toContain('150');
+      // The quote amount as the API serialises money (ADR-003: decimal string). A bare '150'
+      // also matches timestamps such as 08:21:25.150Z and failed main CI on fd0093a.
+      expect(JSON.stringify(seen)).not.toContain('150.00');
       const messaged = await as('abena').post(`/api/v1/portal/tenant/repairs/${repair.id}/messages`, { body: 'I will be home after 10' });
       expect(messaged.status, JSON.stringify(messaged.body)).toBe(201);
       expect(messaged.body.updates.at(-1)).toMatchObject({ author: 'you', body: 'I will be home after 10' });
