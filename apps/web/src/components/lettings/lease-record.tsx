@@ -49,7 +49,8 @@ import { useLease, useLeaseDeposit, useLedger } from './use-lettings';
 /** The Maintenance tab's code loads with the tab (M6-R6: the lease record's script budget). */
 const WorkOrderList = dynamic(() => import('@/components/maintenance/work-orders').then((module) => module.WorkOrderList), { loading: () => <Skeleton /> });
 
-const TABS = ['overview', 'parties', 'ledger', 'reviews', 'deposit', 'inspections', 'maintenance', 'arrears', 'documents', 'activity'] as const;
+/** The lease record's tabs; each has a label at lettings.tab.<id> (checked in test/lib/lettings.test.ts). */
+export const TABS = ['overview', 'parties', 'ledger', 'reviews', 'deposit', 'inspections', 'maintenance', 'arrears', 'documents', 'activity'] as const;
 type Tab = (typeof TABS)[number];
 
 type DialogState =
