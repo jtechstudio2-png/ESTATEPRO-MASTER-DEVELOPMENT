@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { LeaseSummaryDto } from '@/lib/api-schema';
 
+import { TABS as LEASE_TABS } from '@/components/lettings/lease-record';
 import { balanceKey, currentLeaseByUnit } from '@/components/lettings/record-tabs';
 import { buildNavigation, buildQuickCreate } from '@/components/shell/navigation';
 import {
@@ -25,6 +26,8 @@ import {
   unscaled,
 } from '@/lib/lettings';
 import type { Grant } from '@/lib/session-types';
+import arLettings from '@/messages/ar/lettings.json';
+import enLettings from '@/messages/en/lettings.json';
 
 describe('amounts (ADR-003 §5: decimal strings, one currency)', () => {
   it('accepts plain decimals up to the currency minor units', () => {
@@ -190,5 +193,17 @@ describe('rent dashboard links (RD-1)', () => {
     expect(listHref('/leases', { 'filter[status]': 'active,notice_given', 'filter[endDate][gte]': '2026-08-04', 'filter[endDate][lte]': '2026-09-03', unused: undefined }, 'office-1')).toBe(
       '/leases?filter[status]=active,notice_given&filter[endDate][gte]=2026-08-04&filter[endDate][lte]=2026-09-03&filter[officeId]=office-1',
     );
+  });
+});
+
+describe('lease record tabs (X-L8)', () => {
+  // Tab labels are looked up as `tab.${id}`, which the message check cannot see statically.
+  it('has an English and an Arabic label for every tab', () => {
+    for (const messages of [enLettings, arLettings]) {
+      const labels: Record<string, string> = messages.tab;
+      for (const id of LEASE_TABS) expect(labels[id], id).toBeTruthy();
+    }
+    expect(enLettings.tab.maintenance).toBe('Maintenance');
+    expect(arLettings.tab.maintenance).toBe('الصيانة');
   });
 });
