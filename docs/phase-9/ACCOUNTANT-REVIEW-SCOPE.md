@@ -31,8 +31,8 @@ The first target markets named in the project are Ghana, Qatar and the United Ki
 | Money and ledger principles and worked example | `docs/PHASE-2-DATABASE-ENGINEERING.md` §9 |
 | Database tables and controls already in place | `database/migrations/0008_leases_rent.sql`, `0010_finance.sql`, `0035_money_integrity_tenancy_p7_0.sql` (and the P9-0 design once written) |
 | Tenancy money and retention rules | `docs/decisions/ADR-009-tenancy-records-money-integrity-retention-erasure.md`, ADR-003 (money as decimal with currency) |
-| Posting rule catalogue and chart of operational accounts | Prepared by engineering for the review (P9-0 design); one row per operational event with the accounts debited and credited |
-| Worked scenarios with synthetic data | Prepared by engineering: see §6 |
+| Posting rule catalogue and chart of operational accounts | Prepared by engineering for the review (P9-0 design); one row per operational event with the accounts debited and credited: `docs/phase-9/g5-review-pack/POSTING-RULE-CATALOGUE.md` |
+| Worked scenarios with synthetic data | Prepared by engineering: see §6 and `docs/phase-9/g5-review-pack/SYNTHETIC-SCENARIOS.md`; package index `docs/phase-9/g5-review-pack/G5-REVIEW-PACKAGE.md` |
 
 Engineering answers the reviewer's questions in writing; answers become part of the record.
 
