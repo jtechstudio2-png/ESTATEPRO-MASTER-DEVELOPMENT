@@ -216,10 +216,12 @@ describe('M5: portal repairs, landlord approvals and technician jobs', () => {
       expect(seen.timeline.map((x: Body) => x.status)).toEqual(['reported', 'assigned']);
       expect(seen).not.toHaveProperty('estimate');
       expect(seen.cost).toBeNull();
-      // No value in the response is the quote amount, as a number or a string. Values are compared
-      // whole: a substring check on the serialised body also matched timestamps such as
-      // 08:21:25.150Z and failed main CI on fd0093a.
-      expect(leafValues(seen).filter((value) => value === 150 || value === '150' || value === '150.00')).toEqual([]);
+      // No value in the response is the quote amount: not the number, not the bare string, and no
+      // string holding the formatted amount (for example 'GHS 150.00'). A bare substring '150' on
+      // the serialised body also matched timestamps such as 08:21:25.150Z and failed main CI on
+      // fd0093a; '150.00' cannot occur in an ISO timestamp or a UUID.
+      const isQuoteAmount = (value: unknown) => value === 150 || value === '150' || (typeof value === 'string' && value.includes('150.00'));
+      expect(leafValues(seen).filter(isQuoteAmount)).toEqual([]);
       const messaged = await as('abena').post(`/api/v1/portal/tenant/repairs/${repair.id}/messages`, { body: 'I will be home after 10' });
       expect(messaged.status, JSON.stringify(messaged.body)).toBe(201);
       expect(messaged.body.updates.at(-1)).toMatchObject({ author: 'you', body: 'I will be home after 10' });
