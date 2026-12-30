@@ -216,11 +216,13 @@ describe('M5: portal repairs, landlord approvals and technician jobs', () => {
       expect(seen.timeline.map((x: Body) => x.status)).toEqual(['reported', 'assigned']);
       expect(seen).not.toHaveProperty('estimate');
       expect(seen.cost).toBeNull();
-      // No value in the response is the quote amount: not the number, not the bare string, and no
-      // string holding the formatted amount (for example 'GHS 150.00'). A bare substring '150' on
-      // the serialised body also matched timestamps such as 08:21:25.150Z and failed main CI on
-      // fd0093a; '150.00' cannot occur in an ISO timestamp or a UUID.
-      const isQuoteAmount = (value: unknown) => value === 150 || value === '150' || (typeof value === 'string' && value.includes('150.00'));
+      // No value in the response is the quote amount: not the number, and no string holding it as a
+      // standalone amount ('150', '150.00', 'GHS 150', 'Quote: 150.00'). The match needs no letter,
+      // digit, dot, colon or hyphen just before it and no letter or digit just after, so timestamps
+      // (08:21:25.150Z, which failed main CI on fd0093a), UUIDs and references such as WO-2026-000150
+      // cannot cause a false failure.
+      const quoteInText = /(?<![\w.:-])150(?:\.\d{1,2})?(?!\w)/;
+      const isQuoteAmount = (value: unknown) => value === 150 || (typeof value === 'string' && quoteInText.test(value));
       expect(leafValues(seen).filter(isQuoteAmount)).toEqual([]);
       const messaged = await as('abena').post(`/api/v1/portal/tenant/repairs/${repair.id}/messages`, { body: 'I will be home after 10' });
       expect(messaged.status, JSON.stringify(messaged.body)).toBe(201);
