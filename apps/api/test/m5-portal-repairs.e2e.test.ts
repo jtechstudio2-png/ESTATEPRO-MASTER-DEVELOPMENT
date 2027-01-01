@@ -20,6 +20,13 @@ const ghs = (amount: string) => ({ amount, currency: 'GHS' });
  * #10), on the same work orders and workflow as staff. Two tenants, two
  * landlords and two technicians in one company, and another company.
  */
+
+/** Every primitive value in a response body, at any depth. */
+function leafValues(value: unknown): unknown[] {
+  if (Array.isArray(value)) return value.flatMap(leafValues);
+  if (value !== null && typeof value === 'object') return Object.values(value).flatMap(leafValues);
+  return [value];
+}
 describe('M5: portal repairs, landlord approvals and technician jobs', () => {
   let t: TestApp;
   let fx: Fixtures;
@@ -209,7 +216,14 @@ describe('M5: portal repairs, landlord approvals and technician jobs', () => {
       expect(seen.timeline.map((x: Body) => x.status)).toEqual(['reported', 'assigned']);
       expect(seen).not.toHaveProperty('estimate');
       expect(seen.cost).toBeNull();
-      expect(JSON.stringify(seen)).not.toContain('150');
+      // No value in the response is the quote amount: not the number, and no string holding it as a
+      // standalone amount ('150', '150.00', 'GHS 150', 'Quote:150.00', '-150.00'). The match needs no
+      // letter, digit or dot just before it and no letter or digit just after, so timestamps
+      // (08:21:25.150Z, which failed main CI on fd0093a), UUIDs and references such as WO-2026-000150
+      // cannot cause a false failure.
+      const quoteInText = /(?<![\w.])150(?:\.\d{1,2})?(?!\w)/;
+      const isQuoteAmount = (value: unknown) => value === 150 || (typeof value === 'string' && quoteInText.test(value));
+      expect(leafValues(seen).filter(isQuoteAmount)).toEqual([]);
       const messaged = await as('abena').post(`/api/v1/portal/tenant/repairs/${repair.id}/messages`, { body: 'I will be home after 10' });
       expect(messaged.status, JSON.stringify(messaged.body)).toBe(201);
       expect(messaged.body.updates.at(-1)).toMatchObject({ author: 'you', body: 'I will be home after 10' });
