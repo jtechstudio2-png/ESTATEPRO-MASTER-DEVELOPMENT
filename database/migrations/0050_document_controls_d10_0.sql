@@ -23,7 +23,6 @@
 -- only possible when a person or a later approved job performs both steps.
 -- =============================================================================
 
-\set ON_ERROR_STOP 1
 BEGIN;
 
 -- ------------------------------------------------- 1. permissions
