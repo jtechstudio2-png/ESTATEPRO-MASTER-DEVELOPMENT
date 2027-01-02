@@ -909,8 +909,26 @@ export interface DocumentLinks {
   linkedBy: string | null;
 }
 
+export interface DocumentRetentionPolicies {
+  approvedAt: Timestamp | null;
+  approvedBy: string | null;
+  code: string;
+  companyId: string;
+  createdAt: Generated<Timestamp>;
+  createdBy: string | null;
+  id: Generated<string>;
+  legalBasis: string;
+  name: string;
+  retiredAt: Timestamp | null;
+  status: Generated<string>;
+  updatedAt: Generated<Timestamp>;
+  version: Generated<number>;
+}
+
 export interface Documents {
   archivedAt: Timestamp | null;
+  archivedBy: string | null;
+  archiveReason: string | null;
   category: string;
   companyId: string;
   confidentiality: Generated<string>;
@@ -923,8 +941,14 @@ export interface Documents {
   issuedOn: string | null;
   jurisdictionCode: string | null;
   legalHold: Generated<boolean>;
+  legalHoldReason: string | null;
+  legalHoldSetAt: Timestamp | null;
+  legalHoldSetBy: string | null;
   localeCode: string | null;
   ownerMembershipId: string | null;
+  retentionPolicyId: string | null;
+  retentionSetAt: Timestamp | null;
+  retentionSetBy: string | null;
   retentionUntil: string | null;
   title: string;
   updatedAt: Generated<Timestamp>;
@@ -945,6 +969,8 @@ export interface DocumentShares {
 }
 
 export interface DocumentTemplates {
+  activatedAt: Timestamp | null;
+  activatedBy: string | null;
   bodyInline: string | null;
   bodyStorageKey: string | null;
   code: string;
@@ -954,10 +980,14 @@ export interface DocumentTemplates {
   effectiveFrom: string | null;
   id: Generated<string>;
   jurisdictionCode: string | null;
+  legalReviewedAt: Timestamp | null;
+  legalReviewedBy: string | null;
   legalReviewNote: string | null;
+  legalReviewStatus: Generated<string>;
   localeCode: string;
   mergeSchema: Generated<Json>;
   name: string;
+  retiredAt: Timestamp | null;
   status: Generated<string>;
   supersedesId: string | null;
   templateType: string;
@@ -998,6 +1028,10 @@ export interface DocumentVersions {
   id: Generated<string>;
   isSigned: Generated<boolean>;
   mimeType: string;
+  purgedAt: Timestamp | null;
+  purgeReason: string | null;
+  purgeStartedAt: Timestamp | null;
+  purgeStartedBy: string | null;
   scannedAt: Timestamp | null;
   scanStatus: Generated<string>;
   signatureProvider: string | null;
@@ -3118,6 +3152,7 @@ export interface DB {
   developmentPhases: DevelopmentPhases;
   developments: Developments;
   documentLinks: DocumentLinks;
+  documentRetentionPolicies: DocumentRetentionPolicies;
   documents: Documents;
   documentShares: DocumentShares;
   documentTemplates: DocumentTemplates;

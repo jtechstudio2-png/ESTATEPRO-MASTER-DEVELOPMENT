@@ -330,7 +330,7 @@ describe('M2: assignment, quotes, supplier insurance and landlord approval', () 
       await document('contact', pending, 'insurance', { expiresOn: isoDate(365), scan: 'pending' });
       const archived = await supplier();
       const archivedDoc = await document('contact', archived, 'insurance', { expiresOn: isoDate(365) });
-      await fx.db.updateTable('documents').set({ archivedAt: new Date() }).where('id', '=', archivedDoc).execute();
+      await fx.db.updateTable('documents').set({ archivedAt: new Date(), archiveReason: 'Superseded' }).where('id', '=', archivedDoc).execute();
       const wrongType = await supplier();
       await document('contact', wrongType, 'quote', { expiresOn: isoDate(365) });
       for (const id of [pending, archived, wrongType]) {

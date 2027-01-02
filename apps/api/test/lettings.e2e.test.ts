@@ -1,6 +1,10 @@
 import { randomUUID } from 'node:crypto';
 
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { sql, type Transaction } from 'kysely';
+import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+
+import { createKysely } from '../src/database/database.module.js';
+import type { DB } from '../src/database/schema.js';
 
 import { createWorker } from '../src/worker/create-worker.js';
 import type { Worker } from '../src/worker/worker.js';
@@ -199,6 +203,40 @@ describe('L1: management agreements, leases and documents', () => {
       const blocked = (await as('owner').get(`/api/v1/documents/${infected.id}`).expect(200)).body;
       expect(['infected', 'failed']).toContain(blocked.scanStatus);
       expect((await as('owner').post(`/api/v1/documents/${infected.id}/download`).expect(422)).body.detail).toContain('security scan');
+    });
+
+    it('D10-0: signs no link for a version whose purge has started; the document record stays', async () => {
+      const landlord = await contact();
+      const { propertyId } = await place(landlord.id);
+      const draft = await agreement('owner', { landlordContactId: landlord.id, propertyId, serviceLevel: 'let_only', currencyCode: 'GHS', feeBasis: 'one_off', feeFixed: ghs('500.00'), startDate: '2026-01-01' });
+      const doc = await upload('management_agreement', draft.id);
+      await as('owner').post(`/api/v1/documents/${doc.id}/download`).expect(201);
+      // Retention and purge have no endpoints until D10-1: the runtime role records them as members would,
+      // a policy drafted by a second owner and approved by the first (migration 0050).
+      const second = await fx.member(company.companyId, { roleKey: 'company_owner' });
+      const appDb = createKysely(inject('databaseUrls').app, 1, 'estatepro-tests-d10');
+      const asMember = <T,>(userId: string, fn: (tx: Transaction<DB>) => Promise<T>) =>
+        appDb.transaction().execute(async (tx) => {
+          await sql`select set_config('app.company_id', ${company.companyId}, true), set_config('app.user_id', ${userId}, true)`.execute(tx);
+          return fn(tx);
+        });
+      const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+      try {
+        const policy = await asMember(second.userId, (tx) =>
+          tx.insertInto('documentRetentionPolicies').values({ companyId: company.companyId, code: `ended_agreements_${counter++}`, name: 'Ended agreements', legalBasis: 'Test record only' }).returning('id').executeTakeFirstOrThrow(),
+        );
+        await asMember(company.ownerUserId, async (tx) => {
+          await tx.updateTable('documentRetentionPolicies').set({ status: 'approved' }).where('id', '=', policy.id).execute();
+          await tx.updateTable('documents').set({ archivedAt: new Date(), archiveReason: 'Agreement ended', retentionUntil: yesterday, retentionPolicyId: policy.id }).where('id', '=', doc.id).execute();
+          await tx.updateTable('documentVersions').set({ purgeStartedAt: new Date(), purgeReason: 'Retention ended' }).where('documentId', '=', doc.id).execute();
+        });
+      } finally {
+        await appDb.destroy();
+      }
+      const refused = await as('owner').post(`/api/v1/documents/${doc.id}/download`).expect(422);
+      expect(refused.body.detail).toContain('retention policy');
+      expect((await as('owner').get(`/api/v1/documents/${doc.id}`).expect(200)).body.id).toBe(doc.id);
+      expect(await auditActions(doc.id)).toEqual(expect.arrayContaining(['document.archived', 'document.retention_set', 'document.purge_started']));
     });
 
     it('refuses other file types, unknown document types, other companies and members without access to the record', async () => {
