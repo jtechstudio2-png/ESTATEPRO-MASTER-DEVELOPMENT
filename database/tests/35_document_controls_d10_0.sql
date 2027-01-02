@@ -78,6 +78,11 @@ SELECT test_expect_error($$DELETE FROM document_retention_policies WHERE id = 'd
 SELECT test_assert((SELECT count(*) = 2 FROM audit_logs WHERE entity_id = 'dd500000-0000-0000-0000-000000000001'
                        AND action IN ('retention_policy.drafted', 'retention_policy.approved') AND metadata ->> 'source' = 'database'),
   'drafting and approval are audited by the database');
+-- Efua did not draft 'draft_only' (Ama did): she cannot rewrite it, nor approve different wording.
+SELECT test_expect_error($$UPDATE document_retention_policies SET legal_basis = 'My own wording' WHERE id = 'dd500000-0000-0000-0000-000000000002'$$, '42501',
+  'D10-0: only the drafter changes the wording of a draft retention policy');
+SELECT test_expect_error($$UPDATE document_retention_policies SET legal_basis = 'My own wording', status = 'approved' WHERE id = 'dd500000-0000-0000-0000-000000000002'$$, '23514',
+  'D10-0: an approver cannot change the wording in the same step as approving it');
 SELECT set_config('app.user_id', 'a1000000-0000-0000-0000-000000000001', true);
 
 -- ------------------------------------------------- 2. retention dates
@@ -294,6 +299,8 @@ UPDATE document_templates SET legal_review_status = 'reviewed', legal_review_not
 SELECT test_assert((SELECT legal_reviewed_by = 'a4000000-0000-0000-0000-000000000001' AND legal_reviewed_at IS NOT NULL
                       FROM document_templates WHERE id = 'dd600000-0000-0000-0000-000000000001'),
   'the company member who recorded the review is kept');
+SELECT test_expect_error($$UPDATE document_templates SET legal_review_note = 'A wider review' WHERE id = 'dd600000-0000-0000-0000-000000000001'$$, '23514',
+  'D10-0: a recorded review keeps the note its reviewer wrote');
 UPDATE document_templates SET body_inline = '<p>{{rent}} {{deposit}}</p>' WHERE id = 'dd600000-0000-0000-0000-000000000001';
 SELECT test_assert((SELECT legal_review_status = 'not_reviewed' AND legal_reviewed_by IS NULL FROM document_templates WHERE id = 'dd600000-0000-0000-0000-000000000001'),
   'D10-0: changing the wording of a reviewed draft withdraws the review');
@@ -357,6 +364,60 @@ SELECT test_assert((SELECT count(*) = 0 FROM required_document_rules), 'a portal
 SELECT set_config('app.company_id', 'b0000000-0000-0000-0000-000000000001', true), set_config('app.user_id', 'b1000000-0000-0000-0000-000000000001', true),
        set_config('app.contact_id', '', true);
 SELECT test_assert((SELECT count(*) = 0 FROM required_document_rules), 'another company sees none of this company''s checklist rules');
+
+
+-- ------------------------------------------------- 12. review corrections
+SELECT set_config('app.company_id', 'a0000000-0000-0000-0000-000000000001', true), set_config('app.user_id', 'a1000000-0000-0000-0000-000000000001', true);
+-- A document starts with no hold, archive or retention (these need their own permission, actor and audit).
+SELECT test_expect_error($$INSERT INTO documents (company_id, title, document_type_code, category, legal_hold, legal_hold_reason, legal_hold_set_at)
+  VALUES ('a0000000-0000-0000-0000-000000000001', 'Preset hold', 'lease', 'legal', true, 'x', now())$$, '23514',
+  'D10-0: a document cannot be created already on legal hold');
+SELECT test_expect_error($$INSERT INTO documents (company_id, title, document_type_code, category, archived_at, archive_reason)
+  VALUES ('a0000000-0000-0000-0000-000000000001', 'Preset archive', 'lease', 'legal', now(), 'x')$$, '23514',
+  'nor already archived');
+SELECT test_expect_error($$INSERT INTO documents (company_id, title, document_type_code, category, retention_until, retention_policy_id, retention_set_at)
+  VALUES ('a0000000-0000-0000-0000-000000000001', 'Preset retention', 'lease', 'legal', current_date - 1, 'dd500000-0000-0000-0000-000000000001', now())$$, '23514',
+  'nor with a retention date');
+
+-- A version still being scanned is not purged (its scan finishes and releases the upload first).
+INSERT INTO documents (id, company_id, title, document_type_code, category)
+VALUES ('dd900000-0000-0000-0000-000000000006', 'a0000000-0000-0000-0000-000000000001', 'Pending scan', 'lease', 'legal');
+INSERT INTO document_versions (id, company_id, document_id, version_no, storage_key, file_name, mime_type, size_bytes, checksum_sha256)
+VALUES ('dda00000-0000-0000-0000-000000000006', 'a0000000-0000-0000-0000-000000000001', 'dd900000-0000-0000-0000-000000000006', 1,
+        'd10/6', 'pending.pdf', 'application/pdf', 106, decode(repeat('a6', 32), 'hex'));
+UPDATE documents SET current_version_id = 'dda00000-0000-0000-0000-000000000006', archived_at = now(), archive_reason = 'Duplicate',
+       retention_until = current_date - 1, retention_policy_id = 'dd500000-0000-0000-0000-000000000001'
+ WHERE id = 'dd900000-0000-0000-0000-000000000006';
+SELECT test_assert(app.document_purge_blockers('a0000000-0000-0000-0000-000000000001', 'dd900000-0000-0000-0000-000000000006') = ARRAY['scan_pending'],
+  'the purge blockers show a scan still in progress');
+SELECT test_expect_error($$UPDATE document_versions SET purge_started_at = now(), purge_reason = 'Retention ended' WHERE id = 'dda00000-0000-0000-0000-000000000006'$$, '23514',
+  'D10-0: a version whose scan is still pending cannot be purged');
+UPDATE document_versions SET scan_status = 'clean', scanned_at = now() WHERE id = 'dda00000-0000-0000-0000-000000000006';
+SELECT test_assert(app.document_purge_blockers('a0000000-0000-0000-0000-000000000001', 'dd900000-0000-0000-0000-000000000006') = '{}',
+  'once scanned, it may be purged');
+
+-- A grant limited to offices does not satisfy these database checks (fail closed until the API checks offices).
+RESET ROLE;
+INSERT INTO roles (id, company_id, key, name, audience) VALUES
+  ('dd800000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001', 'office_records', 'Office records', 'staff');
+INSERT INTO role_permissions (role_id, permission_key, scope) VALUES ('dd800000-0000-0000-0000-000000000001', 'document.legal_hold', 'office');
+INSERT INTO users (id, email, display_name) VALUES ('dd100000-0000-0000-0000-000000000003', 'kojo.d10@example.test', 'Kojo Asante');
+INSERT INTO company_memberships (id, company_id, user_id, role_id, membership_type, status, mfa_required) VALUES
+  ('dd400000-0000-0000-0000-000000000003', 'a0000000-0000-0000-0000-000000000001', 'dd100000-0000-0000-0000-000000000003',
+   'dd800000-0000-0000-0000-000000000001', 'staff', 'active', false);
+SET LOCAL ROLE estatepro_app;
+SELECT set_config('app.user_id', 'dd100000-0000-0000-0000-000000000003', true);
+SELECT test_expect_error($$UPDATE documents SET legal_hold = true, legal_hold_reason = 'Claim' WHERE id = 'dd900000-0000-0000-0000-000000000003'$$, '42501',
+  'D10-0: an office-scoped legal-hold grant is refused by the database');
+SELECT set_config('app.user_id', 'a1000000-0000-0000-0000-000000000001', true);
+
+-- The audit function runs only from its own triggers: the application cannot attach it elsewhere.
+SELECT test_assert(NOT has_function_privilege('estatepro_app', 'app.document_controls_audit()', 'EXECUTE'),
+  'D10-0: the application role cannot execute the database audit function');
+CREATE TEMP TABLE document_retention_policies (id uuid, company_id uuid, status text);
+SELECT test_expect_error($$CREATE TRIGGER forged AFTER INSERT ON pg_temp.document_retention_policies FOR EACH ROW EXECUTE FUNCTION app.document_controls_audit()$$, '42501',
+  'nor attach it to a look-alike table to forge audit records');
+DROP TABLE pg_temp.document_retention_policies;
 
 ROLLBACK;
 \echo '35_document_controls_d10_0: all assertions passed'

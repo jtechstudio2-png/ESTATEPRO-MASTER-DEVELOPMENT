@@ -248,10 +248,11 @@ export class DocumentsService {
     const version = await tx
       .selectFrom('documents as d')
       .innerJoin('documentVersions as v', 'v.id', 'd.currentVersionId')
-      .select(['v.storageKey', 'v.fileName', 'v.id', 'v.purgeStartedAt'])
+      .select(['v.storageKey', 'v.fileName', 'v.id', 'v.scanStatus', 'v.purgeStartedAt'])
       .where('d.id', '=', id)
       .executeTakeFirstOrThrow();
-    // D10-0: no link is signed for content being or already purged (migration 0050).
+    // The version signed is the one checked: clean, and (D10-0) not being or already purged.
+    if (version.scanStatus !== 'clean') throw Problems.businessRule('This document is still being checked. Try again in a moment.');
     if (version.purgeStartedAt) throw Problems.businessRule(PURGED_MESSAGE);
     const ttl = this.config.MEDIA_DOWNLOAD_URL_TTL_SECONDS;
     const url = await this.storage.signDownload(version.storageKey, ttl, { downloadName: version.fileName });

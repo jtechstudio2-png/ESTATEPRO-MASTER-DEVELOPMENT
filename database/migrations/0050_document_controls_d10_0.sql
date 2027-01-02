@@ -23,6 +23,9 @@
 -- only possible when a person or a later approved job performs both steps.
 -- =============================================================================
 
+\set ON_ERROR_STOP 1
+BEGIN;
+
 -- ------------------------------------------------- 1. permissions
 INSERT INTO permissions (key, module, description, is_sensitive) VALUES
   ('document.retention', 'documents', 'Draft and approve document retention policies and set document retention dates', true),
@@ -38,19 +41,22 @@ SELECT r.id, g.permission_key, 'all'
                ('company_owner', 'document_rule.manage'), ('office_admin', 'document_rule.manage')) AS g (role_key, permission_key)
   JOIN roles r ON r.key = g.role_key AND r.company_id IS NULL;
 
--- The application member of this request holds the permission (the database
--- check behind the API's own check). Other roles are handled by each guard.
+-- The application member of this request holds the permission company-wide
+-- (the database check behind the API's own check). A grant limited to offices
+-- or records does not count here: these guards do not know a document's
+-- offices, so they fail closed until the API applies office record access
+-- (D10-1). Other roles are handled by each guard.
 CREATE FUNCTION app.member_may(p_key text) RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, public, app AS $$
   SELECT app.current_membership_id() IS NOT NULL
-     AND app.membership_has_permission(app.current_company_id(), app.current_membership_id(), p_key)
+     AND app.membership_has_permission(app.current_company_id(), app.current_membership_id(), p_key, ARRAY[]::uuid[])
 $$;
 
 CREATE FUNCTION app.require_member_permission(p_key text, p_what text) RETURNS void
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog, public, app AS $$
 BEGIN
   IF NOT app.member_may(p_key) THEN
-    RAISE EXCEPTION '% needs the % permission', p_what, p_key USING ERRCODE = 'insufficient_privilege';
+    RAISE EXCEPTION '% needs the % permission company-wide', p_what, p_key USING ERRCODE = 'insufficient_privilege';
   END IF;
 END
 $$;
@@ -110,6 +116,16 @@ BEGIN
      OR (OLD.status <> 'draft' AND (NEW.name, NEW.legal_basis) IS DISTINCT FROM (OLD.name, OLD.legal_basis))
      OR (OLD.approved_at IS NOT NULL AND (NEW.approved_by, NEW.approved_at) IS DISTINCT FROM (OLD.approved_by, OLD.approved_at)) THEN
     RAISE EXCEPTION 'an approved retention policy cannot be edited; retire it and draft a new one' USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  -- The wording is the drafter's alone, and approval changes nothing but the
+  -- status, so the approver never approves wording they wrote.
+  IF OLD.status = 'draft' AND (NEW.name, NEW.legal_basis) IS DISTINCT FROM (OLD.name, OLD.legal_basis) THEN
+    IF NEW.status <> 'draft' THEN
+      RAISE EXCEPTION 'a retention policy is approved as drafted; change the draft first' USING ERRCODE = 'check_violation';
+    END IF;
+    IF is_app AND app.current_membership_id() IS DISTINCT FROM OLD.created_by THEN
+      RAISE EXCEPTION 'only the member who drafted a retention policy changes its wording' USING ERRCODE = 'insufficient_privilege';
+    END IF;
   END IF;
   IF NEW.status IS DISTINCT FROM OLD.status THEN
     IF (OLD.status, NEW.status) = ('draft', 'approved') THEN
@@ -173,6 +189,16 @@ CREATE INDEX documents_retention_idx ON documents (company_id, retention_until) 
 CREATE FUNCTION app.document_purge_started(p_company uuid, p_document uuid) RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, public AS $$
   SELECT EXISTS (SELECT 1 FROM document_versions v WHERE v.company_id = p_company AND v.document_id = p_document AND v.purge_started_at IS NOT NULL)
+$$;
+
+-- The same, after waiting for a purge being started on the document (which
+-- holds the document row FOR UPDATE): a new version cannot slip past it.
+CREATE FUNCTION app.document_purge_started_locked(p_company uuid, p_document uuid) RETURNS boolean
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = pg_catalog, public AS $$
+BEGIN
+  PERFORM 1 FROM documents d WHERE d.company_id = p_company AND d.id = p_document FOR KEY SHARE;
+  RETURN app.document_purge_started(p_company, p_document);
+END
 $$;
 
 CREATE FUNCTION app.documents_controls_guard() RETURNS trigger
@@ -254,6 +280,23 @@ $$;
 CREATE TRIGGER documents_controls_guard BEFORE UPDATE ON documents
   FOR EACH ROW EXECUTE FUNCTION app.documents_controls_guard();
 
+-- A new document starts with no archive, hold or retention: each is then set
+-- by an update above, with its permission, attribution and audit record.
+CREATE FUNCTION app.documents_controls_insert_guard() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+  IF app.invoking_role() IN ('estatepro_app', 'estatepro_platform')
+     AND (NEW.legal_hold OR NEW.archived_at IS NOT NULL OR NEW.retention_until IS NOT NULL
+          OR num_nonnulls(NEW.archived_by, NEW.archive_reason, NEW.legal_hold_reason, NEW.legal_hold_set_by, NEW.legal_hold_set_at,
+                          NEW.retention_policy_id, NEW.retention_set_by, NEW.retention_set_at) > 0) THEN
+    RAISE EXCEPTION 'a new document has no archive, legal hold or retention yet; record them afterwards' USING ERRCODE = 'check_violation';
+  END IF;
+  RETURN NEW;
+END
+$$;
+CREATE TRIGGER documents_controls_insert_guard BEFORE INSERT ON documents
+  FOR EACH ROW EXECUTE FUNCTION app.documents_controls_insert_guard();
+
 -- ------------------------------------------------- 4. document versions: purge (issue #4)
 -- Versions whose purge started but never completed (an interrupted purge).
 CREATE INDEX document_versions_purge_pending_idx ON document_versions (company_id, purge_started_at) WHERE purge_started_at IS NOT NULL AND purged_at IS NULL;
@@ -272,10 +315,13 @@ LANGUAGE sql STABLE AS $$
   ], NULL)
 $$;
 
--- The same answer for one document, for the application to show before asking.
+-- The same answer for one document, for the application to show before asking
+-- (with scan_pending while a version not yet purged is still being scanned).
 CREATE FUNCTION app.document_purge_blockers(p_company uuid, p_document uuid) RETURNS text[]
 LANGUAGE sql STABLE AS $$
   SELECT app.document_purge_blockers(d.archived_at, d.legal_hold, d.retention_until, p.status)
+         || CASE WHEN EXISTS (SELECT 1 FROM document_versions v WHERE v.company_id = d.company_id AND v.document_id = d.id
+                                 AND v.scan_status = 'pending' AND v.purge_started_at IS NULL) THEN ARRAY['scan_pending'] ELSE ARRAY[]::text[] END
     FROM documents d
     LEFT JOIN document_retention_policies p ON p.company_id = d.company_id AND p.id = d.retention_policy_id
    WHERE d.company_id = p_company AND d.id = p_document
@@ -295,7 +341,7 @@ BEGIN
     RAISE EXCEPTION 'document versions are kept as evidence; a purge removes the content, not the record' USING ERRCODE = 'insufficient_privilege';
   END IF;
   IF TG_OP = 'INSERT' THEN
-    IF app.document_purge_started(NEW.company_id, NEW.document_id) THEN
+    IF app.document_purge_started_locked(NEW.company_id, NEW.document_id) THEN
       RAISE EXCEPTION 'a document whose content is purged takes no new versions' USING ERRCODE = 'check_violation';
     END IF;
     IF NEW.purge_started_at IS NOT NULL OR NEW.purged_at IS NOT NULL THEN
@@ -329,6 +375,10 @@ BEGIN
     END IF;
     IF NEW.purged_at IS NOT NULL THEN
       RAISE EXCEPTION 'a purge is started, then completed once the content is deleted from storage' USING ERRCODE = 'check_violation';
+    END IF;
+    -- The scan of a pending version finishes first (it releases the upload's storage reservation).
+    IF OLD.scan_status = 'pending' OR NEW.scan_status = 'pending' THEN
+      RAISE EXCEPTION 'this document cannot be purged: scan_pending' USING ERRCODE = 'check_violation';
     END IF;
     SELECT d.archived_at, d.legal_hold, d.retention_until, d.retention_policy_id INTO doc
       FROM documents d WHERE d.company_id = NEW.company_id AND d.id = NEW.document_id FOR UPDATE;
@@ -377,7 +427,14 @@ ALTER TABLE document_templates
   ADD COLUMN legal_reviewed_at    timestamptz,
   ADD COLUMN activated_by         uuid,
   ADD COLUMN activated_at         timestamptz,
-  ADD COLUMN retired_at           timestamptz,
+  ADD COLUMN retired_at           timestamptz;
+-- Templates made active or retired before these dates were recorded take their
+-- last change as the date. A platform template of a legal type cannot be made
+-- valid here and is not silently changed: the check below stops the migration
+-- if one exists (none is seeded).
+UPDATE document_templates SET activated_at = updated_at WHERE status = 'active';
+UPDATE document_templates SET retired_at = updated_at WHERE status = 'retired';
+ALTER TABLE document_templates
   ADD CONSTRAINT document_templates_legal_reviewed_by_fkey FOREIGN KEY (company_id, legal_reviewed_by) REFERENCES company_memberships (company_id, id),
   ADD CONSTRAINT document_templates_activated_by_fkey FOREIGN KEY (company_id, activated_by) REFERENCES company_memberships (company_id, id),
   -- "Reviewed" records who in the company attested a legal review and what it
@@ -440,6 +497,8 @@ BEGIN
     ELSIF NEW.legal_review_status = 'not_reviewed' AND OLD.legal_review_status = 'reviewed' THEN
       NEW.legal_reviewed_by := NULL;
       NEW.legal_reviewed_at := NULL;
+    ELSIF OLD.legal_review_status = 'reviewed' AND NEW.legal_review_note IS DISTINCT FROM OLD.legal_review_note THEN
+      RAISE EXCEPTION 'a recorded legal review keeps its note; withdraw the review and record a new one' USING ERRCODE = 'check_violation';
     ELSIF (NEW.legal_reviewed_by, NEW.legal_reviewed_at) IS DISTINCT FROM (OLD.legal_reviewed_by, OLD.legal_reviewed_at) THEN
       RAISE EXCEPTION 'a legal review is recorded by changing its status' USING ERRCODE = 'check_violation';
     END IF;
@@ -502,6 +561,11 @@ DECLARE
   details jsonb;
   event text;
 BEGIN
+  -- Only the four tables of this migration (a same-named table elsewhere, such
+  -- as a temporary one, is never audited as if it were one of them).
+  IF TG_TABLE_SCHEMA <> 'public' OR TG_TABLE_NAME NOT IN ('documents', 'document_versions', 'document_retention_policies', 'document_templates') THEN
+    RAISE EXCEPTION 'document_controls_audit is attached to the document tables only' USING ERRCODE = 'insufficient_privilege';
+  END IF;
   IF TG_TABLE_NAME = 'documents' THEN
     entity := 'document';
     IF (new_j ->> 'legal_hold')::boolean AND NOT (old_j ->> 'legal_hold')::boolean THEN events := array_append(events, 'document.legal_hold_placed'); END IF;
@@ -573,3 +637,13 @@ BEGIN
   RETURN NEW;
 END
 $$;
+
+-- ------------------------------------------------- 9. function privileges
+-- SECURITY DEFINER functions run only where granted (as in migration 0049).
+-- The audit trigger function is executed by its triggers, never called.
+REVOKE EXECUTE ON FUNCTION app.document_controls_audit(), app.member_may(text), app.require_member_permission(text, text),
+  app.document_purge_started(uuid, uuid), app.document_purge_started_locked(uuid, uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION app.member_may(text), app.require_member_permission(text, text),
+  app.document_purge_started(uuid, uuid), app.document_purge_started_locked(uuid, uuid) TO estatepro_app, estatepro_platform;
+
+COMMIT;

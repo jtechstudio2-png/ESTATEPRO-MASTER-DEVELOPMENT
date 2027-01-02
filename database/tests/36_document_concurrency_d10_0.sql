@@ -92,6 +92,18 @@ SELECT test_assert(dblink_is_busy('b') = 1, 'D10-0: a legal hold waits for a pur
 SELECT dblink_exec('a', 'COMMIT');
 SELECT test_assert(pg_temp.finish('b') LIKE '%already being purged%', 'D10-0: the hold is then refused with the reason; neither change is lost silently');
 
+-- A new version waits for a purge being started on its document, then is refused.
+-- (The claim on D13 is settled: its hold is released first.)
+SELECT dblink_exec('a', $$UPDATE documents SET legal_hold = false WHERE id = 'dd900000-0000-0000-0000-000000000013'$$);
+SELECT dblink_exec('a', 'BEGIN');
+SELECT dblink_exec('a', $$UPDATE document_versions SET purge_started_at = now(), purge_reason = 'Retention ended' WHERE id = 'dda00000-0000-0000-0000-000000000013'$$);
+SELECT dblink_send_query('b', $$INSERT INTO document_versions (company_id, document_id, version_no, storage_key, file_name, mime_type, size_bytes, checksum_sha256)
+  VALUES ('a0000000-0000-0000-0000-000000000001', 'dd900000-0000-0000-0000-000000000013', 2, 'race/13b', 'race-13b.pdf', 'application/pdf', 1, decode(repeat('cd', 32), 'hex'))$$);
+SELECT pg_sleep(0.3);
+SELECT test_assert(dblink_is_busy('b') = 1, 'D10-0: a new version waits for a purge being started on its document');
+SELECT dblink_exec('a', 'COMMIT');
+SELECT test_assert(pg_temp.finish('b') LIKE '%takes no new versions%', 'D10-0: the new version is then refused; the purged document gains no unpurged content');
+
 -- ------------------------------------------------- 3. interrupted purges
 -- Interrupted before the start commits (the session is lost): nothing changes.
 SELECT dblink_exec('a', 'BEGIN');
@@ -109,7 +121,7 @@ SELECT dblink_exec('a', 'SET ROLE estatepro_app'), dblink_exec('a', $$SET app.co
 
 -- Interrupted after the start, before completion (storage deletion failed or the
 -- worker stopped): the content is already unusable and the purge stays pending.
-SELECT test_assert((SELECT count(*) = 3 FROM document_versions WHERE id::text LIKE 'dda00000-0000-0000-0000-0000000000%' AND purge_started_at IS NOT NULL AND purged_at IS NULL)
+SELECT test_assert((SELECT count(*) = 4 FROM document_versions WHERE id::text LIKE 'dda00000-0000-0000-0000-0000000000%' AND purge_started_at IS NOT NULL AND purged_at IS NULL)
   AND NOT app.document_is_clean('a0000000-0000-0000-0000-000000000001', 'dd900000-0000-0000-0000-000000000011'),
   'D10-0: a purge interrupted after it started stays visible as pending and its content is not usable');
 -- Re-running completes it; two completions racing record one.
@@ -138,7 +150,7 @@ DELETE FROM document_retention_policies WHERE id::text LIKE 'dd5%';
 DELETE FROM company_memberships WHERE id::text LIKE 'dd4%';
 DELETE FROM users WHERE id::text LIKE 'dd1%';
 SET session_replication_role = origin;
-SELECT test_assert((SELECT count(*) = 0 FROM documents WHERE id::text LIKE 'dd9%') AND (SELECT count(*) = 0 FROM document_retention_policies),
+SELECT test_assert((SELECT count(*) = 0 FROM documents WHERE id::text LIKE 'dd9%') AND (SELECT count(*) = 0 FROM document_retention_policies WHERE id::text LIKE 'dd5%'),
   'clean-up: no committed document rows remain');
 DROP EXTENSION dblink;
 \echo '36_document_concurrency_d10_0: all assertions passed'
