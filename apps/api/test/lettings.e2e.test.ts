@@ -233,9 +233,12 @@ describe('L1: management agreements, leases and documents', () => {
       } finally {
         await appDb.destroy();
       }
-      const refused = await as('owner').post(`/api/v1/documents/${doc.id}/download`).expect(422);
-      expect(refused.body.detail).toContain('retention policy');
-      expect((await as('owner').get(`/api/v1/documents/${doc.id}`).expect(200)).body.id).toBe(doc.id);
+      // A purged document is archived, so the library no longer offers it; the service also refuses
+      // a version whose purge has started (for D10-1, when archived documents are listed).
+      await as('owner').post(`/api/v1/documents/${doc.id}/download`).expect(404);
+      const version = await fx.db.selectFrom('documentVersions').select(['fileName', 'checksumSha256', 'purgeStartedAt', 'purgeReason']).where('documentId', '=', doc.id).executeTakeFirstOrThrow();
+      expect(version).toMatchObject({ fileName: expect.any(String), purgeReason: 'Retention ended' });
+      expect(version.purgeStartedAt).not.toBeNull();
       expect(await auditActions(doc.id)).toEqual(expect.arrayContaining(['document.archived', 'document.retention_set', 'document.purge_started']));
     });
 

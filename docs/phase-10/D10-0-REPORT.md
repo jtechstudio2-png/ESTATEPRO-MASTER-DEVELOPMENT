@@ -23,7 +23,7 @@ All changes are in `database/migrations/0050_document_controls_d10_0.sql`, which
 | `required_document_rules` | Writes by the application need `document_rule.manage`. Portal members are denied the table |
 | `app.document_is_clean` | Now also false when a purge of the current version has started |
 | Audit | `app.document_controls_audit` (SECURITY DEFINER) writes the audit records for these changes in the same transaction (§4). `audit_logs_origin_guard` now also reserves these actions, so the application cannot write or forge them |
-| API | The staff download, the check on a document used as evidence (`assertClean`), the portal list, the portal download and the portal repair-document check now refuse any version whose purge has started. `schema.ts` was regenerated; its only change is the new columns and table |
+| API | A purge requires the document to be archived, and archived documents are already hidden from the staff library and the portal (404). In addition, the staff download, the check on a document used as evidence (`assertClean`), the portal list, the portal download and the portal repair-document check now refuse any version whose purge has started. This second check matters once D10-1 lists archived documents. `schema.ts` was regenerated; its only change is the new columns and table |
 
 ## 2. Retention, legal-hold and purge safeguards
 
@@ -81,8 +81,8 @@ Each event carries `metadata.source = 'database'`, the acting member (or `platfo
 | SQL regression (suites 00–34, local Postgres 16 with PostGIS) | All pass except 32 and 34, exactly as on `main` before this change. Suite 32 hits a local dblink timing issue ("another command is already in progress"), and 34 fails as a knock-on. Both pass in CI on `main` and are re-checked by CI on this branch |
 | Rollback | A database built to 0050 and rolled back has a schema dump and permission catalogue identical to one built to 0049. The rollback is refused once a purge has started (tested) |
 | API lint and typecheck | Pass |
-| API tests | A new test in `lettings.e2e.test.ts` archives a document, sets retention and starts a purge through the runtime role, with the policy approved by a second owner. The download is then refused (422) and the document record is kept. `m2-dispatch.e2e.test.ts` now gives its test archive a reason, as the database now requires. The API end-to-end suite needs storage and ClamAV, which are not available in this workspace, so it runs in CI |
-| CI (six required checks) | Reported on the pull request |
+| API tests | A new test in `lettings.e2e.test.ts` archives a document, sets retention and starts a purge through the runtime role, with the policy approved by a second owner. The download is then refused (404, the document is archived), the version record is kept with its purge recorded, and the audit records exist. `m2-dispatch.e2e.test.ts` now gives its test archive a reason, as the database now requires. The API end-to-end suite needs storage and ClamAV, which are not available in this workspace, so it runs in CI |
+| CI (six required checks) | First run: all passed except the API job. 784 of 785 API tests passed, and the one failure was the new test, which expected 422 where the API correctly returns 404 for an archived document. The test was corrected; later runs are reported on the pull request |
 
 ## 7. Known limitations
 
