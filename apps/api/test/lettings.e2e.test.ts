@@ -7,6 +7,7 @@ import type { Worker } from '../src/worker/worker.js';
 import { createTestApp, type TestApp } from './support/app.js';
 import { Fixtures } from './support/fixtures.js';
 import { EICAR, pdf, sha256Hex } from './support/media-files.js';
+import { startPurge } from './support/purge.js';
 
 type Company = Awaited<ReturnType<Fixtures['company']>>;
 type Body = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -199,6 +200,22 @@ describe('L1: management agreements, leases and documents', () => {
       const blocked = (await as('owner').get(`/api/v1/documents/${infected.id}`).expect(200)).body;
       expect(['infected', 'failed']).toContain(blocked.scanStatus);
       expect((await as('owner').post(`/api/v1/documents/${infected.id}/download`).expect(422)).body.detail).toContain('security scan');
+    });
+
+    it('D10-0: signs no link for a version whose purge has started; the document record stays', async () => {
+      const landlord = await contact();
+      const { propertyId } = await place(landlord.id);
+      const draft = await agreement('owner', { landlordContactId: landlord.id, propertyId, serviceLevel: 'let_only', currencyCode: 'GHS', feeBasis: 'one_off', feeFixed: ghs('500.00'), startDate: '2026-01-01' });
+      const doc = await upload('management_agreement', draft.id);
+      await as('owner').post(`/api/v1/documents/${doc.id}/download`).expect(201);
+      await startPurge(fx, company, [doc.id]);
+      // A purged document is archived, so the library no longer offers it; the service also refuses
+      // a version whose purge has started (for D10-1, when archived documents are listed).
+      await as('owner').post(`/api/v1/documents/${doc.id}/download`).expect(404);
+      const version = await fx.db.selectFrom('documentVersions').select(['fileName', 'checksumSha256', 'purgeStartedAt', 'purgeReason']).where('documentId', '=', doc.id).executeTakeFirstOrThrow();
+      expect(version).toMatchObject({ fileName: expect.any(String), purgeReason: 'Retention ended' });
+      expect(version.purgeStartedAt).not.toBeNull();
+      expect(await auditActions(doc.id)).toEqual(expect.arrayContaining(['document.archived', 'document.retention_set', 'document.purge_started']));
     });
 
     it('refuses other file types, unknown document types, other companies and members without access to the record', async () => {

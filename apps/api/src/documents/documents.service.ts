@@ -17,6 +17,9 @@ import { type CreateDocumentUploadBody, CSV_MIME, DOCUMENT_MIME_TYPES, type Docu
 
 export const DOCUMENT_SCAN_JOB = 'document.scan';
 
+/** A version whose purge has started has no usable content (migration 0050). */
+export const PURGED_MESSAGE = "This document's content was removed under the company's retention policy.";
+
 /** Category of a document type (migration 0011 categories). */
 const CATEGORY: Record<string, string> = {
   agency_agreement: 'legal',
@@ -245,9 +248,12 @@ export class DocumentsService {
     const version = await tx
       .selectFrom('documents as d')
       .innerJoin('documentVersions as v', 'v.id', 'd.currentVersionId')
-      .select(['v.storageKey', 'v.fileName', 'v.id'])
+      .select(['v.storageKey', 'v.fileName', 'v.id', 'v.scanStatus', 'v.purgeStartedAt'])
       .where('d.id', '=', id)
       .executeTakeFirstOrThrow();
+    // The version signed is the one checked: clean, and (D10-0) not being or already purged.
+    if (version.scanStatus !== 'clean') throw Problems.businessRule('This document is still being checked. Try again in a moment.');
+    if (version.purgeStartedAt) throw Problems.businessRule(PURGED_MESSAGE);
     const ttl = this.config.MEDIA_DOWNLOAD_URL_TTL_SECONDS;
     const url = await this.storage.signDownload(version.storageKey, ttl, { downloadName: version.fileName });
     await this.audit.record(tx, ctx, { action: 'document.downloaded', entityType: 'document', entityId: id, metadata: { versionId: version.id } });
@@ -264,11 +270,12 @@ export class DocumentsService {
     const row = await tx
       .selectFrom('documents as d')
       .innerJoin('documentVersions as v', 'v.id', 'd.currentVersionId')
-      .select(['v.scanStatus', 'v.isSigned'])
+      .select(['v.scanStatus', 'v.isSigned', 'v.purgeStartedAt'])
       .where('d.id', '=', documentId)
       .where((eb) => eb.exists(eb.selectFrom('documentLinks as k').select('k.documentId').whereRef('k.documentId', '=', 'd.id').where('k.entityType', '=', entityType).where('k.entityId', '=', entityId)))
       .executeTakeFirst();
     if (!row) throw Problems.validation([{ field, code: 'not-found', message: 'Upload the document to this record first.' }]);
+    if (row.purgeStartedAt) throw Problems.validation([{ field, code: 'purged', message: PURGED_MESSAGE }]);
     if (row.scanStatus === 'pending') throw Problems.validation([{ field, code: 'scan-pending', message: 'The document is still being checked. Try again in a moment.' }]);
     if (row.scanStatus !== 'clean') throw Problems.validation([{ field, code: 'scan-failed', message: 'The document did not pass the security scan. Upload it again.' }]);
     if (signed && !row.isSigned) throw Problems.validation([{ field, code: 'not-signed', message: 'Upload the signed copy.' }]);

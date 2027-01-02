@@ -6,7 +6,7 @@ import { keysetCondition, type Page, type ParsedListQuery, type RangeValue, sort
 import { type FieldError, Problems } from '../common/problem.js';
 import { actingMembership, type TenantContext } from '../common/request-context.js';
 import type { Tx } from '../database/database.module.js';
-import { DocumentsService } from '../documents/documents.service.js';
+import { DocumentsService, PURGED_MESSAGE } from '../documents/documents.service.js';
 import { nextReference } from '../properties/properties.service.js';
 import type {
   CancelInspectionBody,
@@ -304,12 +304,13 @@ export class InspectionsService {
     const document = await tx
       .selectFrom('documents as d')
       .innerJoin('documentVersions as v', 'v.id', 'd.currentVersionId')
-      .select(['v.mimeType', 'v.scanStatus'])
+      .select(['v.mimeType', 'v.scanStatus', 'v.purgeStartedAt'])
       .where('d.id', '=', body.documentId)
       .where((eb) => eb.exists(eb.selectFrom('documentLinks as k').select('k.documentId').whereRef('k.documentId', '=', 'd.id').where('k.entityType', '=', 'inspection').where('k.entityId', '=', id)))
       .executeTakeFirst();
     const errors: FieldError[] = [];
     if (!document) errors.push({ field: 'documentId', code: 'not-found', message: 'Upload the photo to this inspection first.' });
+    else if (document.purgeStartedAt) errors.push({ field: 'documentId', code: 'purged', message: PURGED_MESSAGE });
     else if (!PHOTO_TYPES.includes(document.mimeType)) errors.push({ field: 'documentId', code: 'not-photo', message: 'A photo is a JPEG or PNG image.' });
     else if (document.scanStatus === 'infected' || document.scanStatus === 'failed') errors.push({ field: 'documentId', code: 'scan-failed', message: 'The photo did not pass the security scan. Upload it again.' });
     if (errors.length > 0) throw Problems.validation(errors);
@@ -355,9 +356,10 @@ export class InspectionsService {
           .selectFrom('inspectionItemDocuments as x')
           .innerJoin('documents as d', 'd.id', 'x.documentId')
           .innerJoin('documentVersions as v', 'v.id', 'd.currentVersionId')
-          .select('v.scanStatus')
+          .select(['v.scanStatus', 'v.purgeStartedAt'])
           .where('x.inspectionItemId', 'in', items.map((item) => item.id))
           .execute();
+    if (scans.some((scan) => scan.purgeStartedAt !== null)) throw Problems.businessRule('A photo was removed under the company\'s retention policy. Remove it from the item, then complete.');
     if (scans.some((scan) => scan.scanStatus === 'pending')) throw Problems.businessRule('Some photos are still being checked. Finish once every photo has passed the scan.');
     if (scans.some((scan) => scan.scanStatus !== 'clean')) throw Problems.businessRule('A photo did not pass the security scan. Remove it or upload it again.');
     if (body.reportDocumentId) await this.documents.assertClean(tx, body.reportDocumentId, 'inspection', id, 'reportDocumentId');

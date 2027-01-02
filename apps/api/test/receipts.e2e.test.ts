@@ -7,6 +7,7 @@ import type { Worker } from '../src/worker/worker.js';
 import { createTestApp, type TestApp } from './support/app.js';
 import { Fixtures } from './support/fixtures.js';
 import { sha256Hex } from './support/media-files.js';
+import { startPurge } from './support/purge.js';
 
 type Company = Awaited<ReturnType<Fixtures['company']>>;
 type Body = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -297,6 +298,10 @@ describe('L3: receipts, allocation and bank-file import', () => {
       });
       expect(codes(leaseCsv)).toEqual(['contentType:unsupported']);
       expect((await bankFile('date,amount,currency,reference\n', 'pm')).status).toBe(404);
+      // D10-0: a statement whose purge has started is not read.
+      const purged = await bankFile('date,amount,currency,reference\n2026-08-20,1.00,GHS,PURGED\n');
+      await startPurge(fx, company, [purged.body.id]);
+      expect(codes(await as('owner').post('/api/v1/payments/imports', { bankAccountId: account, documentId: purged.body.id }))).toEqual(['documentId:purged']);
     });
 
     it('checks the lines: matched by lease reference, unmatched, in error, wrong currency', async () => {

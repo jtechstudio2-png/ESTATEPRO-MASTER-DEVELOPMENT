@@ -40,6 +40,7 @@ export class PortalDocumentsService {
       .select(['d.id', 'd.title', 'd.documentTypeCode', 'v.fileName', 'v.mimeType', 'v.sizeBytes', 's.permission', 's.sharedAt', 's.expiresAt'])
       .where('d.archivedAt', 'is', null)
       .where('v.scanStatus', '=', 'clean')
+      .where('v.purgeStartedAt', 'is', null)
       .orderBy('s.sharedAt', 'desc')
       .orderBy('d.id')
       .execute();
@@ -77,9 +78,11 @@ export class PortalDocumentsService {
     const version = await tx
       .selectFrom('documents as d')
       .innerJoin('documentVersions as v', 'v.id', 'd.currentVersionId')
-      .select(['v.storageKey', 'v.fileName', 'v.id'])
+      .select(['v.storageKey', 'v.fileName', 'v.id', 'v.purgeStartedAt'])
       .where('d.id', '=', documentId)
       .executeTakeFirstOrThrow();
+    // D10-0: purged content is gone for the portal (migration 0050).
+    if (version.purgeStartedAt) throw Problems.notFound();
     const ttl = this.config.MEDIA_DOWNLOAD_URL_TTL_SECONDS;
     const download = permission === 'download';
     const url = await this.storage.signDownload(version.storageKey, ttl, download ? { downloadName: version.fileName } : {});
@@ -97,11 +100,11 @@ export class PortalDocumentsService {
     const row = await tx
       .selectFrom('documents as d')
       .innerJoin('documentVersions as v', 'v.id', 'd.currentVersionId')
-      .select('v.scanStatus')
+      .select(['v.scanStatus', 'v.purgeStartedAt'])
       .where('d.id', '=', documentId)
       .where('d.archivedAt', 'is', null)
       .executeTakeFirst();
-    return row?.scanStatus === 'clean';
+    return row?.scanStatus === 'clean' && !row.purgeStartedAt;
   }
 
   // ------------------------------------------------------------- staff
