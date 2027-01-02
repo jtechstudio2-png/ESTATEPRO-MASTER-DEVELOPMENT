@@ -57,7 +57,10 @@ INSERT INTO company_memberships (id, company_id, user_id, role_id, membership_ty
    (SELECT id FROM roles WHERE key = 'tenant' AND company_id IS NULL), 'portal', 'e5000000-0000-0000-0000-000000000003', 'active', false);
 
 -- A request: routine priority (platform default), due times as triage would store them.
+RESET ROLE;
 CREATE TEMP TABLE p8_sla AS SELECT id FROM sla_policies WHERE company_id IS NULL AND priority_code = 'routine';
+GRANT SELECT, INSERT, UPDATE, DELETE ON pg_temp.p8_sla TO estatepro_app;
+SET LOCAL ROLE estatepro_app;
 GRANT SELECT ON p8_sla TO estatepro_app;
 
 INSERT INTO maintenance_requests (id, company_id, reference, property_id, unit_id, lease_id, source, reported_by_contact_id,

@@ -12,6 +12,7 @@ SELECT set_config('app.user_id', 'a1000000-0000-0000-0000-000000000001', true);
 
 -- Builds a posting from JSON lines [{a: account, c: contact, b: bank account,
 -- dr|cr: amount, cur, d}] and completes it unless p_complete is false.
+RESET ROLE;
 CREATE FUNCTION pg_temp.post(p_id uuid, p_date date, p_cur char(3), p_source text, p_lines jsonb,
                              p_complete boolean DEFAULT true, p_source_id uuid DEFAULT NULL) RETURNS uuid
 LANGUAGE plpgsql AS $$
@@ -34,8 +35,10 @@ BEGIN
   RETURN p_id;
 END
 $$;
+SET LOCAL ROLE estatepro_app;
 
 -- Builds the reversal of a posting; p_tweak adds to every amount (a non-mirror).
+RESET ROLE;
 CREATE FUNCTION pg_temp.reverse(p_id uuid, p_orig uuid, p_date date, p_tweak numeric DEFAULT 0) RETURNS uuid
 LANGUAGE plpgsql AS $$
 BEGIN
@@ -51,12 +54,15 @@ BEGIN
   RETURN p_id;
 END
 $$;
+SET LOCAL ROLE estatepro_app;
 
+RESET ROLE;
 CREATE FUNCTION pg_temp.act(p_user text) RETURNS void LANGUAGE sql AS $$
   SELECT set_config('app.user_id', CASE p_user WHEN 'owner' THEN 'a1000000-0000-0000-0000-000000000001'
                                                WHEN 'agent' THEN 'a1000000-0000-0000-0000-000000000002'
                                                WHEN 'accountant' THEN 'a1000000-0000-0000-0000-000000000003' END, true)::void
 $$;
+SET LOCAL ROLE estatepro_app;
 
 -- ------------------------------------------------- fixtures
 -- Kofi (fixtures) owns Osu Court; Esi Owusu owns East Legon House; Kojo

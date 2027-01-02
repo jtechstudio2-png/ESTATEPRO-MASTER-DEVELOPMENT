@@ -215,7 +215,10 @@ SELECT dblink_exec('b', 'ROLLBACK');
 -- 0049 (P90-R13): every financial write path refuses other isolation levels,
 -- including writes that take no balance lock. Each statement below would
 -- otherwise succeed (or fail later for an unrelated reason).
+RESET ROLE;
 CREATE TEMP TABLE iso_case (label text, stmt text);
+GRANT SELECT, INSERT, UPDATE, DELETE ON pg_temp.iso_case TO estatepro_app;
+SET ROLE estatepro_app;
 INSERT INTO iso_case VALUES
   ('a ledger line', $$INSERT INTO ledger_entries (company_id, account_code, ledger_type, entry_date, currency_code, debit, credit, description) VALUES ('a0000000-0000-0000-0000-000000000001', 'suspense', 'nominal', '2026-05-31', 'GHS', 1, 0, 'x')$$),
   ('a supplier invoice', $$UPDATE supplier_invoices SET due_date = due_date WHERE id = 'd9400000-0000-0000-0000-000000000001'$$),
@@ -262,6 +265,7 @@ SET app.user_id = 'a1000000-0000-0000-0000-000000000001';
 INSERT INTO bank_accounts (id, company_id, name, account_purpose, country_code, currency_code) VALUES
   ('d9a20000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001', 'Client GHS 2 (race)', 'client_money', 'GH', 'GHS'),
   ('d9a20000-0000-0000-0000-000000000002', 'a0000000-0000-0000-0000-000000000001', 'Operating GHS (race)', 'operating', 'GH', 'GHS');
+RESET ROLE;
 CREATE FUNCTION pg_temp.receipt(p_id uuid, p_bank uuid, p_amount numeric) RETURNS void LANGUAGE plpgsql AS $f$
 BEGIN
   INSERT INTO postings (id, company_id, posting_date, currency_code, source_type, source_id, rule_code, description)
@@ -272,11 +276,14 @@ BEGIN
   UPDATE postings SET status = 'posted' WHERE id = p_id;
 END
 $f$;
+SET ROLE estatepro_app;
+RESET ROLE;
 CREATE FUNCTION pg_temp.request(p_id uuid, p_amount numeric) RETURNS void LANGUAGE sql AS $f$
   INSERT INTO payouts (id, company_id, reference, payee_contact_id, payee_type, from_account_id, to_account_id, currency_code, amount, requested_by)
   VALUES (p_id, app.current_company_id(), 'PAY-' || left(p_id::text, 4) || right(p_id::text, 2), 'd9500000-0000-0000-0000-000000000002', 'landlord',
           'aa000000-0000-0000-0000-000000000001', 'd9b00000-0000-0000-0000-000000000003', 'GHS', p_amount, 'a4000000-0000-0000-0000-000000000001')
 $f$;
+SET ROLE estatepro_app;
 BEGIN; SELECT pg_temp.receipt('d9c00000-0000-0000-0000-000000000020', 'aa000000-0000-0000-0000-000000000001', 1000); COMMIT;
 SELECT pg_temp.request('d9600000-0000-0000-0000-000000000020', 600);
 SELECT pg_temp.request('d9600000-0000-0000-0000-000000000021', 300);
@@ -311,6 +318,7 @@ SELECT dblink_exec('b', 'ROLLBACK');
 -- unless a second member approves an agency advance (the recovery path).
 BEGIN; SELECT pg_temp.receipt('d9c00000-0000-0000-0000-000000000021', 'aa000000-0000-0000-0000-000000000001', 400); COMMIT;
 SELECT pg_temp.request('d9600000-0000-0000-0000-000000000022', 400);
+RESET ROLE;
 CREATE TEMP TABLE reversal_sql AS SELECT
   $$INSERT INTO postings (id, company_id, posting_date, currency_code, source_type, source_id, rule_code, description, reversal_of_id, created_by)
     VALUES ('d9c00000-0000-0000-0000-000000000024', 'a0000000-0000-0000-0000-000000000001', '2026-05-20', 'GHS', 'reversal', 'd9c00000-0000-0000-0000-000000000021',
@@ -318,6 +326,8 @@ CREATE TEMP TABLE reversal_sql AS SELECT
   $$INSERT INTO ledger_entries (company_id, posting_id, account_code, ledger_type, contact_id, bank_account_id, entry_date, currency_code, debit, credit, description)
     SELECT company_id, 'd9c00000-0000-0000-0000-000000000024', account_code, ledger_type, contact_id, bank_account_id, '2026-05-20', currency_code, credit, debit, 'Returned'
       FROM ledger_entries WHERE posting_id = 'd9c00000-0000-0000-0000-000000000021'$$ AS lines;
+GRANT SELECT, INSERT, UPDATE, DELETE ON pg_temp.reversal_sql TO estatepro_app;
+SET ROLE estatepro_app;
 SELECT dblink_exec('a', 'BEGIN');
 SELECT dblink_exec('a', $$UPDATE payouts SET status = 'approved', approved_by = 'a4000000-0000-0000-0000-000000000003' WHERE id = 'd9600000-0000-0000-0000-000000000022'$$);
 SELECT dblink_exec('b', 'BEGIN');

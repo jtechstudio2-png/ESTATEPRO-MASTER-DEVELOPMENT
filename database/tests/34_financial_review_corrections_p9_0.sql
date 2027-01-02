@@ -51,12 +51,15 @@ INSERT INTO contact_payment_accounts (id, company_id, contact_id, account_type, 
 
 SET LOCAL ROLE estatepro_app;
 SELECT set_config('app.company_id', 'a0000000-0000-0000-0000-000000000001', true);
+RESET ROLE;
 CREATE FUNCTION pg_temp.act(p_user text) RETURNS void LANGUAGE sql AS $$
   SELECT set_config('app.user_id', CASE p_user
     WHEN 'owner' THEN 'a1000000-0000-0000-0000-000000000001' WHEN 'agent' THEN 'a1000000-0000-0000-0000-000000000002'
     WHEN 'accountant' THEN 'a1000000-0000-0000-0000-000000000003' WHEN 'adwoa' THEN 'f1000000-0000-0000-0000-000000000001' END, true)::void
 $$;
+SET LOCAL ROLE estatepro_app;
 -- Builds and completes a posting from JSON lines [{a, c, b, dr|cr}].
+RESET ROLE;
 CREATE FUNCTION pg_temp.post(p_id uuid, p_date date, p_source text, p_lines jsonb, p_source_id uuid DEFAULT NULL,
                              p_rule text DEFAULT 'test.rule') RETURNS uuid
 LANGUAGE plpgsql AS $$
@@ -76,12 +79,17 @@ BEGIN
   RETURN p_id;
 END
 $$;
+SET LOCAL ROLE estatepro_app;
+RESET ROLE;
 CREATE FUNCTION pg_temp.available() RETURNS numeric LANGUAGE sql AS $$
   SELECT app.landlord_available_funds('a0000000-0000-0000-0000-000000000001', 'f5000000-0000-0000-0000-000000000001', 'GHS')
 $$;
+SET LOCAL ROLE estatepro_app;
+RESET ROLE;
 CREATE FUNCTION pg_temp.last_audit(p_action text, p_entity uuid) RETURNS audit_logs LANGUAGE sql AS $$
   SELECT * FROM audit_logs WHERE action = p_action AND entity_id = p_entity ORDER BY entry_no DESC LIMIT 1
 $$;
+SET LOCAL ROLE estatepro_app;
 
 SELECT pg_temp.act('owner');
 -- Yaw's March rent: 1,000 into the client GHS account.

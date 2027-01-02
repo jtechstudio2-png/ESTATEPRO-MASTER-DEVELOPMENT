@@ -414,18 +414,29 @@ SELECT set_config('app.user_id', 'a1000000-0000-0000-0000-000000000001', true);
 -- The audit function runs only from its own triggers: the application cannot attach it elsewhere.
 SELECT test_assert(NOT has_function_privilege('estatepro_app', 'app.document_controls_audit()', 'EXECUTE'),
   'D10-0: the application role cannot execute the database audit function');
+-- Since 0051 the runtime roles cannot create temporary tables (suite 37), so the database owner
+-- creates each look-alike and hands it to the application role, as if the application had made it.
+RESET ROLE;
 CREATE TEMP TABLE document_retention_policies (id uuid, company_id uuid, status text);
+ALTER TABLE pg_temp.document_retention_policies OWNER TO estatepro_app;
+SET LOCAL ROLE estatepro_app;
 SELECT test_expect_error($$CREATE TRIGGER forged AFTER INSERT ON pg_temp.document_retention_policies FOR EACH ROW EXECUTE FUNCTION app.document_controls_audit()$$, '42501',
   'nor attach it to a look-alike table to forge audit records');
 DROP TABLE pg_temp.document_retention_policies;
 
 -- Temporary tables cannot stand in for the tables the controls read: the draft policy stays a draft,
 -- and D1's purge stays started, whatever a session's own look-alike tables say.
+RESET ROLE;
 CREATE TEMP TABLE document_retention_policies AS SELECT * FROM public.document_retention_policies;
+ALTER TABLE pg_temp.document_retention_policies OWNER TO estatepro_app;
+SET LOCAL ROLE estatepro_app;
 UPDATE pg_temp.document_retention_policies SET status = 'approved';
 SELECT test_expect_error($$UPDATE documents SET retention_until = current_date + 30, retention_policy_id = 'dd500000-0000-0000-0000-000000000002' WHERE id = 'dd900000-0000-0000-0000-000000000003'$$, '23514',
   'D10-0: a temporary look-alike policy table does not make a draft policy approved');
+RESET ROLE;
 CREATE TEMP TABLE document_versions (LIKE public.document_versions);
+ALTER TABLE pg_temp.document_versions OWNER TO estatepro_app;
+SET LOCAL ROLE estatepro_app;
 SELECT test_assert(app.document_purge_started('a0000000-0000-0000-0000-000000000001', 'dd900000-0000-0000-0000-000000000001'),
   'D10-0: an empty temporary version table does not hide a started purge');
 SELECT test_expect_error($$UPDATE documents SET archived_at = NULL WHERE id = 'dd900000-0000-0000-0000-000000000001'$$, '23514',

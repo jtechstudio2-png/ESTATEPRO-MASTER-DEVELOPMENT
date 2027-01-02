@@ -10,7 +10,10 @@ SET LOCAL ROLE estatepro_app;
 SELECT set_config('app.company_id', 'a0000000-0000-0000-0000-000000000001', true);
 SELECT set_config('app.user_id', 'a1000000-0000-0000-0000-000000000001', true);
 
+RESET ROLE;
 CREATE TEMP TABLE m4_sla AS SELECT id FROM sla_policies WHERE company_id IS NULL AND priority_code = 'planned';
+GRANT SELECT, INSERT, UPDATE, DELETE ON pg_temp.m4_sla TO estatepro_app;
+SET LOCAL ROLE estatepro_app;
 GRANT SELECT ON m4_sla TO estatepro_app;
 
 -- ------------------------------------------------- 1. schedules

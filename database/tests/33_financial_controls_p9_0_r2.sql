@@ -56,6 +56,7 @@ INSERT INTO bank_accounts (id, company_id, name, account_purpose, country_code, 
 
 SET LOCAL ROLE estatepro_app;
 SELECT set_config('app.company_id', 'a0000000-0000-0000-0000-000000000001', true);
+RESET ROLE;
 CREATE FUNCTION pg_temp.act(p_user text) RETURNS void LANGUAGE sql AS $$
   SELECT set_config('app.user_id', CASE p_user
     WHEN 'owner' THEN 'a1000000-0000-0000-0000-000000000001' WHEN 'agent' THEN 'a1000000-0000-0000-0000-000000000002'
@@ -64,13 +65,18 @@ CREATE FUNCTION pg_temp.act(p_user text) RETURNS void LANGUAGE sql AS $$
     WHEN 'kwesi' THEN 'e1000000-0000-0000-0000-000000000005' END, true),
          set_config('app.access_reason', '', true), set_config('app.source_operation', '', true);
 $$;
+SET LOCAL ROLE estatepro_app;
+RESET ROLE;
 CREATE FUNCTION pg_temp.reason(p_reason text, p_operation text DEFAULT NULL) RETURNS void LANGUAGE sql AS $$
   SELECT set_config('app.access_reason', p_reason, true), set_config('app.source_operation', coalesce(p_operation, ''), true);
 $$;
+SET LOCAL ROLE estatepro_app;
 -- The latest database audit row for an action and entity.
+RESET ROLE;
 CREATE FUNCTION pg_temp.last_audit(p_action text, p_entity uuid) RETURNS audit_logs LANGUAGE sql AS $$
   SELECT * FROM audit_logs WHERE action = p_action AND entity_id IS NOT DISTINCT FROM p_entity ORDER BY entry_no DESC LIMIT 1
 $$;
+SET LOCAL ROLE estatepro_app;
 
 -- ================================================= P90-R11 permission changes
 -- ------------------------------------------------- who may change access

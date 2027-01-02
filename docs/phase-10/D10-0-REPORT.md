@@ -101,7 +101,7 @@ Each event carries `metadata.source = 'database'`, the acting member (or `platfo
 | L4 | Placing a legal hold is refused while a purge is in progress | This is intended: once the content deletion has begun it cannot be guaranteed to be preserved. The refusal says so. To be confirmed with legal review |
 | L5 | Archives and holds recorded before this migration carry a placeholder reason and have no recorded actor | Stated in the placeholder text. There were no such rows in the fixtures |
 | L6 | Retention periods, legal bases and hold procedures have not been legally reviewed | None is seeded. Companies record their own, and the product claims no compliance |
-| L7 | SECURITY DEFINER functions from migrations before 0050, other than the permission check used here, still search the temporary schema first | 0050 fixes its own functions and the permission check. The older functions are outside D10-0; a separate fix is proposed for review |
+| L7 | SECURITY DEFINER functions from migrations before 0050, other than the permission check used here, still search the temporary schema first | **Open until the fix is merged.** Assessed in `docs/phase-10/L7-SECURITY-ASSESSMENT.md`: release-blocking (a locked financial period could be bypassed). Fixed by migration 0051 on branch `fix/l7-temp-schema-hardening`, pending review |
 
 ## 8. Branch and commits
 

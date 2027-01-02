@@ -16,7 +16,10 @@ SET LOCAL ROLE estatepro_app;
 SELECT set_config('app.company_id', 'a0000000-0000-0000-0000-000000000001', true);
 SELECT set_config('app.user_id', 'a1000000-0000-0000-0000-000000000001', true);
 
+RESET ROLE;
 CREATE TEMP TABLE m5_sla AS SELECT id FROM sla_policies WHERE company_id IS NULL AND priority_code = 'urgent';
+GRANT SELECT, INSERT, UPDATE, DELETE ON pg_temp.m5_sla TO estatepro_app;
+SET LOCAL ROLE estatepro_app;
 GRANT SELECT ON m5_sla TO estatepro_app;
 
 -- Abena (tenant, Flat 1A), Kofi (owner of Osu Court, landlord of its agreement), Ama (another landlord).
