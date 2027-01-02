@@ -27,10 +27,25 @@
 -- database/rollback/0051_temp_schema_hardening_l7.down.sql
 -- =============================================================================
 
+BEGIN;
+
 DO $$
 BEGIN
   EXECUTE format('REVOKE TEMPORARY ON DATABASE %I FROM PUBLIC, estatepro_app, estatepro_web, estatepro_auth, estatepro_platform',
                  current_database());
+END
+$$;
+
+-- A login that cannot revoke database privileges gets only a warning from REVOKE; fail instead.
+DO $$
+DECLARE
+  r text;
+BEGIN
+  FOREACH r IN ARRAY ARRAY['estatepro_app', 'estatepro_web', 'estatepro_auth', 'estatepro_platform'] LOOP
+    IF has_database_privilege(r, current_database(), 'TEMPORARY') THEN
+      RAISE EXCEPTION 'L7: % still holds TEMPORARY on database %', r, current_database();
+    END IF;
+  END LOOP;
 END
 $$;
 
@@ -71,3 +86,5 @@ ALTER FUNCTION app.role_permission_list(uuid) SET search_path = pg_catalog, publ
 ALTER FUNCTION app.membership_office_list(uuid, uuid) SET search_path = pg_catalog, public, pg_temp;
 ALTER FUNCTION app.can_assign_role(uuid, uuid, uuid) SET search_path = pg_catalog, public, pg_temp;
 ALTER FUNCTION app.access_audit() SET search_path = pg_catalog, public, app, pg_temp;
+
+COMMIT;

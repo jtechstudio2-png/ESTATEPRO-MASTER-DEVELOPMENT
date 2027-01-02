@@ -46,7 +46,10 @@ SELECT test_assert(NOT EXISTS (
 SELECT test_assert(NOT EXISTS (
     SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
      WHERE n.nspname IN ('app', 'public') AND p.prosecdef
-       AND NOT coalesce(array_to_string(p.proconfig, ',') LIKE '%search_path=%pg_temp', false)),
+       AND NOT coalesce((
+             SELECT array_position(path, 'pg_temp') = cardinality(path)
+               FROM (SELECT string_to_array(replace(substr(c, 13), ' ', ''), ',') AS path
+                       FROM unnest(p.proconfig) c WHERE c LIKE 'search_path=%') x), false)),
   'L7: every SECURITY DEFINER function searches pg_temp last');
 
 -- 4. Second layer: even a look-alike table made by the database owner and handed to the
