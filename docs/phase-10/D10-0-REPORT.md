@@ -131,6 +131,9 @@ These came from the optional review bots on the pull request. Each was checked a
 | Office-scoped grants counted as company-wide | Fixed by failing closed: only `all`-scope grants count (tested); L1 |
 | The staff download checked the scan result on one read and signed the file from another | Fixed: one read is used for both checks |
 | The clean-up check in suite 36 counted every policy | Fixed |
+| A bank statement whose purge had started could still be read and imported | Fixed: the import check refuses it (`documentId:purged`, API test) |
+| An inspection could take, or complete with, a photo whose purge had started | Fixed: adding such a photo is refused, and completion waits until it is removed (API test) |
+| The API purge test computed "yesterday" in UTC, not by the database date | Fixed: the shared test helper uses `current_date - 1` |
 | "Rolling back removes legal holds" | Not changed: the `legal_hold` flag existed before 0050 and survives the rollback. Only the reason and actor columns are dropped, and the audit records keep them |
 | Links signed before a purge stay usable | Recorded as L3 |
 | Suite 36 leaves committed rows if an assertion fails | Not changed: CI runs every suite on a fresh database, the same as suite 32 |

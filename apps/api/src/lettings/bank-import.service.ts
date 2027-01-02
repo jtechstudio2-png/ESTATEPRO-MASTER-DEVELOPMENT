@@ -10,6 +10,7 @@ import { actingMembership, type TenantContext } from '../common/request-context.
 import type { Tx } from '../database/database.module.js';
 import { documentMaxBytes } from '../documents/document-rules.js';
 import { CSV_MIME } from '../documents/documents.dto.js';
+import { PURGED_MESSAGE } from '../documents/documents.service.js';
 import { STORAGE, type StoragePort } from '../media/storage.js';
 import { BANK_FILE_FORMAT, BankFileError, lineKeys, parseBankFile, referenceTokens } from './bank-file.js';
 import { canOnLease, leaseAccess } from './lettings-access.js';
@@ -42,7 +43,7 @@ export class BankImportService {
     const document = await tx
       .selectFrom('documents as d')
       .innerJoin('documentVersions as v', 'v.id', 'd.currentVersionId')
-      .select(['v.storageKey', 'v.mimeType', 'v.scanStatus', 'd.documentTypeCode'])
+      .select(['v.storageKey', 'v.mimeType', 'v.scanStatus', 'v.purgeStartedAt', 'd.documentTypeCode'])
       .where('d.id', '=', body.documentId)
       .where((eb) =>
         eb.exists(eb.selectFrom('documentLinks as k').select('k.documentId').whereRef('k.documentId', '=', 'd.id').where('k.entityType', '=', 'bank_account').where('k.entityId', '=', body.bankAccountId)),
@@ -51,6 +52,7 @@ export class BankImportService {
     if (!document || document.mimeType !== CSV_MIME || document.documentTypeCode !== 'bank_statement') {
       throw Problems.validation([{ field: 'documentId', code: 'not-found', message: 'Upload the bank file (CSV) as a bank statement of this account first.' }]);
     }
+    if (document.purgeStartedAt) throw Problems.validation([{ field: 'documentId', code: 'purged', message: PURGED_MESSAGE }]);
     if (document.scanStatus === 'pending') throw Problems.validation([{ field: 'documentId', code: 'scan-pending', message: 'The file is still being checked. Try again in a moment.' }]);
     if (document.scanStatus !== 'clean') throw Problems.validation([{ field: 'documentId', code: 'scan-failed', message: 'The file did not pass the security scan. Upload it again.' }]);
     const used = await tx.selectFrom('paymentImports').select('id').where('documentId', '=', body.documentId).where('status', '<>', 'cancelled').executeTakeFirst();

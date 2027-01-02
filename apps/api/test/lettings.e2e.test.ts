@@ -1,16 +1,13 @@
 import { randomUUID } from 'node:crypto';
 
-import { sql, type Transaction } from 'kysely';
-import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
-
-import { createKysely } from '../src/database/database.module.js';
-import type { DB } from '../src/database/schema.js';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { createWorker } from '../src/worker/create-worker.js';
 import type { Worker } from '../src/worker/worker.js';
 import { createTestApp, type TestApp } from './support/app.js';
 import { Fixtures } from './support/fixtures.js';
 import { EICAR, pdf, sha256Hex } from './support/media-files.js';
+import { startPurge } from './support/purge.js';
 
 type Company = Awaited<ReturnType<Fixtures['company']>>;
 type Body = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -211,28 +208,7 @@ describe('L1: management agreements, leases and documents', () => {
       const draft = await agreement('owner', { landlordContactId: landlord.id, propertyId, serviceLevel: 'let_only', currencyCode: 'GHS', feeBasis: 'one_off', feeFixed: ghs('500.00'), startDate: '2026-01-01' });
       const doc = await upload('management_agreement', draft.id);
       await as('owner').post(`/api/v1/documents/${doc.id}/download`).expect(201);
-      // Retention and purge have no endpoints until D10-1: the runtime role records them as members would,
-      // a policy drafted by a second owner and approved by the first (migration 0050).
-      const second = await fx.member(company.companyId, { roleKey: 'company_owner' });
-      const appDb = createKysely(inject('databaseUrls').app, 1, 'estatepro-tests-d10');
-      const asMember = <T,>(userId: string, fn: (tx: Transaction<DB>) => Promise<T>) =>
-        appDb.transaction().execute(async (tx) => {
-          await sql`select set_config('app.company_id', ${company.companyId}, true), set_config('app.user_id', ${userId}, true)`.execute(tx);
-          return fn(tx);
-        });
-      const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
-      try {
-        const policy = await asMember(second.userId, (tx) =>
-          tx.insertInto('documentRetentionPolicies').values({ companyId: company.companyId, code: `ended_agreements_${counter++}`, name: 'Ended agreements', legalBasis: 'Test record only' }).returning('id').executeTakeFirstOrThrow(),
-        );
-        await asMember(company.ownerUserId, async (tx) => {
-          await tx.updateTable('documentRetentionPolicies').set({ status: 'approved' }).where('id', '=', policy.id).execute();
-          await tx.updateTable('documents').set({ archivedAt: new Date(), archiveReason: 'Agreement ended', retentionUntil: yesterday, retentionPolicyId: policy.id }).where('id', '=', doc.id).execute();
-          await tx.updateTable('documentVersions').set({ purgeStartedAt: new Date(), purgeReason: 'Retention ended' }).where('documentId', '=', doc.id).execute();
-        });
-      } finally {
-        await appDb.destroy();
-      }
+      await startPurge(fx, company, [doc.id]);
       // A purged document is archived, so the library no longer offers it; the service also refuses
       // a version whose purge has started (for D10-1, when archived documents are listed).
       await as('owner').post(`/api/v1/documents/${doc.id}/download`).expect(404);

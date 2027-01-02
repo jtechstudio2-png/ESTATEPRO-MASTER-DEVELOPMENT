@@ -7,6 +7,7 @@ import type { Worker } from '../src/worker/worker.js';
 import { createTestApp, type TestApp } from './support/app.js';
 import { Fixtures } from './support/fixtures.js';
 import { pdf, png, sha256Hex } from './support/media-files.js';
+import { startPurge } from './support/purge.js';
 
 type Company = Awaited<ReturnType<Fixtures['company']>>;
 type Body = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -223,6 +224,23 @@ describe('L4: inspections', () => {
     expect(moveOut.moveIn).toEqual({ id: current.id, name: current.reference });
     const documents = (await as('pm').get(`/api/v1/inspections/${current.id}/documents`).expect(200)).body.data;
     expect(documents.map((doc: Body) => doc.id).sort()).toEqual([pending, report].sort());
+  });
+
+  it('D10-0: takes no photo whose purge has started, and completes only without one', async () => {
+    const { propertyId, unitId } = await unitWithLease();
+    let current = await schedule({ propertyId, unitId, inspectionType: 'periodic', scheduledAt: '2026-06-01T09:00:00Z' });
+    current = (await as('owner').put(`/api/v1/inspections/${current.id}/items`, current.version, { items: items([['Kitchen', 'Oven', 'good']]) }).expect(200)).body;
+    current = (await as('owner').patch(`/api/v1/inspections/${current.id}`, current.version, { action: 'start' }).expect(200)).body;
+    current = (await as('owner').patch(`/api/v1/inspections/${current.id}`, current.version, { overallCondition: 'good' }).expect(200)).body;
+    const oven = current.items[0];
+    const linked = await photo(current.id);
+    const spare = await photo(current.id);
+    current = (await as('owner').action(`/api/v1/inspections/${current.id}/items/${oven.id}/photos`, current.version, { documentId: linked }).expect(200)).body;
+    await startPurge(fx, company, [linked, spare]);
+    expect(codes(await as('owner').action(`/api/v1/inspections/${current.id}/items/${oven.id}/photos`, current.version, { documentId: spare }))).toEqual(['documentId:purged']);
+    expect((await as('owner').action(`/api/v1/inspections/${current.id}/complete`, current.version).expect(422)).body.detail).toContain('retention policy');
+    current = (await as('owner').del(`/api/v1/inspections/${current.id}/items/${oven.id}/photos/${linked}`, current.version).expect(200)).body;
+    expect((await as('owner').action(`/api/v1/inspections/${current.id}/complete`, current.version).expect(200)).body.status).toBe('completed');
   });
 
   it('is read only to others while in progress, and cancelled with a reason', async () => {
