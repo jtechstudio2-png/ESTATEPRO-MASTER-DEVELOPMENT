@@ -5,6 +5,9 @@
 --
 -- NOT applied by database/scripts/verify.sh or any deployment step. Run only
 -- on a decision to withdraw D10-0, by a database owner, after a backup:
+--   1. deploy an API built before D10-0 (one that does not read the purge
+--      columns): the D10-0 API fails once those columns are dropped;
+--   2. then run:
 --   psql -X -v ON_ERROR_STOP=1 -d <database> -f database/rollback/0050_document_controls_d10_0.down.sql
 --
 -- It returns the schema to its 0049 state (tested: a database built from 0001
@@ -51,6 +54,9 @@ DROP TRIGGER required_document_rules_guard ON required_document_rules;
 DROP TRIGGER document_versions_immutable ON document_versions;
 CREATE TRIGGER document_versions_immutable BEFORE UPDATE OR DELETE ON document_versions
   FOR EACH ROW EXECUTE FUNCTION app.freeze_when_posted('scan_status', 'pending,clean,infected,failed', 'scan_status,scanned_at');
+
+ALTER FUNCTION app.membership_has_permission(uuid, uuid, text) SET search_path = pg_catalog, public;
+ALTER FUNCTION app.membership_has_permission(uuid, uuid, text, uuid[]) SET search_path = pg_catalog, public;
 
 CREATE OR REPLACE FUNCTION app.audit_logs_origin_guard() RETURNS trigger
 LANGUAGE plpgsql AS $$

@@ -46,13 +46,13 @@ SELECT r.id, g.permission_key, 'all'
 -- offices, so they fail closed until the API applies office record access
 -- (D10-1). Other roles are handled by each guard.
 CREATE FUNCTION app.member_may(p_key text) RETURNS boolean
-LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, public, app AS $$
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, public, app, pg_temp AS $$
   SELECT app.current_membership_id() IS NOT NULL
      AND app.membership_has_permission(app.current_company_id(), app.current_membership_id(), p_key, ARRAY[]::uuid[])
 $$;
 
 CREATE FUNCTION app.require_member_permission(p_key text, p_what text) RETURNS void
-LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog, public, app AS $$
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog, public, app, pg_temp AS $$
 BEGIN
   IF NOT app.member_may(p_key) THEN
     RAISE EXCEPTION '% needs the % permission company-wide', p_what, p_key USING ERRCODE = 'insufficient_privilege';
@@ -90,7 +90,7 @@ COMMENT ON TABLE document_retention_policies IS
   'D10-0: company retention policies. None are provided by EstatePro: periods are set by each company on its own legal basis.';
 
 CREATE FUNCTION app.document_retention_policies_guard() RETURNS trigger
-LANGUAGE plpgsql AS $$
+LANGUAGE plpgsql SET search_path = pg_catalog, public, app, pg_temp AS $$
 DECLARE
   is_app boolean := app.invoking_role() = 'estatepro_app';
 BEGIN
@@ -186,14 +186,14 @@ CREATE INDEX documents_retention_idx ON documents (company_id, retention_until) 
 
 -- Whether any version of the document has started or finished purging.
 CREATE FUNCTION app.document_purge_started(p_company uuid, p_document uuid) RETURNS boolean
-LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, public AS $$
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, public, app, pg_temp AS $$
   SELECT EXISTS (SELECT 1 FROM document_versions v WHERE v.company_id = p_company AND v.document_id = p_document AND v.purge_started_at IS NOT NULL)
 $$;
 
 -- The same, after waiting for a purge being started on the document (which
 -- holds the document row FOR UPDATE): a new version cannot slip past it.
 CREATE FUNCTION app.document_purge_started_locked(p_company uuid, p_document uuid) RETURNS boolean
-LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = pg_catalog, public AS $$
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = pg_catalog, public, app, pg_temp AS $$
 BEGIN
   PERFORM 1 FROM documents d WHERE d.company_id = p_company AND d.id = p_document FOR KEY SHARE;
   RETURN app.document_purge_started(p_company, p_document);
@@ -201,7 +201,7 @@ END
 $$;
 
 CREATE FUNCTION app.documents_controls_guard() RETURNS trigger
-LANGUAGE plpgsql AS $$
+LANGUAGE plpgsql SET search_path = pg_catalog, public, app, pg_temp AS $$
 DECLARE
   is_app boolean := app.invoking_role() = 'estatepro_app';
   is_platform boolean := app.invoking_role() = 'estatepro_platform';
@@ -282,7 +282,7 @@ CREATE TRIGGER documents_controls_guard BEFORE UPDATE ON documents
 -- A new document starts with no archive, hold or retention: each is then set
 -- by an update above, with its permission, attribution and audit record.
 CREATE FUNCTION app.documents_controls_insert_guard() RETURNS trigger
-LANGUAGE plpgsql AS $$
+LANGUAGE plpgsql SET search_path = pg_catalog, public, app, pg_temp AS $$
 BEGIN
   IF app.invoking_role() IN ('estatepro_app', 'estatepro_platform')
      AND (NEW.legal_hold OR NEW.archived_at IS NOT NULL OR NEW.retention_until IS NOT NULL
@@ -304,7 +304,7 @@ CREATE INDEX document_versions_purge_pending_idx ON document_versions (company_i
 -- guard below reads the same facts from the locked document row.
 CREATE FUNCTION app.document_purge_blockers(p_archived_at timestamptz, p_legal_hold boolean, p_retention_until date, p_policy_status text)
 RETURNS text[]
-LANGUAGE sql STABLE AS $$
+LANGUAGE sql STABLE SET search_path = pg_catalog, public, app, pg_temp AS $$
   SELECT array_remove(ARRAY[
     CASE WHEN p_archived_at IS NULL THEN 'not_archived' END,
     CASE WHEN p_legal_hold THEN 'legal_hold' END,
@@ -317,7 +317,7 @@ $$;
 -- The same answer for one document, for the application to show before asking
 -- (with scan_pending while a version not yet purged is still being scanned).
 CREATE FUNCTION app.document_purge_blockers(p_company uuid, p_document uuid) RETURNS text[]
-LANGUAGE sql STABLE AS $$
+LANGUAGE sql STABLE SET search_path = pg_catalog, public, app, pg_temp AS $$
   SELECT app.document_purge_blockers(d.archived_at, d.legal_hold, d.retention_until, p.status)
          || CASE WHEN EXISTS (SELECT 1 FROM document_versions v WHERE v.company_id = d.company_id AND v.document_id = d.id
                                  AND v.scan_status = 'pending' AND v.purge_started_at IS NULL) THEN ARRAY['scan_pending'] ELSE ARRAY[]::text[] END
@@ -327,7 +327,7 @@ LANGUAGE sql STABLE AS $$
 $$;
 
 CREATE FUNCTION app.document_versions_guard() RETURNS trigger
-LANGUAGE plpgsql AS $$
+LANGUAGE plpgsql SET search_path = pg_catalog, public, app, pg_temp AS $$
 DECLARE
   role text := app.invoking_role();
   fixed_old jsonb;
@@ -413,7 +413,7 @@ CREATE TRIGGER document_versions_immutable BEFORE INSERT OR UPDATE OR DELETE ON 
 -- A version whose purge has started is not usable: lease and agreement
 -- activation, evidence and portal views all ask this function.
 CREATE OR REPLACE FUNCTION app.document_is_clean(p_company uuid, p_document uuid) RETURNS boolean
-LANGUAGE sql STABLE AS $$
+LANGUAGE sql STABLE SET search_path = pg_catalog, public, app, pg_temp AS $$
   SELECT coalesce((SELECT v.scan_status = 'clean' AND v.purge_started_at IS NULL
                      FROM documents d JOIN document_versions v ON v.company_id = d.company_id AND v.id = d.current_version_id
                     WHERE d.company_id = p_company AND d.id = p_document), false)
@@ -447,7 +447,7 @@ ALTER TABLE document_templates
   ADD CONSTRAINT document_templates_retired CHECK ((status = 'retired') = (retired_at IS NOT NULL));
 
 CREATE FUNCTION app.document_templates_guard() RETURNS trigger
-LANGUAGE plpgsql AS $$
+LANGUAGE plpgsql SET search_path = pg_catalog, public, app, pg_temp AS $$
 DECLARE
   is_app boolean := app.invoking_role() = 'estatepro_app';
 BEGIN
@@ -523,7 +523,7 @@ CREATE TRIGGER document_templates_guard BEFORE INSERT OR UPDATE OR DELETE ON doc
 
 -- ------------------------------------------------- 6. required-document rules: who may change them
 CREATE FUNCTION app.required_document_rules_guard() RETURNS trigger
-LANGUAGE plpgsql AS $$
+LANGUAGE plpgsql SET search_path = pg_catalog, public, app, pg_temp AS $$
 BEGIN
   IF app.invoking_role() = 'estatepro_app' THEN
     PERFORM app.require_member_permission('document_rule.manage', 'Changing a required-document rule');
@@ -551,7 +551,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON document_retention_policies TO estatepro
 
 -- ------------------------------------------------- 8. audit records written by the database
 CREATE FUNCTION app.document_controls_audit() RETURNS trigger
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public, app AS $$
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public, app, pg_temp AS $$
 DECLARE
   new_j jsonb := to_jsonb(NEW);
   old_j jsonb := CASE WHEN TG_OP = 'UPDATE' THEN to_jsonb(OLD) ELSE '{}'::jsonb END;
@@ -624,7 +624,7 @@ CREATE TRIGGER document_templates_audit AFTER INSERT OR UPDATE ON document_templ
 
 -- The application cannot write records that only the database writes.
 CREATE OR REPLACE FUNCTION app.audit_logs_origin_guard() RETURNS trigger
-LANGUAGE plpgsql AS $$
+LANGUAGE plpgsql SET search_path = pg_catalog, public, app, pg_temp AS $$
 BEGIN
   IF current_user IN ('estatepro_app', 'estatepro_platform', 'estatepro_auth')
      AND (NEW.action LIKE 'access.%' OR NEW.action LIKE 'finance_setting.%' OR NEW.action LIKE 'retention_policy.%' OR NEW.action LIKE 'template.%'
@@ -638,6 +638,12 @@ END
 $$;
 
 -- ------------------------------------------------- 9. function privileges
+-- Every function above searches the session's temporary schema last, so a temporary table cannot
+-- stand in for the tables it reads or writes. The 0049 permission check these controls rely on gets
+-- the same setting (both overloads).
+ALTER FUNCTION app.membership_has_permission(uuid, uuid, text) SET search_path = pg_catalog, public, pg_temp;
+ALTER FUNCTION app.membership_has_permission(uuid, uuid, text, uuid[]) SET search_path = pg_catalog, public, pg_temp;
+
 -- SECURITY DEFINER functions run only where granted (as in migration 0049).
 -- The audit trigger function is executed by its triggers, never called.
 REVOKE EXECUTE ON FUNCTION app.document_controls_audit(), app.member_may(text), app.require_member_permission(text, text),

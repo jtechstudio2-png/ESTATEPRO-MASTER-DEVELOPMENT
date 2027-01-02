@@ -419,5 +419,27 @@ SELECT test_expect_error($$CREATE TRIGGER forged AFTER INSERT ON pg_temp.documen
   'nor attach it to a look-alike table to forge audit records');
 DROP TABLE pg_temp.document_retention_policies;
 
+-- Temporary tables cannot stand in for the tables the controls read: the draft policy stays a draft,
+-- and D1's purge stays started, whatever a session's own look-alike tables say.
+CREATE TEMP TABLE document_retention_policies AS SELECT * FROM public.document_retention_policies;
+UPDATE pg_temp.document_retention_policies SET status = 'approved';
+SELECT test_expect_error($$UPDATE documents SET retention_until = current_date + 30, retention_policy_id = 'dd500000-0000-0000-0000-000000000002' WHERE id = 'dd900000-0000-0000-0000-000000000003'$$, '23514',
+  'D10-0: a temporary look-alike policy table does not make a draft policy approved');
+CREATE TEMP TABLE document_versions (LIKE public.document_versions);
+SELECT test_assert(app.document_purge_started('a0000000-0000-0000-0000-000000000001', 'dd900000-0000-0000-0000-000000000001'),
+  'D10-0: an empty temporary version table does not hide a started purge');
+SELECT test_expect_error($$UPDATE documents SET archived_at = NULL WHERE id = 'dd900000-0000-0000-0000-000000000001'$$, '23514',
+  'nor lets a document being purged be restored');
+DROP TABLE pg_temp.document_retention_policies, pg_temp.document_versions;
+SELECT test_assert(NOT EXISTS (
+    SELECT 1 FROM pg_proc p
+     WHERE p.pronamespace = 'app'::regnamespace
+       AND p.proname IN ('member_may', 'require_member_permission', 'document_retention_policies_guard', 'document_purge_started',
+                         'document_purge_started_locked', 'documents_controls_guard', 'documents_controls_insert_guard', 'document_purge_blockers',
+                         'document_versions_guard', 'document_is_clean', 'document_templates_guard', 'required_document_rules_guard',
+                         'document_controls_audit', 'audit_logs_origin_guard', 'membership_has_permission')
+       AND NOT coalesce(array_to_string(p.proconfig, ',') LIKE '%search_path=%pg_temp', false)),
+  'D10-0: every document-control function searches the temporary schema last');
+
 ROLLBACK;
 \echo '35_document_controls_d10_0: all assertions passed'

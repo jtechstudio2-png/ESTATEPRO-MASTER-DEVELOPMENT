@@ -83,7 +83,7 @@ Each event carries `metadata.source = 'database'`, the acting member (or `platfo
 
 | Check | Result |
 |---|---|
-| New SQL suite `35_document_controls_d10_0.sql` | **100 assertions passed.** It covers policies, retention, archive, hold, purge eligibility and steps, immutability, forgery, superuser and platform refusals, company B, the portal, the template lifecycle and rules |
+| New SQL suite `35_document_controls_d10_0.sql` | **104 assertions passed.** It covers policies, retention, archive, hold, purge eligibility and steps, immutability, forgery, superuser and platform refusals, company B, the portal, the template lifecycle and rules, and look-alike temporary tables |
 | New SQL suite `36_document_concurrency_d10_0.sql` (dblink, two sessions) | **18 assertions passed.** It covers concurrent purges, hold against purge in both orders, a new version against a purge start, purges interrupted before and after the start, and concurrent completion. The committed rows are removed and dblink is dropped afterwards |
 | SQL regression (suites 00–34, local Postgres 16 with PostGIS) | All pass except 32 and 34, exactly as on `main` before this change. Suite 32 hits a local dblink timing issue ("another command is already in progress"), and 34 fails as a knock-on. Both pass in CI on `main` and are re-checked by CI on this branch |
 | Rollback | A database built to 0050 and rolled back has a schema dump and permission catalogue identical to one built to 0049. The rollback is refused once a purge has started (tested) |
@@ -101,6 +101,7 @@ Each event carries `metadata.source = 'database'`, the acting member (or `platfo
 | L4 | Placing a legal hold is refused while a purge is in progress | This is intended: once the content deletion has begun it cannot be guaranteed to be preserved. The refusal says so. To be confirmed with legal review |
 | L5 | Archives and holds recorded before this migration carry a placeholder reason and have no recorded actor | Stated in the placeholder text. There were no such rows in the fixtures |
 | L6 | Retention periods, legal bases and hold procedures have not been legally reviewed | None is seeded. Companies record their own, and the product claims no compliance |
+| L7 | SECURITY DEFINER functions from migrations before 0050, other than the permission check used here, still search the temporary schema first | 0050 fixes its own functions and the permission check. The older functions are outside D10-0; a separate fix is proposed for review |
 
 ## 8. Branch and commits
 
@@ -134,6 +135,8 @@ These came from the optional review bots on the pull request. Each was checked a
 | A bank statement whose purge had started could still be read and imported | Fixed: the import check refuses it (`documentId:purged`, API test) |
 | An inspection could take, or complete with, a photo whose purge had started | Fixed: adding such a photo is refused, and completion waits until it is removed (API test) |
 | The API purge test computed "yesterday" in UTC, not by the database date | Fixed: the shared test helper uses `current_date - 1` |
+| The new functions searched the session's temporary schema first, so a temporary table could stand in for a policy, version or audit table | Fixed: every 0050 function, and the 0049 permission check, searches `pg_temp` last (tested with look-alike temporary tables); older functions recorded as L7 |
+| The rollback did not say the API must be rolled back first | Fixed: the header now requires an API built before D10-0 to be deployed first |
 | "Rolling back removes legal holds" | Not changed: the `legal_hold` flag existed before 0050 and survives the rollback. Only the reason and actor columns are dropped, and the audit records keep them |
 | Links signed before a purge stay usable | Recorded as L3 |
 | Suite 36 leaves committed rows if an assertion fails | Not changed: CI runs every suite on a fresh database, the same as suite 32 |
