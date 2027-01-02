@@ -10,7 +10,10 @@ SET LOCAL ROLE estatepro_app;
 SELECT set_config('app.company_id', 'a0000000-0000-0000-0000-000000000001', true);
 SELECT set_config('app.user_id', 'a1000000-0000-0000-0000-000000000001', true);
 
+RESET ROLE;
 CREATE TEMP TABLE m1_sla AS SELECT priority_code, id FROM sla_policies WHERE company_id IS NULL;
+GRANT SELECT, INSERT, UPDATE, DELETE ON pg_temp.m1_sla TO estatepro_app;
+SET LOCAL ROLE estatepro_app;
 GRANT SELECT ON m1_sla TO estatepro_app;
 
 -- A reported request: no priority yet (§7.3: the clock starts at triage).
@@ -67,9 +70,12 @@ SELECT test_assert(app.maintenance_due_at('2026-12-14 09:00+00', 120, true, 'Afr
 SELECT test_assert(app.maintenance_due_at('2026-12-14 09:00+00', 120, true, 'Africa/Accra', '{"mon": null}') = '2026-12-14 11:00+00',
   'working hours with no open day run on the clock');
 -- Working hours: Accra (UTC+0), Mon–Fri 08:00–17:00, Sat 09:00–13:00
+RESET ROLE;
 CREATE TEMP TABLE m1_hours AS SELECT '{"mon": {"start": "08:00", "end": "17:00"}, "tue": {"start": "08:00", "end": "17:00"},
   "wed": {"start": "08:00", "end": "17:00"}, "thu": {"start": "08:00", "end": "17:00"}, "fri": {"start": "08:00", "end": "17:00"},
   "sat": {"start": "09:00", "end": "13:00"}, "sun": null}'::jsonb AS hours;
+GRANT SELECT, INSERT, UPDATE, DELETE ON pg_temp.m1_hours TO estatepro_app;
+SET LOCAL ROLE estatepro_app;
 GRANT SELECT ON m1_hours TO estatepro_app;
 SELECT test_assert(app.maintenance_due_at('2026-12-14 10:00+00', 180, true, 'Africa/Accra', (SELECT hours FROM m1_hours)) = '2026-12-14 13:00+00',
   'within one working day');
